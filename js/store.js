@@ -1,0 +1,277 @@
+// ============================================================
+//  store.js — users, encrypted vault, profiles, accounts, merge.
+//  Vault layout (encrypted as ONE blob):
+//    { v, profiles:{id:rec}, accounts:{id:rec}, sugg:{id:rec}, meta:{settings} }
+//  Every record has `u` (updated-at ms). Deleting = tombstone {id,del:true,u}.
+//  Merging two vaults = per-record "newest wins" (so devices converge).
+// ============================================================
+import { db } from './db.js';
+import { deriveKey, encryptJSON, decryptJSON, newSalt, newRecoveryCode, deriveBits, keyFromBits, wrapWithCode, unwrapWithCode } from './crypto.js';
+import { PBKDF2_ITER, DEFAULT_SETTINGS } from './config.js';
+import { clone, uid, debounce } from './util.js';
+
+/* ---------- tiny event bus ---------- */
+const subs = new Set();
+export const on = fn => { subs.add(fn); return () => subs.delete(fn); };
+export const emit = (ev, d) => subs.forEach(f => { try { f(ev, d); } catch (e) { console.error(e); } });
+
+export const S = { user: null, key: null, pin: null, vault: null, profileId: null };
+export const ui = {};                           // persisted UI state (route, filters, form draft…)
+
+/* ---------- vault helpers ---------- */
+export function canon(o) {
+  if (o === null || typeof o !== 'object') return JSON.stringify(o) ?? 'null';
+  if (Array.isArray(o)) return '[' + o.map(canon).join(',') + ']';
+  return '{' + Object.keys(o).filter(k => o[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + canon(o[k])).join(',') + '}';
+}
+export function normalizeVault(v) {
+  const s = v?.meta?.settings || {};
+  return {
+    v: 1,
+    profiles: { ...(v?.profiles || {}) },
+    accounts: { ...(v?.accounts || {}) },
+    sugg: { ...(v?.sugg || {}) },
+    goals: { ...(v?.goals || {}) },
+    meta: {
+      settings: {
+        ...clone(DEFAULT_SETTINGS), ...s,
+        ...(s.sanchaya ? { sanchaya: s.sanchaya } : {}),
+        tax: { ...DEFAULT_SETTINGS.tax, ...(s.tax || {}) },
+        slabs: Array.isArray(s.slabs) && s.slabs.length ? s.slabs : clone(DEFAULT_SETTINGS.slabs),
+        u: s.u || 0,
+      },
+    },
+  };
+}
+export const emptyVault = () => normalizeVault({});
+function pick(x, y) {
+  if (!x) return y; if (!y) return x;
+  if ((x.u || 0) !== (y.u || 0)) return (x.u || 0) > (y.u || 0) ? x : y;
+  return canon(x) >= canon(y) ? x : y;
+}
+export function mergeVaults(a, b) {
+  const out = { v: 1, profiles: {}, accounts: {}, sugg: {}, goals: {}, meta: {} };
+  for (const c of ['profiles', 'accounts', 'sugg', 'goals']) {
+    const ids = new Set([...Object.keys(a[c] || {}), ...Object.keys(b[c] || {})]);
+    for (const id of ids) out[c][id] = pick(a[c]?.[id], b[c]?.[id]);
+  }
+  out.meta.settings = pick(a.meta?.settings, b.meta?.settings);
+  return normalizeVault(out);
+}
+function purgeOldTombstones(v) {
+  const cut = Date.now() - 180 * 864e5;
+  for (const c of ['profiles', 'accounts', 'sugg', 'goals'])
+    for (const [id, r] of Object.entries(v[c] || {})) if (r.del && r.u < cut) delete v[c][id];
+}
+
+/* ---------- persistence ---------- */
+let saving = Promise.resolve();
+async function persistNow() {
+  if (!S.key || !S.vault || !S.user) return;
+  purgeOldTombstones(S.vault);
+  const rec = await encryptJSON(S.key, S.vault);
+  await db.put('users', { ...S.user, ...rec, t: Date.now() });
+  emit('saved');
+}
+const saveSoon = debounce(() => { saving = saving.then(persistNow).catch(e => { console.error(e); emit('error', e); }); }, 350);
+export function changed() { emit('change'); saveSoon(); }
+export async function flush() { saveSoon.flush(); await saving; }
+
+/** Encrypted snapshot of the current vault (for backup file / Drive). */
+export async function makeEnvelope() {
+  const rec = await encryptJSON(S.key, S.vault);
+  return { app: 'bank-diary', v: 1, user: S.user.name, salt: S.user.salt, iter: S.user.iter, ...(S.user.rec ? { rec: S.user.rec } : {}), ...rec, t: Date.now() };
+}
+export async function decryptEnvelope(env, pin) {
+  const same = S.user && env.salt === S.user.salt && env.iter === S.user.iter && S.key;
+  let key = same ? S.key : null;
+  if (!key) {
+    const p = pin ?? S.pin;
+    if (p == null) throw new Error('pin');
+    key = await deriveKey(p, env.salt, env.iter);
+  }
+  try { return normalizeVault(await decryptJSON(key, env)); } catch { throw new Error('pin'); }
+}
+/** Replace the in-memory vault (after merging with remote) and persist. */
+export function replaceVault(v) { S.vault = normalizeVault(v); emit('remote'); changed(); }
+
+/* ---------- ui state (resume where you left off) ---------- */
+const uiKey = () => 'bd.ui.' + (S.user?.id || '');
+export function loadUi() {
+  for (const k of Object.keys(ui)) delete ui[k];
+  try { Object.assign(ui, JSON.parse(localStorage.getItem(uiKey()) || '{}')); } catch { /* ignore */ }
+}
+const writeUi = debounce(() => { try { localStorage.setItem(uiKey(), JSON.stringify(ui)); } catch { /* ignore */ } }, 300);
+export function setUi(patch) { Object.assign(ui, patch); writeUi(); }
+export const flushUi = () => writeUi.flush();
+
+/* ---------- records ---------- */
+export const live = coll => Object.values(S.vault[coll]).filter(r => !r.del);
+export function put(coll, rec) {
+  const prev = S.vault[coll][rec.id];
+  rec.u = Math.max(Date.now(), (prev?.u || 0) + 1);
+  S.vault[coll][rec.id] = rec;
+  changed();
+  return rec;
+}
+let lastRemoved = null;
+/** Put back what remove() last deleted (accounts, or a profile with its accounts). */
+export function undoRemove() {
+  if (!lastRemoved) return false;
+  const now = Date.now();
+  lastRemoved.forEach(([c, id, rec], i) => { S.vault[c][id] = { ...rec, u: now + 10 + i }; });
+  lastRemoved = null; changed(); return true;
+}
+export function remove(coll, id) {
+  const prev = S.vault[coll][id];
+  lastRemoved = [[coll, id, prev]];
+  if (coll === 'profiles') for (const c of ['accounts', 'goals']) for (const r of live(c)) if (r.profileId === id) lastRemoved.push([c, r.id, r]);
+  S.vault[coll][id] = { id, del: true, u: Math.max(Date.now(), (prev?.u || 0) + 1) };
+  if (coll === 'profiles') {
+    for (const a of live('accounts')) if (a.profileId === id) S.vault.accounts[a.id] = { id: a.id, del: true, u: Date.now() + 1 };
+    for (const g of live('goals')) if (g.profileId === id) S.vault.goals[g.id] = { id: g.id, del: true, u: Date.now() + 1 };
+  }
+  changed();
+}
+export const profiles = () => live('profiles').sort((a, b) => (a.c || 0) - (b.c || 0));
+export const profileById = id => { const p = S.vault?.profiles[id]; return p && !p.del ? p : null; };
+export const newId = uid;
+
+export function addSugg(kind, name) {
+  name = String(name || '').trim();
+  if (!name) return;
+  const id = kind + ':' + name.toLowerCase();
+  const cur = S.vault.sugg[id];
+  if (cur && !cur.del) return;
+  put('sugg', { id, kind, name });
+}
+export const suggestions = kind => live('sugg').filter(s => s.kind === kind).map(s => s.name).sort((a, b) => a.localeCompare(b));
+export const settings = () => S.vault.meta.settings;
+/** Remember inside the vault (so it travels with every backup) when a backup was made. No 'saved' event on purpose. */
+export function stampBackup(t = Date.now()) { if (S.vault) S.vault.meta.settings.lastBackupAt = t; }
+export function saveSettings(patch) {
+  const cur = settings();
+  S.vault.meta.settings = { ...cur, ...patch, tax: { ...cur.tax, ...(patch.tax || {}) }, u: Math.max(Date.now(), cur.u + 1) };
+  changed();
+}
+
+/* ---------- auth / sessions ---------- */
+const idOf = name => String(name || '').trim().toLowerCase();
+export const userId = idOf;
+
+async function startSession(row, key, vault, pin) {
+  S.user = { id: row.id, name: row.name, salt: row.salt, iter: row.iter, rec: row.rec };
+  S.key = key; S.vault = vault; S.pin = pin ?? null; S.profileId = null;
+  loadUi();
+  await db.put('kv', { userId: row.id, key }, 'session');
+  emit('login');
+}
+
+export async function signup(name, pin) {
+  name = String(name || '').trim();
+  const id = idOf(name);
+  if (await db.get('users', id)) throw new Error('exists');
+  const salt = newSalt();
+  const key = await deriveKey(pin, salt, PBKDF2_ITER);
+  const vault = emptyVault();
+  const rec = await encryptJSON(key, vault);
+  const row = { id, name, salt, iter: PBKDF2_ITER, ...rec, t: Date.now() };
+  await db.put('users', row);
+  await startSession(row, key, vault, pin);
+  return makeRecovery(pin);
+}
+export async function login(name, pin) {
+  const row = await db.get('users', idOf(name));
+  if (!row) throw new Error('nouser');
+  const key = await deriveKey(pin, row.salt, row.iter);
+  let vault;
+  try { vault = normalizeVault(await decryptJSON(key, row)); } catch { throw new Error('badpin'); }
+  await startSession(row, key, vault, pin);
+}
+/** Re-open the saved session after the app/browser was closed (no PIN needed until the lock kicks in). */
+export async function resume() {
+  const sess = await db.get('kv', 'session');
+  if (!sess) return false;
+  const row = await db.get('users', sess.userId);
+  if (!row) return false;
+  try {
+    const vault = normalizeVault(await decryptJSON(sess.key, row));
+    S.user = { id: row.id, name: row.name, salt: row.salt, iter: row.iter, rec: row.rec };
+    S.key = sess.key; S.vault = vault; S.pin = null; loadUi();
+    return true;
+  } catch { await db.del('kv', 'session'); return false; }
+}
+export async function verifyPin(pin) {
+  const row = await db.get('users', S.user.id);
+  try { await decryptJSON(await deriveKey(pin, row.salt, row.iter), row); return true; } catch { return false; }
+}
+export async function logout() {
+  await flush(); flushUi();
+  await db.del('kv', 'session');
+  S.user = S.key = S.pin = S.vault = S.profileId = null;
+  for (const k of Object.keys(ui)) delete ui[k];
+  emit('logout');
+}
+export async function changePin(oldPin, newPin) {
+  if (!(await verifyPin(oldPin))) throw new Error('badpin');
+  await flush();
+  const salt = newSalt();
+  const key = await deriveKey(newPin, salt, S.user.iter);
+  S.user = { ...S.user, salt }; S.key = key; S.pin = newPin;
+  await persistNow();
+  await db.put('kv', { userId: S.user.id, key }, 'session');
+  emit('pinchanged');
+  return S.user.rec ? makeRecovery(newPin) : null;       // the old code no longer matches the new PIN, so hand out a fresh one
+}
+/** Create (or replace) the recovery code. Needs the current PIN. Returns the code: show it once. */
+export async function makeRecovery(pin) {
+  if (!(await verifyPin(pin))) throw new Error('badpin');
+  await flush();
+  const code = newRecoveryCode();
+  S.user = { ...S.user, rec: await wrapWithCode(code, await deriveBits(pin, S.user.salt, S.user.iter)) };
+  await persistNow();
+  return code;
+}
+/** Forgotten PIN: open the vault of a stored user row or backup file with the recovery code, set a new PIN.
+ *  Returns { code } (a fresh recovery code for the new PIN). `env` = db row or backup envelope. */
+export async function recoverWithCode(env, code, newPin, { asNew = false } = {}) {
+  if (!env?.rec) throw new Error('norec');
+  let vault;
+  try { vault = normalizeVault(await decryptJSON(await keyFromBits(await unwrapWithCode(code, env.rec)), env)); } catch { throw new Error('badcode'); }
+  const id = idOf(env.user || env.name || env.id);
+  if (asNew && await db.get('users', id)) throw new Error('exists');
+  const salt = newSalt(), iter = env.iter, key = await deriveKey(newPin, salt, iter), fresh = newRecoveryCode();
+  const rec = await wrapWithCode(fresh, await deriveBits(newPin, salt, iter));
+  const row = { id, name: env.user || env.name, salt, iter, rec, ...(await encryptJSON(key, vault)), t: Date.now() };
+  await db.put('users', row);
+  await startSession(row, key, vault, newPin);
+  return { code: fresh };
+}
+export const hasRecovery = () => !!S.user?.rec;
+/** Create a local user from a backup file / Drive copy (new device, or browser data was wiped). */
+export async function restoreAsNewUser(env, pin) {
+  if (env?.app !== 'bank-diary' || !env.ct || !env.salt || !env.user) throw new Error('badfile');
+  const id = idOf(env.user);
+  if (await db.get('users', id)) throw new Error('exists');
+  const key = await deriveKey(pin, env.salt, env.iter);
+  let vault;
+  try { vault = normalizeVault(await decryptJSON(key, env)); } catch { throw new Error('badpin'); }
+  const row = { id, name: env.user, salt: env.salt, iter: env.iter, iv: env.iv, ct: env.ct, ...(env.rec ? { rec: env.rec } : {}), t: Date.now() };
+  await db.put('users', row);
+  await startSession(row, key, vault, pin);
+}
+/** Merge a backup file of the SAME user into the open vault. */
+export async function mergeBackup(env, pin) {
+  if (env?.app !== 'bank-diary' || !env.ct) throw new Error('badfile');
+  if (idOf(env.user) !== S.user.id) throw new Error('otheruser');
+  const other = await decryptEnvelope(env, pin);
+  replaceVault(mergeVaults(S.vault, other));
+}
+export async function forgetDevice() {
+  const id = S.user.id;
+  await db.del('users', id); await db.del('kv', 'session'); await db.del('kv', 'rp:' + id);
+  try { localStorage.removeItem('bd.ui.' + id); } catch { /* ignore */ }
+  S.user = S.key = S.pin = S.vault = S.profileId = null;
+  emit('logout');
+}
+export const hasAnyUser = async () => (await db.keys('users')).length > 0;

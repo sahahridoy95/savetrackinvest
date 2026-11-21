@@ -1,0 +1,167 @@
+// Derived data for the pages: analysed rows of the open profile, "where it stands today", labels.
+import { S, live, settings, on, profileById, put } from './store.js';
+import { analyze, assignSanchayaRates, remindersOf } from './calc.js';
+import { todayISO, diffDays } from './util.js';
+import { L, typeName, fmtDate, fmtNum, fmtTerm, getLang } from './i18n.js';
+import { brandOf, brandStyle } from './brand.js';
+import { isWallet, eventsOf, walletView } from './flow.js';
+import { snapNow } from './snap.js';
+import { icon } from './ui.js';
+
+export const HIDDEN_TYPES = ['loan'];                                 // kept in the data, not shown for now
+export const GROUPS = [
+  { id: 'bank', bn: 'ব্যাংক ও আর্থিক প্রতিষ্ঠান', en: 'Banks & institutions', types: ['fdr', 'dps', 'mis', 'double', 'triple', 'nbfi'] },
+  { id: 'govt', bn: 'সরকারি সঞ্চয়', en: 'Government savings', types: ['sanchaya', 'postal'] },
+  { id: 'other', bn: 'হিসাব ও অন্যান্য', en: 'Accounts & others', types: ['savings', 'current', 'pension', 'insurance', 'other'] },
+];
+export const TYPE_UI = {
+  fdr: ['bank', '#5b7cff'], dps: ['repeat', '#ff8a3d'], sip: ['trend', '#19c7a0'], mis: ['drop', '#2fa8ff'], lumpsum: ['coin', '#e9b53a'], mfund: ['fund', '#8b6bff'], share: ['trend', '#19c7a0'],
+  double: ['layers', '#b66bff'], triple: ['layers', '#ff5f9e'], sanchaya: ['leaf', '#39d98a'], postal: ['mail', '#ff6b6b'], tbill: ['doc', '#8fa3c7'], prizebond: ['coin', '#f2a93b'],
+  savings: ['piggy', '#ffb020'], current: ['card', '#4d9bff'], pension: ['umbrella', '#18c0d6'], insurance: ['heart', '#ff6fa5'], nbfi: ['building', '#8f7bff'], other: ['dots', '#9aa6c4'],
+};
+export const typeUI = k => TYPE_UI[k] || TYPE_UI.other;
+
+let cache = null, ckey = '', hcache = null;
+on(ev => { if (['change', 'remote', 'login', 'logout'].includes(ev)) { cache = null; hcache = null; } });
+export const profile = () => profileById(S.profileId);
+export const accTitle = a => a.nick || typeName(a.type);
+export function holders(a) {
+  if (a.accType === 'joint') return [a.holder1, a.holder2].filter(Boolean).join(' & ');
+  if (a.accType === 'corporate') return a.org || '';
+  return a.holder1 || '';
+}
+const blank = a => ({ id: a.id, kind: 'lump', type: a.type, principal: 0, deposit: 0, gross: 0, interest: 0, tax: 0, taxRate: 0, excise: 0, exciseYears: [], netInterest: 0, net: 0, maturity: null, daysLeft: null, matured: false, error: true });
+
+/** All shown accounts (active + closed) of a profile, analysed. */
+export function rows(pid = S.profileId) {
+  const today = todayISO(), k = pid + today;
+  if (cache && ckey === k) return cache;
+  const accs = live('accounts').filter(a => a.profileId === pid && !HIDDEN_TYPES.includes(a.type));
+  const sRates = assignSanchayaRates(accs, settings());
+  const ctx = { settings: settings(), today, sRates, sAccs: accs };
+  cache = accs.map(a => { let r; try { r = analyze(a, ctx); } catch (e) { console.error('analyze failed', a, e); r = blank(a); } return { a, r }; });
+  ckey = k; return cache;
+}
+export const hiddenCount = (pid = S.profileId) => live('accounts').filter(a => a.profileId === pid && HIDDEN_TYPES.includes(a.type)).length;
+/** Everything that is bought through a BO account (BOID) lives in Funds, never in Accounts. */
+export const BO_TYPES = ['mfund', 'share', 'tbill'];
+export const isFund = a => BO_TYPES.includes(a.type);
+export const isMarket = a => a.type === 'mfund' || a.type === 'share';
+export const activeRows = () => rows().filter(x => x.a.status !== 'closed');
+export const accRows = () => activeRows().filter(x => !isFund(x.a));
+export const fundRows = () => activeRows().filter(x => isFund(x.a));
+/** Funds grouped by BO account (the BO is linked to a bank account; the funds sit under asset managers). */
+export const ID_TYPES = ['BO ID', 'BP ID', 'Client ID'];
+export const idSel = (v, nm = 'idType') => `<select name="${nm}">${ID_TYPES.map(t => `<option ${((v || 'BO ID') === t) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+export function boGroups() {
+  const m = new Map();
+  for (const x of fundRows()) {
+    const k = (x.a.bo || '').trim() || '—';
+    const lw = x.a.boWallet ? rows().find(y => y.a.id === x.a.boWallet)?.a : null;
+    const g = m.get(k) || { idType: x.a.idType || 'BO ID', bo: k === '—' ? '' : k, broker: x.a.broker || '', boWallet: lw ? lw.id : '', boBank: lw ? lw.bank || '' : x.a.boBank || '', boBankNo: lw ? lw.accNo || '' : x.a.boBankNo || '', holder: holders(x.a), rows: [], value: 0, cost: 0 };
+    g.rows.push(x); const n = nowOf(x); g.value += n.value; g.cost += n.invested; m.set(k, g);
+  }
+  return [...m.values()];
+}
+export const closedRows = () => rows().filter(x => x.a.status === 'closed');
+export const find = id => rows().find(x => x.a.id === id);
+
+/** Where an account stands TODAY: money put in, interest earned so far, value now. Nothing about the future. */
+export function nowOf({ a, r }) {
+  const p = r.prog, P = Number(r.principal) || 0;
+  if (p?.type === 'market') return { invested: p.cost, earned: p.value - p.cost, value: p.value };
+  if (p?.type === 'bond') return { invested: P, earned: p.net, value: P };
+  if (r.kind === 'inst' && p) return { invested: p.paidAmt, earned: p.accrued, value: p.paidAmt + p.accrued };
+  if (r.kind === 'lump' && p?.type === 'payout') return { invested: P, earned: p.paidAmt, value: P };      // interest is paid out as it comes
+  if ((r.kind === 'lump' || r.kind === 'multiple') && p) return { invested: P, earned: p.accrued, value: p.valueNow ?? P + p.accrued };
+  return { invested: P, earned: 0, value: P };
+}
+export function totals(list = activeRows()) {
+  const t = { invested: 0, earned: 0, value: 0, count: list.length, byType: {} };
+  for (const x of list) {
+    const n = nowOf(x); t.invested += n.invested; t.earned += n.earned; t.value += n.value;
+    const b = (t.byType[x.a.type] ||= { count: 0, value: 0 }); b.count++; b.value += n.value;
+  }
+  return t;
+}
+export const alerts = () => remindersOf(accRows(), todayISO(), 30).filter(i => i.kind !== 'emi' && (i.kind !== 'installment' || i.days <= Math.min(7, settings().reminderDays || 7)));
+export const walletRows = () => accRows().filter(x => isWallet(x.a));
+export const flowEvents = () => eventsOf(rows().filter(x => !isFund(x.a)).map(x => ({ ...x, name: accTitle(x.a) })), settings(), todayISO());
+/** Money movements of linked savings/current accounts that are due and waiting for "done / not done". */
+export function pendingFlow() {
+  const ev = flowEvents(), t = todayISO(), out = [];
+  for (const w of walletRows()) for (const e of walletView(w.a, ev.get(w.a.id), t).pending) out.push({ w, e });
+  return out.sort((a, b) => a.e.date.localeCompare(b.e.date));
+}
+/** Linked accounts whose balance will run below zero within the next 14 days. */
+export function shortfalls() {
+  const ev = flowEvents(), t = todayISO(), lim = new Date(Date.parse(t) + 14 * 864e5).toISOString().slice(0, 10), out = [];
+  for (const w of walletRows()) { const s = walletView(w.a, ev.get(w.a.id), t).short; if (s && s.date <= lim) out.push({ w, s }); }
+  return out;
+}
+/** Monthly SIP not yet recorded this month (fund SIP day reached). */
+/** the SIP instalment that applies in a given month (YYYY-MM): the latest change that has started, else the first amount */
+export const sipAmtOn = (a, ym) => { const ch = (a.sipChanges || []).filter(c => c.from <= ym).sort((p, q) => p.from.localeCompare(q.from)); return ch.length ? Number(ch[ch.length - 1].amt) : Number(a.sipAmt) || 0; };
+export function sipDue() {
+  const t = todayISO(), ym = t.slice(0, 7), day = Number(t.slice(8));
+  return fundRows().filter(x => x.a.fundMode === 'sip' && Number(x.a.sipAmt) > 0 && Number(x.a.sipDay) >= 1 && day >= Number(x.a.sipDay) && !(x.a.lots || []).some(l => !l.sell && String(l.d).slice(0, 7) === ym));
+}
+/** Savings value at the end of each of the last N months (really computed from the accounts — no guessing ahead). */
+export function history(n = 12) {
+  const today = todayISO(), key = rows().length + today + (rows().map(x => x.a.u || 0).join()).length + n;
+  if (hcache && hcache.key === key) return hcache.pts;
+  const accs = activeRows().map(x => x.a), st = settings(), sRates = assignSanchayaRates(accs, st), d0 = new Date(today + 'T00:00:00Z'), pts = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const e = i === 0 ? today : new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() - i + 1, 0)).toISOString().slice(0, 10);
+    let v = 0;
+    for (const a of accs) { if ((a.start || '9999') > e) continue; try { v += nowOf({ a, r: analyze(a, { settings: st, today: e, sRates, sAccs: accs }) }).value; } catch { /* skip */ } }
+    pts.push({ d: e, v });
+  }
+  hcache = { key, pts }; return pts;
+}
+
+/** One short line of status for lists (today only; no future money). */
+export function statusLine({ a, r }) {
+  if (a.status === 'closed') return L('বন্ধ · ', 'Closed · ') + fmtDate(a.closedAt);
+  if (r.kind === 'open') return L('চলমান', 'Running');
+  if (r.matured) return L('মেয়াদ শেষ', 'Matured');
+  const p = r.prog;
+  if (r.kind === 'inst' && p) return L(`${fmtNum(p.done)}/${fmtNum(p.total)} কিস্তি জমা`, `${fmtNum(p.done)}/${fmtNum(p.total)} paid`);
+  if (r.daysLeft != null) return r.daysLeft <= 60 ? L(`${fmtNum(r.daysLeft)} দিন বাকি`, `${fmtNum(r.daysLeft)} days left`) : L(`${fmtDate(r.maturity)} পর্যন্ত`, `until ${fmtDate(r.maturity)}`);
+  return '';
+}
+export const progressOf = ({ r }) => (r.prog ? r.prog.pct : null);
+export const last4 = a => { const s = String(a.accNo || '').replace(/\s/g, ''); return s ? '•••• ' + s.slice(-4) : ''; };
+export function bankBadge(a, cls = '') {
+  const b = brandOf(a.bank), lg = (settings().bankLogos || {})[b.key], img = a.pic || lg;
+  if (img) return `<span class="bk ${cls}" style="--b1:${b.a};--b2:${b.b}"><img src="${img}" alt=""></span>`;
+  if (['mfund', 'share', 'tbill'].includes(a.type)) return `<span class="bk ${cls} fi" style="--b1:#8b6cff;--b2:#4b34c9">${icon(a.type === 'share' ? 'trend' : a.type === 'tbill' ? 'doc' : 'fund')}</span>`;
+  return `<span class="bk ${cls}" style="--b1:${b.a};--b2:${b.b}">${b.mono}</span>`;
+}
+export const bankShort = name => { const p = String(name || '').split('/').map(s => s.trim()).filter(Boolean); return (getLang() === 'bn' ? p[0] : p[p.length - 1]) || ''; };
+export const daysTo = iso => diffDays(todayISO(), iso);
+
+/** One-time move: bank "SIP" and "Lump sum" entries become mutual-fund holdings (banks have no SIP / lump sum). Nothing is deleted. */
+export const legacyFunds = () => live('accounts').filter(a => a.profileId === S.profileId && (a.type === 'sip' || a.type === 'lumpsum'));
+export async function moveLegacyFunds() {
+  const old = legacyFunds(); if (!old.length) return 0;
+  try { await snapNow('before-fund-move'); } catch { /* keep going */ }
+  const t = todayISO();
+  for (const a of old) {
+    const row = rows().find(x => x.a.id === a.id), p = row?.r?.prog;
+    const lots = a.type === 'lumpsum' ? [{ d: a.start, amt: Number(a.principal) || 0 }] : (p?.items || []).filter(i => i.paid && i.date <= t).map(i => ({ d: i.date, amt: Number(i.amt) || Number(a.principal) || 0 }));
+    const rec = { ...a, type: 'mfund', fundMode: a.type === 'sip' ? 'sip' : 'lump', sipAmt: a.type === 'sip' ? Number(a.principal) : undefined, sipDay: a.type === 'sip' ? Number(a.dueDay) || Number(String(a.start).slice(8)) || 1 : undefined, lots: lots.filter(l => l.amt > 0), movedFrom: a.type, legacy: { principal: a.principal, rate: a.rate, term: a.term, pd: a.pd, freq: a.freq } };
+    put('accounts', rec);
+  }
+  cache = null; return old.length;
+}
+
+/** estimated total value of the given accounts on any date (past or future) — maturities are paid out, nothing is re-invested */
+export function valueAt(e, list = activeRows()) {
+  const accs = list.map(x => x.a), st = settings(), sRates = assignSanchayaRates(accs, st); let v = 0;
+  for (const a of accs) { if ((a.start || '9999') > e) continue; try { v += nowOf({ a, r: analyze(a, { settings: st, today: e, sRates, sAccs: accs }) }).value; } catch { /* skip */ } }
+  return v;
+}
+
+/** one account as it stands on a given date: nowOf() computed for that day */
+export function nowAt(x, e) { const st = settings(), accs = activeRows().map(y => y.a), sRates = assignSanchayaRates(accs, st); return nowOf({ a: x.a, r: analyze(x.a, { settings: st, today: e, sRates, sAccs: accs }) }); }

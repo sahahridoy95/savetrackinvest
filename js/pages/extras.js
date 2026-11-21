@@ -1,0 +1,149 @@
+// Smaller helpers people asked for: "I need money" advice, calendar reminders, share-app QR, delete-all.
+import { S, live, put, remove, settings, saveSettings } from '../store.js';
+import { L, fmtMoney, fmtDate, fmtNum, fmtPct, typeName } from '../i18n.js';
+import { esc, todayISO, parseNum, normDigits } from '../util.js';
+import { $, acts, inputs, changes, submits, icon, fld, sheet, closeSheet, confirmSheet, toast } from '../ui.js';
+import { activeRows, find, nowOf, accTitle, bankShort, profile, rows, bankBadge } from '../data.js';
+import { isWallet, balanceOf } from '../flow.js';
+import { earlyCalc } from './detail.js';
+import { snapNow } from '../snap.js';
+import { go, rerender } from '../main.js';
+import { startCopy } from './add.js';
+import { bankKey, colorsFromImage, setBrandOverrides } from '../brand.js';
+import { dev } from '../device.js';
+
+/* ---------- "I need money": which accounts to touch, cheapest first ---------- */
+let amt = '';
+function plan(need) {
+  const er = Number(settings().earlyRate ?? 4), c = [];
+  for (const x of activeRows()) {
+    const { a, r } = x;
+    if (isWallet(a)) { const v = balanceOf(a); if (v > 0) c.push({ x, kind: 'cash', get: v, loss: 0, part: true }); continue; }
+    if (r.prog?.type === 'market') { const v = nowOf(x).value; if (v > 0) c.push({ x, kind: 'fund', get: v, loss: 0, part: true }); continue; }
+    if (r.matured) { c.push({ x, kind: 'matured', get: r.net, loss: 0 }); continue; }
+    if (r.kind === 'open') continue;
+    const e = earlyCalc(x, er); if (e.net > 0) c.push({ x, kind: 'break', get: e.net, loss: e.lose });
+  }
+  const rank = { cash: 0, matured: 1, fund: 2, break: 3 };
+  c.sort((p, q) => rank[p.kind] - rank[q.kind] || (p.loss / p.get) - (q.loss / q.get));
+  const pick = []; let left = need, got = 0, lost = 0;
+  const add = (i, take) => { pick.push({ ...i, take }); left -= take; got += take; lost += i.loss; };
+  for (const i of c.filter(i => i.kind !== 'break')) { if (left <= 0) break; add(i, i.part ? Math.min(i.get, left) : i.get); }
+  if (left > 0) {                                       // still short: break as little as possible, stop once covered
+    const br = c.filter(i => i.kind === 'break'), one = br.filter(i => i.get >= left).sort((p, q) => p.loss - q.loss || p.get - q.get)[0];
+    if (one) add(one, one.get);
+    else for (const i of br.sort((p, q) => (p.loss / p.get) - (q.loss / q.get))) { if (left <= 0) break; add(i, i.get); }
+  }
+  return { pick, got, lost, short: Math.max(0, left), liquid: c.filter(i => i.kind === 'cash' || i.kind === 'fund').reduce((s, i) => s + i.get, 0) };
+}
+const body = () => {
+  const need = parseNum(normDigits(amt)), p = Number.isFinite(need) && need > 0 ? plan(need) : null, lab = { cash: L('নগদ', 'Cash'), matured: L('মেয়াদ শেষ', 'Matured'), fund: L('ফান্ড', 'Fund'), break: L('আগে ভাঙতে হবে', 'Early break') };
+  const res = p ? `<div class="card">${p.pick.map(i => `<button class="set" style="width:100%;border:0;background:none;cursor:pointer;color:inherit;text-align:left" data-act="go" data-to="a/${esc(i.x.a.id)}"><div><b>${esc(accTitle(i.x.a))}</b><small>${esc(lab[i.kind])}${i.loss > 0 ? ' · ' + esc(L('ক্ষতি ', 'loses ')) + esc(fmtMoney(Math.round(i.loss))) : ''}</small></div><b>${esc(fmtMoney(Math.round(i.take)))}</b></button>`).join('') || `<p class="mut sm">${esc(L('কিছু পাওয়া গেল না।', 'Nothing found.'))}</p>`}
+    <div class="kv tot"><span>${esc(L('মোট হাতে পাবেন', 'You would get'))}</span><b>${esc(fmtMoney(Math.round(p.got)))}</b></div>${p.lost > 0 ? `<div class="kv"><span>${esc(L('আগে ভাঙার ক্ষতি (আনুমানিক)', 'Early-break loss (estimate)'))}</span><b>${esc(fmtMoney(Math.round(p.lost)))}</b></div>` : ''}
+    ${p.short > 0 ? `<p class="mut sm" style="color:var(--bad);margin-top:8px">${esc(L(`সব মিলিয়েও ${fmtMoney(Math.round(p.short))} কম পড়ছে।`, `Still ${fmtMoney(Math.round(p.short))} short even with everything.`))}</p>` : ''}</div>
+    <p class="mut sm" style="text-align:center">${esc(L('ক্রম: নগদ → মেয়াদ শেষ → ফান্ড → কম ক্ষতির আগে-ভাঙা। শুধু পরামর্শ — অ্যাপ কিছু বদলায় না।', 'Order: cash → matured → funds → cheapest early breaks. Advice only — nothing is changed.'))}</p>` : '';
+  return `<div class="card">${fld(L('কত টাকা লাগবে? (৳)', 'How much do you need? (৳)'), `<input id="needAmt" value="${esc(amt)}" inputmode="decimal" data-input="needAmt" autofocus>`)}</div><div id="needRes">${res}</div>`;
+};
+export const Need = { html: () => ({ title: L('টাকা লাগবে?', 'Need money?'), body: body() }) };
+inputs.needAmt = el => { amt = el.value; const e = $('#needRes'); if (e) e.innerHTML = body().split('<div id="needRes">')[1].slice(0, -6); };
+
+/* ---------- calendar reminders (.ics) ---------- */
+const stamp = d => d.replace(/-/g, '');
+const esc2 = s => String(s).replace(/[,;\\]/g, m => '\\' + m);
+acts.icsAcc = el => {
+  const x = find(el.dataset.id); if (!x) return; const { a, r } = x, today = todayISO(), ev = [];
+  if (r.maturity && r.maturity >= today) ev.push([r.maturity, L('মেয়াদ শেষ: ', 'Matures: ') + accTitle(a)]);
+  if (r.kind === 'inst' && r.prog?.items) for (const i of r.prog.items) { const d = i.sd || i.date; if (!i.paid && d >= today) ev.push([d, L('কিস্তি: ', 'Instalment: ') + accTitle(a) + ' ' + fmtMoney(i.amt)]); }
+  if (!ev.length) return toast(L('সামনে কোনো তারিখ নেই', 'No upcoming dates'));
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Save Track Invest//BN'];
+  ev.slice(0, 80).forEach(([d, t], k) => { const n = new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10); lines.push('BEGIN:VEVENT', `UID:sti-${a.id}-${k}@local`, `DTSTAMP:${stamp(today)}T000000Z`, `DTSTART;VALUE=DATE:${stamp(d)}`, `DTEND;VALUE=DATE:${stamp(n)}`, `SUMMARY:${esc2(t)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc2(t)}`, 'TRIGGER:-P1D', 'END:VALARM', 'END:VEVENT'); });
+  lines.push('END:VCALENDAR'); downloadBytes(lines.join('\r\n'), 'reminders.ics', 'text/calendar'); toast(L(`${fmtNum(Math.min(ev.length, 80))}টি রিমাইন্ডার — ফাইলটি খুললে ক্যালেন্ডারে যোগ হবে`, `${Math.min(ev.length, 80)} reminders — open the file to add them to your calendar`));
+};
+acts.copyAcc = el => { const x = find(el.dataset.id); if (!x) return; go('add'); startCopy(x.a); rerender(); };
+
+
+
+/* ---------- delete everything (a restore point is made first) ---------- */
+acts.deleteAll = async () => {
+  if (!await confirmSheet({ title: L('সব হিসাব মুছবেন?', 'Delete all accounts?'), text: L('সব হিসাব মুছে যাবে। মোছার আগে একটি রিস্টোর পয়েন্ট রাখা হবে, ব্যাকআপ পাতা থেকে ফেরানো যাবে।', 'All accounts will be removed. A restore point is saved first; you can bring it back from the Backup page.'), ok: L('পরের ধাপ', 'Next'), danger: true })) return;
+  if (!await confirmSheet({ title: L('সত্যিই নিশ্চিত?', 'Really sure?'), text: L('এটি সব প্রোফাইলের সব হিসাব মুছবে।', 'This removes every account in every profile.'), ok: L('হ্যাঁ, সব মুছুন', 'Yes, delete all'), danger: true })) return;
+  await snapNow('before-delete'); for (const a of live('accounts')) remove('accounts', a.id); toast(L('সব মুছে গেছে। রিস্টোর পয়েন্ট থেকে ফেরানো যাবে।', 'All deleted. Restorable from restore points.')); go('home', { replace: true });
+};
+
+/* ---------- share the app: link + QR ---------- */
+export const shareHtml = () => `<div class="card" style="text-align:center"><h3 style="margin-bottom:6px">${esc(L('অ্যাপটি অন্যকে দিন', 'Share this app'))}</h3><p class="mut sm" style="margin-bottom:10px">${esc(L('ক্যামেরায় স্ক্যান করলেই অ্যাপ খুলবে। খুলে “হোম স্ক্রিনে যোগ করুন” চাপলেই ইনস্টল। আপনার তথ্য যাবে না।', 'Scan with the camera to open the app; tap “Add to home screen” to install. Your data is not shared.'))}</p>
+  <div id="qrBox" style="width:190px;height:190px;margin:0 auto 10px;background:#fff;border-radius:16px;padding:8px"></div><div class="row2"><button class="btn soft" data-act="shareLink">${icon('share')} ${esc(L('পাঠান', 'Send'))}</button><button class="btn soft" data-act="copyLink">${icon('copy')} ${esc(L('কপি', 'Copy'))}</button></div></div>`;
+const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
+export async function drawQr() {
+  const box = $('#qrBox'); if (!box) return;
+  try { const { default: qrcode } = await import('../qr.js'); const q = qrcode(0, 'M'); q.addData(appUrl()); q.make(); box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); const svg = box.querySelector('svg'); if (svg) { svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%'); } }
+  catch { box.textContent = appUrl(); box.style.cssText += ';font-size:.7rem;word-break:break-all;color:#000;display:grid;place-items:center'; }
+}
+acts.copyLink = async () => { try { await navigator.clipboard.writeText(appUrl()); toast(L('লিংক কপি হয়েছে ✓', 'Link copied ✓')); } catch { toast(appUrl()); } };
+acts.shareLink = async () => { try { if (navigator.share) await navigator.share({ title: 'Save, Track, & Invest', url: appUrl() }); else await acts.copyLink(); } catch { /* cancelled */ } };
+
+/* ---------- a better rate somewhere else in the user's own list ---------- */
+export function similarNote(x) {
+  const { a, r } = x; if (!(r.rate > 0) || isWallet(a)) return '';
+  const best = activeRows().filter(y => y.a.id !== a.id && y.a.type === a.type && y.r.rate > r.rate).sort((p, q) => q.r.rate - p.r.rate)[0]; if (!best) return '';
+  return `<div class="kv"><span>${esc(L('একই ধরনের সর্বোচ্চ হার (আপনার অন্য হিসাবে)', 'Best rate on your other accounts of this kind'))}</span><b>${esc(fmtPct(best.r.rate))} <small class="mut">${esc(bankShort(best.a.bank))}</small></b></div>`;
+}
+
+/* ---------- the user's own bank logo → colours + monogram replaced (stays on this device) ---------- */
+const readSmall = async f => {
+  const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
+  const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+  const c = document.createElement('canvas'), k = Math.min(1, 112 / Math.max(img.width, img.height)); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/png');
+};
+changes.logoFile = async el => {
+  const f = el.files[0], bank = el.dataset.bank, id = el.dataset.id; el.value = ''; if (!f || (!bank && !id)) return;
+  try {
+    const small = await readSmall(f);
+    if (id) { const x = find(id); if (!x) return; put('accounts', { ...x.a, pic: small }); closeSheet(); toast(L('ছবি বসেছে ✓', 'Picture set ✓')); rerender(); return; }
+    const col = await colorsFromImage(small), key = bankKey(bank), st = settings();
+    saveSettings({ bankLogos: { ...(st.bankLogos || {}), [key]: small }, bankColors: col ? { ...(st.bankColors || {}), [key]: col } : (st.bankColors || {}) });
+    setBrandOverrides(settings().bankColors, settings().bankLogos); closeSheet(); toast(L('লোগো বসেছে ✓', 'Logo set ✓')); rerender();
+  } catch { toast(L('ছবিটি পড়া গেল না', 'Could not read that picture')); }
+};
+const pickBtn = (label, attr) => `<label class="btn soft block" style="margin-bottom:8px;cursor:pointer">${icon('upload')} ${esc(label)}<input type="file" accept="image/*" hidden data-change="logoFile" ${attr}></label>`;
+acts.logoSheet = el => {
+  const x = find(el.dataset.id); if (!x) return; const a = x.a, fund = ['mfund', 'share', 'tbill'].includes(a.type);
+  sheet(`<h3>${esc(L('লোগো / ছবি', 'Logo / picture'))}</h3><p class="mut sm" style="margin:6px 0 12px">${esc(L('না দিলে নিজে থেকে একটি আইকন দেখাবে। ছবি শুধু আপনার ফোনেই থাকে।', 'If you add none, a default icon is shown. Pictures stay on your device.'))}</p>
+    ${pickBtn(fund ? L('এই ফান্ডের ছবি', 'Picture for this fund') : L('এই হিসাবের ছবি', 'Picture for this account'), `data-id="${esc(a.id)}"`)}
+    ${a.bank ? pickBtn((fund ? L('কোম্পানি/অ্যাপের লোগো: ', 'Company / app logo: ') : L('ব্যাংকের লোগো: ', 'Bank logo: ')) + bankShort(a.bank) + L(' (সব হিসাবে)', ' (all accounts)'), `data-bank="${esc(a.bank)}"`) : ''}
+    ${a.broker ? pickBtn(L('ব্রোকার/হ্যান্ডলারের লোগো: ', 'Broker / handler logo: ') + a.broker, `data-bank="${esc(a.broker)}"`) : ''}
+    <button class="btn soft block" data-act="logoClear" data-id="${esc(a.id)}">${icon('trash')} ${esc(L('মুছে ডিফল্টে ফিরুন', 'Remove and use default'))}</button>`);
+};
+acts.logoClear = el => {
+  const x = find(el.dataset.id); if (!x) return; const a = x.a, st = settings(), L1 = { ...(st.bankLogos || {}) }, C1 = { ...(st.bankColors || {}) };
+  [a.bank, a.broker].filter(Boolean).forEach(n => { const k = bankKey(n); delete L1[k]; delete C1[k]; });
+  saveSettings({ bankLogos: L1, bankColors: C1 }); setBrandOverrides(C1, L1);
+  const { pic, ...rest } = a; put('accounts', rest); closeSheet(); toast(L('ডিফল্ট আইকন ✓', 'Default icon ✓')); rerender();
+};
+export const logoBtn = a => `<button class="link" data-act="logoSheet" data-id="${esc(a.id)}">${icon('upload')} ${esc(L('লোগো / ছবি', 'Logo / picture'))}</button>`;
+
+/* ---------- what the money is worth after inflation (the rate is the user's to set) ---------- */
+export function inflNote(x) {
+  const { r } = x; if (!r.maturity || !(r.net > 0)) return '';
+  const inf = Number(settings().inflation ?? 8), yrs = Math.max(0, (Date.parse(r.maturity) - Date.parse(todayISO())) / 864e5 / 365), real = r.net / Math.pow(1 + inf / 100, yrs);
+  if (yrs < 0.25) return '';
+  return `<div class="kv"><span>${esc(L(`মুদ্রাস্ফীতি ${fmtNum(inf)}% ধরলে আজকের মূল্যে`, `In today's money at ${fmtNum(inf)}% inflation`))}</span><b>≈ ${esc(fmtMoney(Math.round(real)))}</b></div><button class="link" data-act="inflRate">${esc(L('মুদ্রাস্ফীতির হার বদলান', 'Change inflation rate'))}</button>`;
+}
+acts.inflRate = () => sheet(`<form data-submit="inflSave"><h3>${esc(L('মুদ্রাস্ফীতির হার', 'Inflation rate'))}</h3>${fld(L('বছরে কত % (আপনার ধারণা)', 'Yearly % (your estimate)'), `<input name="r" value="${esc(settings().inflation ?? 8)}" inputmode="decimal">`)}<button class="btn block" type="submit">${esc(L('সংরক্ষণ', 'Save'))}</button></form>`);
+submits.inflSave = f => { const v = parseNum(normDigits(f.r.value)); if (Number.isFinite(v) && v >= 0 && v < 60) { saveSettings({ inflation: v }); closeSheet(); rerender(); } };
+
+/* ---------- a short look back at the last 7 days, shown on Sundays (hide for the week with ✕) ---------- */
+export function weekCard() {
+  const t = todayISO(), dow = new Date(t + 'T00:00:00Z').getUTCDay(), wk = new Date(Date.parse(t) - dow * 864e5).toISOString().slice(0, 10);
+  if (dow !== 0 || dev.get().weekSeen === wk) return '';
+  const from = new Date(Date.parse(t) - 7 * 864e5).toISOString().slice(0, 10); let n = 0, net = 0, inst = 0;
+  for (const x of rows()) { for (const h of x.a.payHist || []) if (h.d >= from && h.d <= t) { n++; net += Number(h.net) || 0; } for (const i of x.r.prog?.items || []) if (i.paid && (i.sd || i.date) >= from && (i.sd || i.date) <= t) inst++; }
+  const ahead = activeRows().filter(x => x.r.maturity && x.r.maturity > t && x.r.maturity <= new Date(Date.parse(t) + 30 * 864e5).toISOString().slice(0, 10)).length;
+  if (!n && !inst && !ahead) return '';
+  return `<div class="card week"><button class="x" data-act="weekHide" aria-label="x">${icon('x')}</button><b>${esc(L('এই সপ্তাহে', 'This week'))}</b><p class="mut sm" style="margin-top:6px">${[inst ? L(`${fmtNum(inst)}টি কিস্তি গেছে`, `${inst} instalments paid`) : '', n ? L(`সুদ এসেছে ${fmtMoney(Math.round(net))}`, `interest received ${fmtMoney(Math.round(net))}`) : '', ahead ? L(`আগামী ৩০ দিনে ${fmtNum(ahead)}টি মেয়াদ শেষ`, `${ahead} maturing in 30 days`) : ''].filter(Boolean).map(esc).join(' · ')}</p></div>`;
+}
+acts.weekHide = () => { const t = todayISO(), dow = new Date(t + 'T00:00:00Z').getUTCDay(); dev.set({ weekSeen: new Date(Date.parse(t) - dow * 864e5).toISOString().slice(0, 10) }); rerender(); };
+
+export const headBadge = a => `<button class="lgb" data-act="logoSheet" data-id="${esc(a.id)}" aria-label="${esc(L('লোগো / ছবি', 'Logo / picture'))}">${bankBadge(a, 'lg')}<i>${icon('upload')}</i></button>`;
+export const nameEditBtn = () => '';

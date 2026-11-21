@@ -1,0 +1,236 @@
+// One account: where it stands today first; maturity payout details tucked into a fold; actions below.
+import { put, remove, undoRemove, settings } from '../store.js';
+import { mascot } from '../mascot.js';
+import { L, fmtMoney, fmtDate, fmtNum, fmtPct, fmtTerm, typeName } from '../i18n.js';
+import { esc, todayISO, parseNum, normDigits, isISO } from '../util.js';
+import { $, acts, inputs, submits, icon, kv, bar, fld, sheet, closeSheet, confirmSheet, toast, changes } from '../ui.js';
+import { dev } from '../device.js';
+import { printDoc } from '../printdoc.js';
+import { stmtPaper } from '../paper.js';
+import { find, nowOf, typeUI, accTitle, bankBadge, holders, rows, bankShort } from '../data.js';
+import { go, rerender, back } from '../main.js';
+import { detail as fundDetail } from './funds.js';
+import { detail as walletDetail } from './wallet.js';
+import { isWallet } from '../flow.js';
+import { accRows, walletRows, activeRows } from '../data.js';
+import { applyFlow } from './wallet.js';
+import { bondDetail } from './bond.js';
+import { walletOptions, walletLabel } from '../linkpick.js';
+import { mileBar, celebrate } from '../mile.js';
+import { similarNote, inflNote, headBadge, nameEditBtn } from './extras.js';
+import './homex.js';
+
+const monthsL = n => n;
+export function html(id) {
+  const x = find(id);
+  if (!x) return { title: '', body: `<div class="card empty">${mascot('sad', 104)}<h3>${esc(L('হিসাবটি পাওয়া যায়নি', 'Account not found'))}</h3><button class="btn" data-act="go" data-to="accounts">${esc(L('হিসাবে ফিরুন', 'Back to accounts'))}</button></div>` };
+  if (x.a.type === 'mfund' || x.a.type === 'share') return fundDetail(x);
+  if (x.a.type === 'prizebond') return bondDetail(x);
+  if (isWallet(x.a) && x.a.status !== 'closed') return walletDetail(x);
+  const { a, r } = x, n = nowOf(x), p = r.prog, closed = a.status === 'closed', [, col] = typeUI(a.type), today = todayISO();
+  const pct = p?.pct, late = p?.overdue > 0;
+  const head = `<div class="dhead">${headBadge(a)}<div style="min-width:0"><h2>${esc(accTitle(a))}${nameEditBtn(a)}</h2><div class="ac">${esc([bankShort(a.bank), a.branch].filter(Boolean).join(' · '))}${a.accNo ? ` · <button class="link" style="padding:0;text-decoration:none" data-act="copyNo" data-v="${esc(a.accNo)}">${esc(a.accNo)} ${icon('copy')}</button>` : ''}</div></div></div>`;
+  const quick = r.matured && !closed ? `<button class="btn xs" style="margin-top:10px" data-act="renewQuick" data-id="${esc(a.id)}">${icon('refresh')} ${esc(L('একই শর্তে নবায়ন (এক ট্যাপ)', 'Renew on same terms (one tap)'))}</button>` : '';
+  const state = closed ? `<span class="badge">${esc(L('বন্ধ · ', 'Closed · '))}${esc(fmtDate(a.closedAt))}</span>` : r.matured ? `<span class="badge bad">${esc(L('মেয়াদ শেষ — নবায়ন বা বন্ধ করুন', 'Matured — renew or close'))}</span>` : late ? `<span class="badge bad">${esc(L('কিস্তি বাকি আছে', 'Instalment overdue'))}</span>` : '';
+  const left = r.kind === 'inst' && p ? L(`${fmtNum(p.done)} / ${fmtNum(p.total)} কিস্তি জমা`, `${fmtNum(p.done)} / ${fmtNum(p.total)} paid`) : pct != null ? L(`${fmtNum(Math.round(pct * 100))}% সময় পার`, `${fmtNum(Math.round(pct * 100))}% of the term`) : '';
+  const todayCard = `<section class="today"><div class="lab">${esc(L('বর্তমান পরিমাণ', 'Current amount'))}</div><div class="big" data-count="${Math.round(n.value)}">${esc(fmtMoney(Math.round(n.value)))}</div>
+    ${pct != null ? `${mileBar(x, late)}<div class="tl2"><span>${esc(fmtDate(r.start))}${r.maturity ? ' → ' + esc(fmtDate(r.maturity)) : ''}</span><span>${esc(left)}</span></div>` : ''}${state ? `<div class="st">${state}${quick}</div>` : ''}</section>
+    <section class="card">${kv(r.kind === 'inst' ? L('এ পর্যন্ত জমা দিয়েছেন', 'Paid in so far') : L('জমা', 'Deposited'), esc(fmtMoney(n.invested)))}
+      ${r.kind === 'lump' && p?.type === 'payout' ? kv(L('এ পর্যন্ত সুদ পেয়েছেন', 'Interest received so far'), esc(fmtMoney(p.paidAmt))) : kv(L('আজ পর্যন্ত সুদ', 'Interest so far'), '+ ' + esc(fmtMoney(n.earned)))}
+      ${r.kind === 'open' ? '' : kv(L('সুদের হার', 'Rate'), esc(r.mult ? L(`${fmtNum(r.mult)} গুণ`, `${fmtNum(r.mult)}×`) : fmtPct(r.rate)))}</section>`;
+  const lkRow = x.r.kind === 'open' ? '' : (() => { const nm = id => { const w = walletRows().find(y => y.a.id === id); return w ? esc(walletLabel(w.a)) : ''; }; const t = [a.payFrom ? L('থেকে: ', 'From: ') + nm(a.payFrom) : '', a.payTo ? L('এখানে আসে: ', 'Into: ') + nm(a.payTo) : ''].filter(Boolean).join(' · '); return `<button class="set" style="width:100%;border:0;background:none;text-align:left;cursor:pointer;color:inherit" data-act="linkEdit" data-id="${esc(a.id)}"><div><b>${esc(L('সেভিংস/চলতি হিসাবের সাথে যুক্ত', 'Linked savings/current account'))}</b><small>${t || esc(L('এখনো যুক্ত নয় — বেছে নিতে চাপুন', 'Not linked — tap to choose'))}</small></div>${icon('next')}</button>`; })();
+  const who = `<section class="card">${lkRow}${similarNote(x)}${kv(L('হিসাবধারী', 'Holder'), esc(holders(a) || '—'))}${kv(L('নমিনি', 'Nominee'), a.nominee ? esc(a.nominee) : `<button class="link" data-act="go" data-to="edit/${esc(a.id)}" style="color:var(--bad)">${esc(L('যোগ করুন', 'Add'))}</button>`)}${a.bo ? kv(L('BO নম্বর', 'BO number'), esc(a.bo)) + kv(L('ব্রোকার', 'Broker'), esc(a.broker || '—')) : ''}${a.payFrom ? kv(L('কিস্তি কাটে', 'Paid from'), esc(accTitle(accRows().find(y => y.a.id === a.payFrom)?.a || {}) || '—')) : ''}${a.payTo ? kv(L('সুদ/মেয়াদের টাকা যায়', 'Pays into'), esc(accTitle(accRows().find(y => y.a.id === a.payTo)?.a || {}) || '—')) : ''}${kv(L('ধরন', 'Kind'), esc(typeName(a.type)))}${r.term !== undefined || a.term ? kv(L('মেয়াদ', 'Term'), esc(fmtTerm(a.term))) : ''}</section>`;
+  /* instalments / payouts that are due or done (no look-ahead) */
+  let list = '';
+  if (p?.items) {
+    const done = p.items.filter(i => i.date <= today || i.paid), rest = p.items.length - done.length;
+    list = `<details class="card" ${late ? 'open' : ''}><summary>${esc(r.kind === 'inst' ? L('কিস্তির হিসাব', 'Instalments') : L('সুদ পাওয়ার হিসাব', 'Interest payouts'))}${late ? ` <span class="badge bad" style="margin-left:8px">${esc(L(`${fmtNum(p.overdue)} বাকি`, `${fmtNum(p.overdue)} due`))}</span>` : ''}</summary><div style="margin-top:8px">
+      ${p.overdue ? `<button class="btn xs soft" data-act="allPaid" data-id="${esc(a.id)}" style="margin-bottom:8px">${icon('check')} ${esc(L('সব দিয়েছি', 'Mark all paid'))}</button>` : ''}
+      ${done.length ? done.slice().reverse().map(i => `<button class="inst ${i.paid ? 'paid' : i.overdue ? 'late' : ''}" data-act="togglePaid" data-id="${esc(a.id)}" data-no="${i.no}"><span class="no">${esc(fmtNum(i.no))}</span><span class="d">${esc(fmtDate(i.sd || i.date))}<br><small class="mut">${esc(fmtMoney(i.amt))}</small></span><span class="ck">${i.paid ? icon('check') : ''}</span></button>`).join('') : `<p class="mut sm">${esc(L('এখনো কোনো কিস্তির দিন আসেনি', 'No instalment date has come yet'))}</p>`}
+      ${rest ? `<p class="mut sm" style="margin-top:8px">${esc(L(`আরও ${fmtNum(rest)}টি পরে আসবে`, `${fmtNum(rest)} more to come`))}</p>` : ''}</div></details>`;
+  }
+  /* payouts already sent to a linked account: gross, tax, net (principal is unchanged) */
+  const hist = Object.values(a.payHist || {}).filter(h => h.kind === 'pay' || h.kind === 'mat' || h.kind === 'close').sort((u, v) => v.d.localeCompare(u.d));
+  const histCard = hist.length ? `<details class="card"><summary>${esc(L('সুদ জমার ইতিহাস', 'Interest history'))}<span class="badge" style="margin-left:8px">${esc(fmtNum(hist.length))}</span></summary><div style="margin-top:8px">${hist.map(h => `<div class="kv"><span>${esc(fmtDate(h.d))}<br><small class="mut">${esc(L('সুদ ', 'Interest '))}${esc(fmtMoney(h.gross))} · ${esc(L('কর ', 'Tax '))}${esc(fmtMoney(h.tax))}</small></span><b>+ ${esc(fmtMoney(h.net))}</b></div>`).join('')}<p class="mut sm" style="margin-top:8px">${esc(L('এই টাকা লিংক করা হিসাবে গেছে, তাই এখানের মূল টাকা বদলায়নি। কর-বছরের হিসাবে এগুলো গোনা হয়।', 'This money went to the linked account, so the principal here is unchanged. It counts in the tax-year report.'))}</p></div></details>` : '';
+  /* what it pays at the end: only here */
+  let fold = '';
+  if (r.maturity) {
+    const ex = (r.exciseYears || []).filter(y => y.duty > 0);
+    fold = `<details class="card"><summary>${esc(L('মেয়াদ শেষে কত পাবেন', 'What it pays at maturity'))}</summary><div style="margin-top:8px">
+      ${kv(L('মেয়াদ শেষ', 'Matures on'), esc(fmtDate(r.maturity)))}${kv(L('মোট জমা', 'Total deposit'), esc(fmtMoney(r.deposit)))}${kv(L('মোট সুদ', 'Total interest'), esc(fmtMoney(r.interest)))}
+      ${kv(L(`কর (${fmtPct(r.taxRate)})`, `Tax (${fmtPct(r.taxRate)})`), '− ' + esc(fmtMoney(r.tax)))}${r.excise ? kv(L('আবগারি শুল্ক', 'Excise duty'), '− ' + esc(fmtMoney(r.excise))) : ''}
+      ${inflNote(x)}${ex.length > 1 ? ex.map(y => kv(`  ${fmtNum(y.year, 0).replace(/,/g, '')}`, esc(fmtMoney(y.duty)), 'sm')).join('') : ''}
+      ${kv(L('হাতে পাবেন', 'You receive'), esc(fmtMoney(r.net)), 'tot')}<div class="row2" style="margin-top:10px">${closed || r.matured ? '' : `<button class="btn xs soft" data-act="earlyBreak" data-id="${esc(a.id)}">${icon('cal')} ${esc(L('এখন ভাঙলে?', 'Break today?'))}</button>`}</div>
+      ${r.payoutGross != null ? `<p class="mut sm" style="margin-top:8px">${esc(L('সুদ নিয়মিত তোলা হলে প্রতিবার ≈ ', 'Each regular interest payout ≈ '))}${esc(fmtMoney(r.payoutNet ?? r.payoutGross))}${esc(L(' (কর কাটার পর)', ' after tax'))}</p>` : ''}</div></details>`;
+  } else if (r.kind === 'open') {
+    const ex = (r.exciseYears || [])[0];
+    fold = `<details class="card"><summary>${esc(L('সুদ ও শুল্ক', 'Interest & duty'))}</summary><div style="margin-top:8px">${kv(L('এক বছরে আনুমানিক সুদ', 'Interest over a year'), esc(fmtMoney(r.interest)))}${kv(L(`কর (${fmtPct(r.taxRate)})`, `Tax (${fmtPct(r.taxRate)})`), '− ' + esc(fmtMoney(r.tax)))}${ex?.duty ? kv(L('আবগারি শুল্ক', 'Excise duty'), '− ' + esc(fmtMoney(ex.duty))) : ''}</div></details>`;
+  }
+  const acts_ = `<div class="acts" ${closed ? 'style="grid-template-columns:repeat(3,1fr)"' : ''}><button class="act" data-act="go" data-to="edit/${esc(a.id)}">${icon('edit')}${esc(L('সম্পাদনা', 'Edit'))}</button>
+    ${r.kind === 'open' ? `<button class="act" data-act="setBal" data-id="${esc(a.id)}">${icon('refresh')}${esc(L('ব্যালেন্স', 'Balance'))}</button>` : closed ? `<button class="act" data-act="reopen" data-id="${esc(a.id)}">${icon('refresh')}${esc(L('আবার চালু', 'Reopen'))}</button>` : `<button class="act" data-act="renew" data-id="${esc(a.id)}">${icon('refresh')}${esc(L('নবায়ন', 'Renew'))}</button>`}
+    ${closed ? '' : `<button class="act" data-act="closeAcc" data-id="${esc(a.id)}">${icon('archive')}${esc(L('বন্ধ করুন', 'Close'))}</button>`}<button class="act bad" data-act="delAcc" data-id="${esc(a.id)}">${icon('trash')}${esc(L('মুছুন', 'Delete'))}</button></div>`;
+  const links = `<div class="row2" style="margin-top:10px"><button class="btn soft xs" data-act="copyAcc" data-id="${esc(a.id)}">${icon('copy')} ${esc(L('এর মতো আরেকটি', 'Add one like this'))}</button><button class="btn soft xs" data-act="printStmt" data-id="${esc(a.id)}">${icon('print')} ${esc(L('বিবরণী', 'Statement'))}</button><button class="btn soft xs" data-act="cmpOpen" data-id="${esc(a.id)}">${icon('trend')} ${esc(L('অন্য হিসাবের সাথে তুলনা', 'Compare with another'))}</button><button class="btn soft xs" data-act="docsOpen" data-id="${esc(a.id)}" style="grid-column:1/-1">${icon('upload')} ${esc(L('রসিদ / সার্টিফিকেটের ছবি', 'Receipt photos'))}${(a.docs || []).length ? ' (' + (a.docs || []).length + ')' : ''}</button></div>`;
+  return { title: '', after: () => celebrate(dev), body: head + todayCard + who + list + histCard + journey(a) + logCard(a) + fold + links + acts_ };
+}
+acts.copyNo = async el => { try { await navigator.clipboard.writeText(el.dataset.v); toast(L('কপি হয়েছে', 'Copied')); } catch { toast(el.dataset.v); } };
+
+/* instalments */
+acts.togglePaid = el => {
+  const x = find(el.dataset.id); if (!x) return; const no = Number(el.dataset.no), it = x.r.prog?.items?.find(i => i.no === no); if (!it) return;
+  const pd = { ...(x.a.pd || {}) }, now = !it.paid; if (now === it.auto) delete pd[no]; else pd[no] = now;
+  put('accounts', { ...x.a, pd }); rerender(); const d = document.querySelector('details.card'); document.querySelectorAll('details.card')[0] && (document.querySelectorAll('details.card')[0].open = true);
+};
+acts.allPaid = el => {
+  const x = find(el.dataset.id); if (!x) return; const pd = { ...(x.a.pd || {}) };
+  for (const it of x.r.prog?.items || []) if (it.date <= todayISO()) { if (it.auto) delete pd[it.no]; else pd[it.no] = true; }
+  put('accounts', { ...x.a, pd }); toast(L('সব কিস্তি জমা ধরা হয়েছে ✓', 'All marked paid ✓')); rerender();
+};
+
+/* balance (savings / current) */
+acts.setBal = el => {
+  const x = find(el.dataset.id); if (!x) return;
+  sheet(`<form data-submit="balSave"><h3>${esc(L('ব্যালেন্স আপডেট', 'Update balance'))}</h3><input type="hidden" name="id" value="${esc(x.a.id)}">${fld(L('এখন ব্যালেন্স কত?', 'Balance now'), `<input name="v" value="${esc(x.a.balance ?? x.a.principal)}" inputmode="decimal" required>`)}<button class="btn block" type="submit">${esc(L('সংরক্ষণ', 'Save'))}</button></form>`);
+};
+submits.balSave = f => { const x = find(f.id.value), v = parseNum(normDigits(f.v.value)); if (!x || !Number.isFinite(v) || v < 0) return; put('accounts', { ...x.a, balance: v, principal: v, balDate: todayISO() }); closeSheet(); toast(L('আপডেট হয়েছে ✓', 'Updated ✓')); rerender(); };
+
+/* close / reopen / delete */
+acts.closeAcc = el => {
+  const x = find(el.dataset.id); if (!x) return;
+  sheet(`<form data-submit="closeSave"><h3>${esc(L('হিসাব বন্ধ করবেন?', 'Close this account?'))}</h3><p class="mut sm">${esc(L('এটি আর্কাইভে চলে যাবে। কর-বছরের হিসাবে আগের মতোই গোনা হবে।', 'It moves to the archive and still counts in tax-year reports.'))}</p><input type="hidden" name="id" value="${esc(x.a.id)}">${fld(L('বন্ধের তারিখ', 'Closing date'), `<input type="date" name="d" value="${esc(todayISO())}" required>`)}<button class="btn block" type="submit">${esc(L('বন্ধ করুন', 'Close it'))}</button></form>`);
+};
+submits.closeSave = f => { const x = find(f.id.value); if (!x) return closeSheet(); put('accounts', { ...x.a, status: 'closed', closedAt: isISO(f.d.value) ? f.d.value : todayISO() }); closeSheet(); toast(L('আর্কাইভে গেছে ✓', 'Archived ✓')); go('accounts', { replace: true }); };
+acts.reopen = el => { const x = find(el.dataset.id); if (!x) return; put('accounts', { ...x.a, status: 'active', closedAt: undefined }); toast(L('আবার চালু হয়েছে', 'Reopened')); rerender(); };
+acts.delAcc = async el => {
+  const x = find(el.dataset.id); if (!x) return;
+  if (!await confirmSheet({ title: L('মুছে ফেলবেন?', 'Delete it?'), text: L('হিসাবটি সম্পূর্ণ মুছে যাবে। (মুছে ফেলার পরপরই ফেরত আনার সুযোগ পাবেন)', 'It will be removed. You can undo right after.'), ok: L('মুছুন', 'Delete'), danger: true })) return;
+  remove('accounts', x.a.id); go('accounts', { replace: true }); undoBar();
+};
+export function undoBar() {
+  document.getElementById('undoBar')?.remove();
+  const b = document.createElement('div'); b.id = 'undoBar'; b.className = 'todo'; b.style.cssText = 'position:fixed;left:16px;right:16px;bottom:96px;max-width:560px;margin:auto;z-index:85';
+  b.innerHTML = `<div class="tx"><b>${esc(L('মুছে ফেলা হয়েছে', 'Deleted'))}</b></div><button class="btn xs" data-act="undoDel">${esc(L('ফেরত আনুন', 'Undo'))}</button>`; document.body.appendChild(b); setTimeout(() => b.remove(), 8000);
+}
+acts.undoDel = () => { undoRemove(); document.getElementById('undoBar')?.remove(); rerender(); toast(L('ফেরত এসেছে ✓', 'Restored ✓')); };
+
+/* "What if I break it today?" — an estimate; the early-close rate is the user's to set */
+export const earlyCalc = (x, rate, tdy) => {
+  const { a, r } = x, today = tdy || todayISO(), n = nowOf(x), days = d => Math.max(0, Math.round((Date.parse(today) - Date.parse(d)) / 864e5)), tr = (r.taxRate || 0) / 100;
+  let paid = n.invested, gross = 0;
+  if (r.kind === 'inst' && r.prog?.items) { paid = 0; for (const i of r.prog.items) if (i.paid) { paid += i.amt; gross += i.amt * rate / 100 * days(i.sd || i.date) / 365; } }
+  else if (r.kind === 'lump' && r.prog?.type === 'payout') { paid = Number(r.principal) || 0; gross = 0; }
+  else gross = paid * rate / 100 * days(r.start) / 365;
+  const tax = gross * tr, net = paid + gross - tax, full = r.net;
+  return { paid, gross, tax, net, full, lose: Math.max(0, full - net) };
+};
+const earlyBody = (x, rate) => { const e = earlyCalc(x, rate), k = (t, v, c) => `<div class="kv ${c || ''}"><span>${esc(t)}</span><b>${v}</b></div>`;
+  return `${k(L('জমা দিয়েছেন', 'You put in'), esc(fmtMoney(e.paid)))}${k(L('আজ পর্যন্ত সুদ', 'Interest till today'), '+ ' + esc(fmtMoney(e.gross)))}${k(L('কর', 'Tax'), '− ' + esc(fmtMoney(e.tax)))}${k(L('আজ ভাঙলে হাতে পাবেন', 'You get if closed today'), esc(fmtMoney(e.net)), 'tot')}
+   <p class="mut sm" style="margin-top:10px">${esc(L('মেয়াদ শেষে পেতেন ', 'At maturity you would get '))}<b>${esc(fmtMoney(e.full))}</b>${esc(L(' — আগে ভাঙলে কম পাবেন ', ' — breaking early costs you '))}<b>${esc(fmtMoney(e.lose))}</b></p>${cheaper(x, rate, e)}`; };
+/* the loss shrinks as days pass: when does it fall to half of today's? */
+function cheaper(x, rate, e0) {
+  const mat = x.r.maturity; if (!mat || !(e0.lose > 0)) return '';
+  for (let d = 7; ; d += 7) { const t = new Date(Date.now() + d * 864e5).toISOString().slice(0, 10); if (t >= mat) return ''; const e = earlyCalc(x, rate, t); if (e.lose <= e0.lose / 2) return `<p class="mut sm" style="margin-top:6px">${esc(L('ক্ষতি আজকের অর্ধেকে নামবে ≈ ', 'The loss halves around '))}<b>${esc(fmtDate(t))}</b>${esc(L(' (তখন ক্ষতি ≈ ', ' (loss ≈ '))}${esc(fmtMoney(e.lose))})</p>`; }
+}
+acts.earlyBreak = el => {
+  const x = find(el.dataset.id); if (!x) return; const rate = Number(settings().earlyRate ?? 4);
+  sheet(`<h3>${esc(L('এখন ভাঙলে কত পাবেন?', 'What if I break it today?'))}</h3>
+   ${fld(L('আগে ভাঙলে ব্যাংক কত % সুদ দেয়?', 'Early-close rate the bank gives (%)'), `<input id="erate" data-input="earlyRate" value="${esc(rate)}" inputmode="decimal">`, L('সাধারণত সেভিংস হিসাবের হার। ব্যাংকের নিয়ম দেখে বদলান।', 'Usually the savings-account rate. Change it to match your bank.'))}
+   <div id="ebody">${earlyBody(x, rate)}</div><p class="mut sm" style="margin-top:8px">${esc(L('এটি আনুমানিক হিসাব — ব্যাংকের চূড়ান্ত অঙ্ক সামান্য আলাদা হতে পারে (আবগারি শুল্ক ধরা নেই)।', 'An estimate — the bank\'s final figure may differ a little (excise duty not included).'))}</p><input type="hidden" id="eid" value="${esc(x.a.id)}">`);
+};
+inputs.earlyRate = el => { const x = find($('#eid')?.value); const v = parseNum(normDigits(el.value)); if (!x || !Number.isFinite(v)) return; $('#ebody').innerHTML = earlyBody(x, v); };
+
+/* link / change the savings or current account from the account page itself */
+acts.linkEdit = el => {
+  const x = find(el.dataset.id); if (!x) return; const { a } = x;
+  sheet(`<form data-submit="linkSave"><h3>${esc(L('সেভিংস/চলতি হিসাবের সাথে যুক্ত', 'Linked savings/current account'))}</h3><input type="hidden" name="id" value="${esc(a.id)}">
+   ${fld(a.type === 'sip' || x.r.kind === 'inst' ? L('কিস্তি কোন হিসাব থেকে কাটে?', 'Instalments paid from') : L('শুরুর টাকা কোন হিসাব থেকে গেছে?', 'Opening amount paid from'), `<select name="payFrom">${walletOptions(a.payFrom)}</select>`)}
+   ${fld(L('সুদ/মেয়াদের টাকা কোন হিসাবে আসবে?', 'Interest / maturity goes into'), `<select name="payTo">${walletOptions(a.payTo)}</select>`)}
+   ${fld(L('মেয়াদ শেষে কী আসবে?', 'At maturity'), `<select name="matPay">${[['both', L('আসল + সুদ', 'Principal + interest')], ['interest', L('শুধু সুদ', 'Interest only')], ['principal', L('শুধু আসল', 'Principal only')]].map(([v, t]) => `<option value="${v}" ${(a.matPay || 'both') === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`)}
+   <button class="btn block" type="submit">${icon('check')} ${esc(L('সংরক্ষণ', 'Save'))}</button></form>`);
+};
+submits.linkSave = f => { const x = find(f.id.value); if (!x) return; const a = x.a; put('accounts', { ...a, payFrom: f.payFrom.value || undefined, payTo: f.payTo.value || undefined, matPay: f.payTo.value ? f.matPay.value : undefined }); closeSheet(); toast(L('লিংক সংরক্ষিত ✓', 'Link saved ✓')); rerender(); };
+
+/* renew on the same terms: ask whether interest rolls in too, or only the principal renews (interest, after tax, goes to the linked savings) */
+const intNetOf = ({ a, r }) => Math.max(0, Math.round((r.gross - r.tax - (r.excise || 0) - (Number(a.principal) || 0)) * 100) / 100);
+const modePick = (x, name = 'mode') => { const { a, r } = x; if (r.kind === 'inst' || r.kind === 'multiple' || !(intNetOf(x) > 0)) return ''; const w = a.payTo ? find(a.payTo) : null;
+  return `<div class="fld"><span class="lb">${esc(L('নবায়নে কী যাবে?', 'What renews?'))}</span><div class="seg" style="display:grid;gap:6px">${[['both', L(`আসল + সুদ — ${fmtMoney(Math.round(r.gross - r.tax))}`, `Principal + interest — ${fmtMoney(Math.round(r.gross - r.tax))}`)], ['principal', L(`শুধু আসল — ${fmtMoney(a.principal)}`, `Principal only — ${fmtMoney(a.principal)}`)]].map(([v, t], i) => `<label class="segl"><input type="radio" name="${name}" value="${v}" ${i ? '' : 'checked'} hidden data-change="rnMode"><span>${esc(t)}</span></label>`).join('')}</div><small class="mut" id="rnNote">${esc(w ? L(`শুধু আসল বেছে নিলে ${fmtMoney(intNetOf(x))} (কর-শুল্কের পর সুদ) “${accTitle(w.a)}”-এ যাবে`, `Principal only: ${fmtMoney(intNetOf(x))} interest after tax goes to “${accTitle(w.a)}”`) : L('সুদ কোথায় যাবে সেই সেভিংস লিংক করা নেই; শুধু আসল নবায়ন হবে, সুদ আপনি নিজে নেবেন', 'No savings account is linked for the interest; only principal renews and you keep the interest'))}</small></div>`; };
+changes.rnMode = el => { const f = el.form; if (!f?.principal) return; const x = find(f.id.value); if (!x) return; f.principal.value = el.value === 'principal' ? x.a.principal : Math.round((x.r.gross - x.r.tax) * 100) / 100; };
+const credit = (x0, mode) => { // interest (after tax) into the linked savings; the old term is closed out in the wallet history
+  const { a, r } = x0, amt = intNetOf(x0), w = a.payTo ? find(a.payTo) : null; if (mode !== 'principal' || !w || !(amt > 0)) return;
+  applyFlow(w.a, { key: `${a.id}@${r.start}:m${r.maturity}`, date: r.maturity, amt, gross: Math.round((r.gross - (Number(a.principal) || 0)) * 100) / 100, tax: Math.round(((r.tax || 0) + (r.excise || 0)) * 100) / 100, srcId: a.id, name: accTitle(a), kind: 'mat' }, true);
+};
+acts.renewQuick = el => {
+  const x = find(el.dataset.id); if (!x || x.r.kind === 'multiple') return acts.renew(el); const { a, r } = x, t = a.term || {};
+  sheet(`<form data-submit="renewQuickGo"><h3>${esc(L('একই শর্তে নবায়ন?', 'Renew on the same terms?'))}</h3><input type="hidden" name="id" value="${esc(a.id)}"><p class="mut sm">${esc(L(`হার ${fmtPct(a.rate)}, মেয়াদ ${fmtTerm(t)}, শুরু ${fmtDate(r.maturity || todayISO())}। পুরোনো মেয়াদ ইতিহাসে থাকবে, আর পুরোনো হারে মেয়াদ পর্যন্ত সুদ গোনা হবে।`, `Rate ${fmtPct(a.rate)}, term ${fmtTerm(t)}, from ${fmtDate(r.maturity || todayISO())}. The old term keeps its own rate until maturity.`))}</p>${modePick(x)}<button class="btn block" type="submit">${esc(L('নবায়ন করুন', 'Renew'))}</button></form>`);
+};
+submits.renewQuickGo = f => {
+  const x = find(f.id.value); if (!x) return closeSheet(); const { a, r } = x, mode = f.mode?.value || 'both', principal = r.kind === 'inst' ? a.principal : mode === 'principal' ? a.principal : Math.round((r.gross - r.tax) * 100) / 100;
+  put('accounts', { ...a, principal, start: r.maturity || todayISO(), status: 'active', pd: undefined, renewals: [...(a.renewals || []), { date: r.maturity, start: r.start, rate: r.rate, principal: a.principal, deposit: r.deposit, gross: r.gross, interest: r.interest, tax: r.tax, excise: r.excise, net: r.net, kept: mode === 'principal' ? 'principal' : 'both' }] });
+  credit(x, mode); closeSheet(); toast(L('নবায়ন হয়েছে ✓', 'Renewed ✓')); rerender();
+};
+
+/* renew */
+acts.renew = el => {
+  const x = find(el.dataset.id); if (!x) return; const { a, r } = x, after = Math.round((r.gross - r.tax) * 100) / 100, t = a.term || {};
+  sheet(`<form data-submit="renewSave"><h3>${esc(L('নবায়ন', 'Renew'))}</h3><input type="hidden" name="id" value="${esc(a.id)}"><p class="mut sm">${esc(r.kind === 'inst' ? L('নতুন মেয়াদের তথ্য দিন।', 'Enter the new term.') : L(`কর কাটার পর ${fmtMoney(after)} নতুন মেয়াদে যাবে ধরা হয়েছে — বদলাতে পারেন।`, `${fmtMoney(after)} after tax carries over — change if needed.`))}</p>${modePick(x)}
+    ${fld(r.kind === 'inst' ? L('মাসিক কিস্তি', 'Instalment') : L('নতুন জমা', 'New deposit'), `<input name="principal" value="${esc(r.kind === 'inst' ? a.principal : after)}" inputmode="decimal" required>`)}
+    ${r.kind === 'multiple' ? fld(L('কত গুণ', 'Multiple'), `<input name="mult" value="${esc(r.mult)}" inputmode="decimal">`) : fld(L('নতুন সুদের হার (%)', 'New rate (%)'), `<input name="rate" value="${esc(a.rate)}" inputmode="decimal" required>`)}
+    <div class="fld"><span class="lb">${esc(L('নতুন মেয়াদ', 'New term'))}</span><div class="trio">${[['ty', t.y, L('বছর', 'yr')], ['tm', t.m, L('মাস', 'mo')], ['td', t.d, L('দিন', 'd')]].map(([n, v, u]) => `<label><input name="${n}" value="${esc(v || '')}" inputmode="decimal" placeholder="0"><span>${u}</span></label>`).join('')}</div></div>
+    ${fld(L('শুরুর তারিখ', 'Start'), `<input type="date" name="start" value="${esc(r.maturity || todayISO())}" required>`)}<p class="err" id="sErr"></p><button class="btn block" type="submit">${esc(L('নবায়ন করুন', 'Renew'))}</button></form>`);
+};
+submits.renewSave = f => {
+  const x = find(f.id.value); if (!x) return closeSheet(); const { a, r } = x, err = m => { $('#sErr').textContent = m; }, num = v => parseNum(normDigits(String(v)));
+  const principal = num(f.principal.value), n0 = v => { const q = num(v); return Number.isFinite(q) ? q : 0; }, term = { y: n0(f.ty.value), m: n0(f.tm.value), d: n0(f.td.value) };
+  if (!(principal > 0) || term.y + term.m + term.d <= 0 || !isISO(f.start.value)) return err(L('তথ্য ঠিক করুন', 'Please check the details'));
+  const upd = { ...a, principal, term, start: f.start.value, status: 'active', pd: undefined, renewals: [...(a.renewals || []), { date: r.maturity, start: r.start, rate: r.rate, principal: a.principal, deposit: r.deposit, gross: r.gross, interest: r.interest, tax: r.tax, excise: r.excise, net: r.net, kept: f.mode?.value === 'principal' ? 'principal' : 'both' }] };
+  if (r.kind === 'multiple') { const m = num(f.mult.value); if (!(m > 1)) return err(L('গুণ ঠিক করুন', 'Check the multiple')); upd.mult = m; } else { const rt = num(f.rate.value); if (!Number.isFinite(rt) || rt < 0) return err(L('হার ঠিক করুন', 'Check the rate')); upd.rate = rt; }
+  put('accounts', upd); credit(x, f.mode?.value); closeSheet(); toast(L('নবায়ন হয়েছে ✓', 'Renewed ✓')); rerender();
+};
+
+/* "Why this number?": the working, step by step, in plain words */
+acts.why = el => {
+  const x = find(el.dataset.id); if (!x) return; const { a, r } = x, p = r.prog, tr = r.taxRate || 0, step = (t, v) => `<div class="kv"><span>${esc(t)}</span><b>${v}</b></div>`;
+  const yrs = a.term ? fmtTerm(a.term) : '';
+  let how = '';
+  if (r.kind === 'inst') how = L('প্রতিটি কিস্তি জমা হওয়ার দিন থেকে মেয়াদ শেষ পর্যন্ত সুদ পায়। প্রথম কিস্তি সবচেয়ে বেশি সময়, শেষটি এক মাস। সব কিস্তির সুদ যোগ করলে মোট সুদ।', 'Each instalment earns interest from the day it is paid until maturity: the first earns longest, the last one month. Add them all for total interest.');
+  else if (r.kind === 'multiple') how = L('মেয়াদ শেষে জমার নির্দিষ্ট গুণ পাবেন। সুদ = (গুণ − ১) × জমা।', 'You get a fixed multiple of the deposit at maturity. Interest = (multiple − 1) × deposit.');
+  else if (p?.type === 'payout') how = L('জমা × বার্ষিক হার × (সময়/১২ মাস)। প্রতিবার সুদ তুলে নেওয়ায় আসল টাকা একই থাকে।', 'Deposit × yearly rate × (time ÷ 12 months). Interest is taken out each time, so the principal stays the same.');
+  else how = L('জমা বাড়তে থাকে — প্রতিবার সুদ আসল টাকার সঙ্গে যোগ হয়ে পরের বার সেই বাড়তি টাকার ওপরও সুদ হয় (চক্রবৃদ্ধি)।', 'The balance grows — each time interest is added to the principal and then earns interest too (compounding).');
+  sheet(`<h3>${esc(L('হিসাবটা যেভাবে হলো', 'How it was worked out'))}</h3><p class="mut sm" style="margin-bottom:10px">${esc(how)}</p>
+   ${step(L('মোট জমা', 'Total deposit'), esc(fmtMoney(r.deposit)))}${step(L('সুদের হার', 'Rate'), esc(r.mult ? fmtNum(r.mult) + '×' : fmtPct(r.rate)))}${yrs ? step(L('মেয়াদ', 'Term'), esc(yrs)) : ''}
+   ${step(L('মোট সুদ', 'Total interest'), '+ ' + esc(fmtMoney(r.interest)))}${step(L(`কর (সুদের ${fmtPct(tr)})`, `Tax (${fmtPct(tr)} of interest)`), '− ' + esc(fmtMoney(r.tax)))}${r.excise ? step(L('আবগারি শুল্ক (জমার স্ল্যাব অনুযায়ী)', 'Excise duty (by balance slab)'), '− ' + esc(fmtMoney(r.excise))) : ''}
+   <div class="kv tot"><span>${esc(L('হাতে পাবেন', 'You receive'))}</span><b>${esc(fmtMoney(r.net))}</b></div>
+   <p class="mut sm" style="margin-top:10px">${esc(L('হারগুলো সেটিংস ও নিয়ম-ফাইল থেকে আসে। ব্যাংকের সঙ্গে সামান্য পার্থক্য হলে ব্যাংকের শাখা-নিয়ম বা তারিখ গোনার ধরন কারণ হতে পারে।', 'Rates come from Settings and the rules file. A small gap with your bank can come from its own day-count rules.'))}</p>`);
+};
+
+acts.printStmt = el => { const x = find(el.dataset.id); if (x) printDoc(() => stmtPaper(x), L('হিসাব বিবরণী', 'Account statement')); };
+
+
+/* ---------- compare two accounts ---------- */
+acts.cmpOpen = el => {
+  const x = find(el.dataset.id); if (!x) return; const others = activeRows().filter(y => y.a.id !== x.a.id);
+  if (!others.length) return toast(L('তুলনার জন্য আরেকটি হিসাব লাগবে', 'Add another account to compare'));
+  sheet(`<h3>${esc(L('কার সাথে তুলনা?', 'Compare with?'))}</h3><div style="display:grid;gap:8px;margin-top:10px">${others.map(y => `<button class="btn soft" style="justify-content:flex-start;text-align:left" data-act="cmpGo" data-id="${esc(x.a.id)}" data-b="${esc(y.a.id)}">${esc(accTitle(y.a))} · ${esc(fmtMoney(Math.round(nowOf(y).value)))}</button>`).join('')}</div>`);
+};
+acts.cmpGo = el => {
+  const x = find(el.dataset.id), y = find(el.dataset.b); if (!x || !y) return;
+  const col = z => { const n = nowOf(z), r = z.r; return [accTitle(z.a), typeName(z.a.type), fmtMoney(Math.round(n.invested)), r.rate ? fmtPct(r.rate) : '—', r.taxRate != null ? fmtPct(r.taxRate) : '—', fmtMoney(Math.round(n.value)), r.maturity ? fmtMoney(Math.round(r.net)) : '—', r.maturity ? fmtDate(r.maturity) : '—', r.daysLeft != null ? fmtNum(Math.max(0, r.daysLeft)) : '—']; };
+  const A = col(x), B = col(y), lb = [L('হিসাব', 'Account'), L('ধরন', 'Type'), L('আসল', 'Principal'), L('হার', 'Rate'), L('কর', 'Tax'), L('আজকের মূল্য', 'Value today'), L('মেয়াদে পাবেন (নিট)', 'At maturity (net)'), L('মেয়াদ', 'Matures'), L('বাকি দিন', 'Days left')];
+  sheet(`<h3>${esc(L('তুলনা', 'Compare'))}</h3><div class="tw" style="overflow-x:auto"><table class="cmp"><tbody>${lb.map((k, i) => `<tr><th>${esc(k)}</th><td>${esc(A[i])}</td><td>${esc(B[i])}</td></tr>`).join('')}</tbody></table></div>`);
+};
+/* ---------- the path of a renewed account ---------- */
+const journey = a => {
+  const rn = (a.renewals || []).slice().sort((p, q) => String(p.date).localeCompare(String(q.date))); if (!rn.length) return '';
+  return `<details class="card"><summary>${esc(L('নবায়নের যাত্রাপথ', 'Renewal path'))}<span class="badge" style="margin-left:8px">${esc(fmtNum(rn.length))}</span></summary><div style="margin-top:8px">${rn.map(q => kv(`${fmtDate(q.date)}${q.rate ? ' · ' + fmtPct(q.rate) : ''}`, esc(fmtMoney(Math.round(Number(q.gross) || Number(q.principal) || 0))))).join('')}</div></details>`;
+};
+/* ---------- change log (what was edited, with a one-tap restore) ---------- */
+const FL = { bank: ['ব্যাংক', 'Bank'], branch: ['শাখা', 'Branch'], principal: ['আসল', 'Principal'], rate: ['হার', 'Rate'], start: ['শুরু', 'Start'], holder1: ['হিসাবধারী', 'Holder'], holder2: ['দ্বিতীয় ধারী', '2nd holder'], nominee: ['নমিনি', 'Nominee'], accNo: ['হিসাব নম্বর', 'Account no.'], nick: ['নাম', 'Name'], taxRate: ['কর', 'Tax'] };
+const logCard = a => {
+  const lg = (a.log || []).slice().reverse(); if (!lg.length) return '';
+  return `<details class="card"><summary>${esc(L('পরিবর্তনের খাতা', 'Change log'))}<span class="badge" style="margin-left:8px">${esc(fmtNum(lg.length))}</span></summary><div style="margin-top:8px">${lg.map((e, i) => `<div class="kv"><span>${esc(fmtDate(e.t))} · ${esc(Object.keys(e.c).map(k => L(...(FL[k] || [k, k]))).join(', '))}<small class="mut" style="display:block">${esc(Object.entries(e.c).map(([k, v]) => `${v[0] === '' || v[0] == null ? '—' : v[0]} → ${v[1] === '' || v[1] == null ? '—' : v[1]}`).join(' · '))}</small></span><button class="btn xs soft" data-act="logBack" data-id="${esc(a.id)}" data-i="${lg.length - 1 - i}">${esc(L('ফিরুন', 'Restore'))}</button></div>`).join('')}</div></details>`;
+};
+acts.logBack = el => {
+  const x = find(el.dataset.id), e = x?.a.log?.[Number(el.dataset.i)]; if (!x || !e) return;
+  const patch = {}; for (const [k, v] of Object.entries(e.c)) patch[k] = v[0] === '' ? undefined : v[0];
+  const log = x.a.log.filter((_, i) => i !== Number(el.dataset.i));
+  put('accounts', { ...x.a, ...patch, log }); toast(L('আগের অবস্থায় ফিরেছে ✓', 'Restored ✓')); rerender();
+};

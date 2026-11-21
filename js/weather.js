@@ -1,0 +1,57 @@
+// Live weather from the phone's own location (free Open-Meteo, no key). The app asks the phone once for permission,
+// keeps only rounded coordinates, and silently falls back to Dhaka / the last reading when offline or denied.
+import { settings, saveSettings } from './store.js';
+const KEY = 'sti_wx', DHAKA = { lat: 23.81, lon: 90.41 };
+let cur = null, locBusy = false;
+const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
+export const geo = () => { try { return settings()?.geo || DHAKA; } catch { return DHAKA; } };
+function kindOf(w) {
+  const c = w.code, t = w.temp;
+  if (c >= 95) return 'storm';
+  if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) return 'rain';
+  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return 'snow';
+  if (c === 45 || c === 48) return 'fog';
+  if (t <= 14) return 'cold';
+  if (t >= 35 || (t >= 33 && c <= 1)) return 'hot';
+  if (w.wind >= 30) return 'wind';
+  if (c === 3 || c === 2) return 'cloud';
+  return 'clear';
+}
+const LOOK = {
+  storm: ['⛈️', 'ঝড়-বৃষ্টি', 'Thunderstorm'], rain: ['🌧️', 'বৃষ্টি', 'Rain'], snow: ['❄️', 'তুষার', 'Snow'], fog: ['🌫️', 'কুয়াশা', 'Fog'],
+  cold: ['🥶', 'ঠান্ডা', 'Cold'], hot: ['🥵', 'গরম', 'Hot'], wind: ['💨', 'বাতাস', 'Windy'], cloud: ['☁️', 'মেঘলা', 'Cloudy'],
+  clearD: ['☀️', 'রোদ', 'Sunny'], clearN: ['🌙', 'পরিষ্কার রাত', 'Clear night'],
+};
+/** {kind, emoji, bn, en, temp, day} or null (no reading, or older than 6 hours) */
+export function weather() {
+  const w = cur || (cur = read());
+  if (!w || Date.now() - w.t > 6 * 36e5) return null;
+  const kind = kindOf(w), k = kind === 'clear' ? (w.day ? 'clearD' : 'clearN') : kind, [emoji, bn, en] = LOOK[k];
+  const em = w.day || ['clearN'].includes(k) === false ? emoji : (kind === 'cloud' ? '☁️' : emoji);
+  return { kind, emoji: em, bn, en, temp: Math.round(w.temp), day: w.day };
+}
+/** ask the phone for its place (once per 6 h at most); rounded to ~1 km, never sent anywhere but the weather request */
+function locate() {
+  return new Promise(res => {
+    if (!navigator.geolocation) return res(false);
+    const last = settings()?.geoAt || 0; if (Date.now() - last < 6 * 36e5 && settings()?.geo) return res(true);
+    if (locBusy) return res(false); locBusy = true;
+    navigator.geolocation.getCurrentPosition(p => { locBusy = false; saveSettings({ geo: { lat: Math.round(p.coords.latitude * 100) / 100, lon: Math.round(p.coords.longitude * 100) / 100 }, geoAt: Date.now() }); res(true); }, () => { locBusy = false; saveSettings({ geoAt: Date.now() }); res(false); }, { timeout: 8000, maximumAge: 36e5 });
+  });
+}
+export async function refreshWeather(force = false) {
+  if (!navigator.onLine) return;
+  const w = cur || (cur = read());
+  if (!force && w && Date.now() - w.t < 30 * 6e4) return;
+  try { await locate(); } catch { /* keep default */ }
+  const g = geo();
+  try {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&current=temperature_2m,weather_code,is_day,wind_speed_10m&timezone=auto`, { signal: ctl.signal });
+    clearTimeout(tm); if (!r.ok) return;
+    const j = (await r.json()).current; if (!j) return;
+    cur = { t: Date.now(), code: j.weather_code, temp: j.temperature_2m, day: !!j.is_day, wind: j.wind_speed_10m || 0 };
+    try { localStorage.setItem(KEY, JSON.stringify(cur)); } catch { /* storage blocked */ }
+    window.dispatchEvent(new Event('stiwx'));
+  } catch { /* offline or blocked — last reading stays */ }
+}

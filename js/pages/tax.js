@@ -1,0 +1,39 @@
+// Tax year: interest, tax and duty that actually fell inside the financial year (money already paid/credited up to today).
+import { settings } from '../store.js';
+import { mascot } from '../mascot.js';
+import { fyOf, fyRange } from '../calc.js';
+import { fyReport } from '../ledger.js';
+import { L, fmtMoney, fmtDate, fmtNum, typeName } from '../i18n.js';
+import { esc, todayISO } from '../util.js';
+import { icon, acts, kv, toast } from '../ui.js';
+import { rows, profile, accTitle, bankBadge, bankShort } from '../data.js';
+import { rerender } from '../main.js';
+import { printDoc } from '../printdoc.js';
+import { taxPaper } from '../paper.js';
+
+let fy = null;
+export const resetFy = () => { fy = null; };
+const label = (y, sm) => (sm === 1 ? String(y) : `${y + 1}–${y + 2}`); // named by the assessment years: income year 1 Jul 2025 – 30 Jun 2026 is 2026–2027
+export function html() {
+  const st = settings(), sm = st.fyStartMonth || 7, today = todayISO(); if (fy === null) fy = fyOf(today, sm);
+  const rep = fyReport(rows(), fy, st, today), sh = { interest: rep.done.interest, tax: rep.done.tax, excise: rep.done.excise, net: rep.done.net };
+  const list = rep.list.map(x => { const done = x.events.filter(e => e.status === 'done'); if (!done.length) return ''; const s = done.reduce((o, e) => ({ i: o.i + e.interest, t: o.t + e.tax, x: o.x + e.excise }), { i: 0, t: 0, x: 0 });
+    return `<div class="card flat"><div class="row" style="margin-bottom:6px">${bankBadge(x.a)}<div style="min-width:0"><b>${esc(accTitle(x.a))}</b><div class="mut sm">${esc(bankShort(x.a.bank))}</div></div></div>${kv(L('সুদ', 'Interest'), esc(fmtMoney(s.i)))}${kv(L('কর', 'Tax'), '− ' + esc(fmtMoney(s.t)))}${s.x ? kv(L('শুল্ক', 'Duty'), '− ' + esc(fmtMoney(s.x))) : ''}</div>`; }).join('');
+  return { title: L('কর-বছরের হিসাব', 'Tax year'), body: `<div class="row" style="justify-content:space-between;margin-bottom:14px"><button class="ib" data-act="fyPrev" aria-label="prev">${icon('back')}</button><div style="text-align:center"><b style="font-size:1.2rem">${esc(label(fy, sm))}</b><div class="mut sm">${esc(fmtDate(rep.from))} – ${esc(fmtDate(rep.to))}</div></div><button class="ib" data-act="fyNext" aria-label="next">${icon('next')}</button></div>
+    <section class="card">${kv(L('সুদ পেয়েছেন', 'Interest earned'), esc(fmtMoney(sh.interest)))}${kv(L('কর কেটেছে', 'Tax deducted'), '− ' + esc(fmtMoney(sh.tax)))}${kv(L('আবগারি শুল্ক', 'Excise duty'), '− ' + esc(fmtMoney(sh.excise)))}${kv(L('নিট সুদ', 'Net'), esc(fmtMoney(sh.net)), 'tot')}</section>
+    ${list || `<div class="card empty">${mascot('think', 104)}<h3>${esc(L('এই বছরে কিছু নেই', 'Nothing in this year'))}</h3></div>`}
+    ${list ? `<button class="btn soft block" style="margin-bottom:8px" data-act="fyCopy">${icon('copy')} ${esc(L('সারাংশ কপি করুন', 'Copy summary'))}</button><button class="btn block" style="margin-bottom:8px" data-act="fyPrint">${icon('print')} ${esc(L('আইনজীবীর জন্য একপাতা ছাপুন', 'Print one page for your tax lawyer'))}</button>` : ''}
+    <p class="mut sm" style="text-align:center;margin-top:12px">${esc(L('শুধু আজ পর্যন্ত যে সুদ/কর/শুল্ক সত্যিই জমা বা কাটা হয়েছে তা গোনা হয়েছে।', 'Counts only what was actually paid or deducted up to today.'))}</p>` };
+}
+acts.fyPrev = () => { fy--; rerender(); };
+acts.fyNext = () => { fy++; rerender(); };
+
+
+acts.fyCopy = async () => {
+  const st = settings(), rep = fyReport(rows(), fy, st, todayISO()), sm = st.fyStartMonth || 7, d = rep.done;
+  const lines = [`${profile()?.name || ''} — ${label(fy, sm)}`, `${L('সুদ', 'Interest')}: ${Math.round(d.interest)}`, `${L('কর', 'Tax')}: ${Math.round(d.tax)}`, `${L('আবগারি শুল্ক', 'Excise duty')}: ${Math.round(d.excise)}`, `${L('নিট', 'Net')}: ${Math.round(d.net)}`, ''];
+  for (const x of rep.list) { const dn = x.events.filter(e => e.status === 'done'); if (dn.length) lines.push(`${accTitle(x.a)}${x.a.accNo ? ' (' + x.a.accNo + ')' : ''}: ${L('সুদ', 'int.')} ${Math.round(dn.reduce((o, e) => o + e.interest, 0))}, ${L('কর', 'tax')} ${Math.round(dn.reduce((o, e) => o + e.tax, 0))}`); }
+  try { await navigator.clipboard.writeText(lines.join('\n')); toast(L('কপি হয়েছে ✓', 'Copied ✓')); } catch { toast(L('কপি করা গেল না', 'Could not copy')); }
+};
+
+acts.fyPrint = () => { const st = settings(), sm = st.fyStartMonth || 7; printDoc(taxPaper(fyReport(rows(), fy, st, todayISO()), label(fy, sm)), L('কর-বছরের তথ্য', 'Tax year')); };

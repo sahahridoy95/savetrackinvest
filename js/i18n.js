@@ -1,0 +1,47 @@
+// Language + number/date formatting. Digits follow the language (বাংলা ১২৩ / English 123); currency is always ৳.
+let lang = 'bn';
+export const getLang = () => lang;
+export function setLang(l) { lang = l === 'en' ? 'en' : 'bn'; if (typeof document !== 'undefined') document.documentElement.lang = lang; }
+/** L('বাংলা', 'English') — pick the text for the current language. */
+export const L = (bn, en) => (lang === 'bn' ? bn : en);
+const loc = () => (lang === 'bn' ? 'bn-BD' : 'en-IN');           // both use lakh/crore grouping
+export const fmtNum = (n, max = 2) => new Intl.NumberFormat(loc(), { maximumFractionDigits: max }).format(Number(n) || 0);
+let hide = false;
+export const setHide = v => { hide = !!v; };
+export const isHidden = () => hide;
+export const withShown = fn => { const h = hide; hide = false; try { return fn(); } finally { hide = h; } };
+const money2 = n => { const x = Math.round(Math.abs(Number(n) || 0) * 100) / 100; return new Intl.NumberFormat(loc(), { minimumFractionDigits: Number.isInteger(x) ? 0 : 2, maximumFractionDigits: 2 }).format(x); };
+export const fmtMoney = n => (hide ? '৳ ••••' : ((n < 0) ? '−' : '') + '৳' + money2(n));
+/** Short lakh/crore label: 23,78,212 -> "২৩.৮ লাখ" / "23.8 lakh". */
+export function fmtShort(n) {
+  const v = Math.abs(Number(n) || 0), sg = n < 0 ? '−' : '', bn = lang === 'bn';
+  if (hide) return '৳ ••••';
+  if (v >= 1e7) return sg + '৳' + fmtNum(v / 1e7, 2) + (bn ? ' কোটি' : ' crore');
+  if (v >= 1e5) return sg + '৳' + fmtNum(v / 1e5, 2) + (bn ? ' লাখ' : ' lakh');
+  if (v >= 1e3) return sg + '৳' + fmtNum(v / 1e3, 1) + (bn ? ' হাজার' : ' thousand');
+  return sg + '৳' + fmtNum(v, 0);
+}
+export const localDigits = s => (lang === 'bn' ? String(s).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]) : String(s));
+export const fmtPct = n => fmtNum(n, 2) + '%';
+export function fmtDate(iso) {
+  if (!iso) return '—';
+  return new Intl.DateTimeFormat(lang === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z'));
+}
+export function fmtTerm(term = {}) {
+  const p = [];
+  if (+term.y) p.push(fmtNum(term.y) + L(' বছর', ' yr'));
+  if (+term.m) p.push(fmtNum(term.m) + L(' মাস', ' mo'));
+  if (+term.d) p.push(fmtNum(term.d) + L(' দিন', ' d'));
+  return p.join(' ') || '—';
+}
+
+/* ---- account kinds offered in the app (loans / shares / funds are not shown for now; their saved data is kept) ---- */
+const TN = {
+  fdr: ['এফডিআর', 'FDR'], dps: ['ডিপিএস', 'DPS'], sip: ['ব্যাংক এসআইপি', 'Bank SIP'], mis: ['মাসিক আয় (MIS)', 'Monthly income (MIS)'],
+  lumpsum: ['লাম্প সাম', 'Lump sum'], double: ['ডাবল বেনিফিট', 'Double benefit'], triple: ['ট্রিপল বেনিফিট', 'Triple benefit'],
+  sanchaya: ['সঞ্চয়পত্র', 'Savings certificate'], postal: ['ডাকঘর সঞ্চয়', 'Post office savings'], savings: ['সঞ্চয়ী হিসাব', 'Savings account'],
+  current: ['চলতি হিসাব', 'Current account'], pension: ['পেনশন স্কিম', 'Pension scheme'], insurance: ['জীবন বীমা', 'Life insurance'],
+  nbfi: ['নন-ব্যাংক জমা', 'Non-bank deposit'], tbill: ['ট্রেজারি বিল/বন্ড', 'Treasury bill/bond'], prizebond: ['প্রাইজ বন্ড', 'Prize bond'], other: ['অন্যান্য', 'Other'],
+  loan: ['ঋণ', 'Loan'], mfund: ['মিউচুয়াল ফান্ড', 'Mutual fund'], share: ['শেয়ার', 'Shares'],
+};
+export const typeName = k => (TN[k] ? TN[k][lang === 'bn' ? 0 : 1] : k);
