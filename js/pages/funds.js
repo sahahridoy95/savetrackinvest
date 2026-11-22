@@ -1,4 +1,5 @@
 // Mutual funds: BO account (linked to a bank account) → asset manager → fund. SIP / lump sum, units & NAV.
+import { nomFields, readNoms } from '../noms.js';
 import { bankPick, readBank } from '../linkpick.js';
 import { emo } from '../faces.js';
 import { S, put, remove, undoRemove, newId, suggestions, addSugg, settings, saveSettings } from '../store.js';
@@ -181,8 +182,8 @@ export function detail(x) {
   const cmp = known && tdep > 0 && bank > 0 ? (() => { const diff = n.value - bank; return `<section class="card"><div class="kv"><span>${esc(L(`একই টাকা ${fmtNum(cr)}% ব্যাংক সুদে থাকলে`, `Same money in a ${fmtNum(cr)}% bank deposit`))}</span><b>${esc(fmtMoney(Math.round(bank)))}</b></div><div class="kv tot"><span>${esc(diff >= 0 ? L('ফান্ড এগিয়ে', 'Fund is ahead by') : L('ব্যাংক এগিয়ে', 'Bank is ahead by'))}</span><b style="color:var(--${diff >= 0 ? 'ok' : 'bad'})">${esc(fmtMoney(Math.round(Math.abs(diff))))}</b></div><button class="link" data-act="cmpRate">${esc(L('তুলনার হার বদলান', 'Change the comparison rate'))}</button></section>`; })() : '';
   return { title: '', body: head + today + cmp + chart + exitBox + lotPl + hist + ac + `<div class="row2" style="margin-top:10px"><button class="btn soft xs" data-act="printStmt" data-id="${esc(a.id)}">${icon('print')} ${esc(L('বিবরণী', 'Statement'))}</button></div>` };
 }
-acts.fNom = el => { const x = find(el.dataset.id); if (!x) return; sheet(`<form data-submit="nomSave"><h3>${esc(L('নমিনি', 'Nominee'))}</h3><input type="hidden" name="id" value="${esc(x.a.id)}">${fld(L('নমিনির নাম', 'Nominee name'), `<input name="n" required>`)}<button class="btn block" type="submit">${icon('check')} ${esc(L('সংরক্ষণ', 'Save'))}</button></form>`); };
-submits.nomSave = f => { const x = find(f.id.value); if (!x) return; put('accounts', { ...x.a, nominee: f.n.value.trim() }); closeSheet(); rerender(); };
+acts.fNom = el => { const x = find(el.dataset.id); if (!x) return; sheet(`<form data-submit="nomSave"><h3>${esc(L('নমিনি', 'Nominee'))}</h3><input type="hidden" name="id" value="${esc(x.a.id)}">${nomFields(x.a)}<button class="btn block" type="submit">${icon('check')} ${esc(L('সংরক্ষণ', 'Save'))}</button></form>`); };
+submits.nomSave = f => { const x = find(f.id.value); if (!x) return; const r = readNoms(f.nominee.value, f.nominee2.value, f.nomPct.value); if (r.err) return toast(r.err); put('accounts', { ...x.a, nominee: r.nominee, noms: r.noms }); closeSheet(); rerender(); };
 
 acts.fDiv = el => { const x = find(el.dataset.id); if (!x) return; sheet(`<form data-submit="divSave"><h3>${esc(L('ডিভিডেন্ড পেয়েছি', 'Dividend received'))}</h3><input type="hidden" name="id" value="${esc(x.a.id)}">${fld(L('টাকা (৳)', 'Amount (৳)'), '<input name="amt" required inputmode="decimal">')}${fld(L('তারিখ', 'Date'), `<input name="d" type="date" value="${todayISO()}">`)}<button class="btn block" type="submit">${icon('check')} ${esc(L('সংরক্ষণ', 'Save'))}</button></form>`); };
 submits.divSave = f => { const x = find(f.id.value), v = n$(f.amt.value); if (!x || !(v > 0)) return toast(L('টাকার পরিমাণ দিন', 'Enter the amount')); put('accounts', { ...x.a, divs: [...(x.a.divs || []), { d: isISO(f.d.value) ? f.d.value : todayISO(), amt: v }] }); closeSheet(); toast(L('যোগ হয়েছে ✓', 'Added ✓')); rerender(); };

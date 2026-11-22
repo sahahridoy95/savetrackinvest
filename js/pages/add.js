@@ -1,5 +1,6 @@
 // Add / edit an account. Step 1: tap a kind. Step 2: a few smart fields (most are pre-filled). Live one-line preview.
 import { S, put, live, newId, addSugg, suggestions, settings, profileById } from '../store.js';
+import { nomFields, readNoms, nomList } from '../noms.js';
 import { analyze, assignSanchayaRates } from '../calc.js';
 import { TYPES, FREQS } from '../config.js';
 import { plan, rulesOf, combinedPeak, eligibility, SCHEME_KEYS } from '../sanchaya.js';
@@ -24,13 +25,13 @@ export function enter(name, id) {
   if (name === 'edit') { const x = find(id); if (!x) return; editing = x.a; draft = toDraft(x.a); step = 2; }
   else { editing = null; draft = null; step = 1; try { const q = JSON.parse(localStorage.getItem('sti_draft') || 'null'); if (q?.draft?.type && Date.now() - q.t < 864e5) { draft = q.draft; step = q.step || 2; } } catch { /* no draft */ } }
 }
-const toDraft = a => ({ type: a.type, bank: a.bank || '', branch: a.branch || '', accType: a.accType || 'single', holder1: a.holder1 || '', holder2: a.holder2 || '', org: a.org || '', nick: a.nick || '', accNo: a.accNo || '', nominee: a.nominee || '',
+const toDraft = a => ({ type: a.type, bank: a.bank || '', branch: a.branch || '', accType: a.accType || 'single', holder1: a.holder1 || '', holder2: a.holder2 || '', org: a.org || '', nick: a.nick || '', accNo: a.accNo || '', nominee: nomList(a)[0]?.n || '', nominee2: nomList(a)[1]?.n || '', nomPct: nomList(a)[1] ? nomList(a)[0].p : '', noms: a.noms,
   principal: a.principal ?? '', rate: a.rate ?? '', mult: a.mult ?? '', start: a.start || todayISO(), ty: a.term?.y || '', tm: a.term?.m || '', td: a.term?.d || '', dueDay: a.dueDay || '', freq: a.freq || '', payout: !!a.payout, scheme: a.scheme || '', tin: a.tin !== false, payFrom: a.payFrom || '', payTo: a.payTo || '', matPay: a.matPay || 'both' });
 
 function fresh(type) {
   const T = TYPES[type] || TYPES.other, prev = live('accounts').filter(a => a.profileId === S.profileId).sort((x, y) => (y.u || 0) - (x.u || 0))[0], p = profile(), t0 = TERM0[type] || {};
   return { type, bank: type === 'sanchaya' ? L('বাংলাদেশ সঞ্চয়পত্র', 'National Savings') : type === 'postal' ? L('ডাকঘর', 'Post Office') : (prev?.bank || ''), branch: type === 'sanchaya' || type === 'postal' ? '' : (prev?.branch || ''), accType: prev?.accType || 'single',
-    holder1: prev?.holder1 || p?.name || '', holder2: prev?.holder2 || '', org: prev?.org || '', nick: '', accNo: '', nominee: prev?.nominee || '',
+    holder1: prev?.holder1 || p?.name || '', holder2: prev?.holder2 || '', org: prev?.org || '', nick: '', accNo: '', nominee: prev ? nomList(prev)[0]?.n || '' : '', nominee2: prev ? nomList(prev)[1]?.n || '' : '', nomPct: prev && nomList(prev)[1] ? nomList(prev)[0].p : '',
     principal: '', rate: '', mult: T.mult || '', start: todayISO(), ty: t0.y || '', tm: t0.m || '', td: t0.d || '', dueDay: '', freq: T.freq, payout: type === 'mis', scheme: type === 'sanchaya' ? '3m' : '', tin: p?.hasTin !== false, payFrom: prev?.payFrom || '', payTo: prev?.payTo || '', matPay: 'both' };
 }
 
@@ -81,7 +82,7 @@ function form() {
     <div data-own="single joint">${fld(L('হিসাবধারীর নাম', 'Account holder'), `<input name="holder1" value="${esc(d.holder1)}" list="dlPerson">`)}</div>
     <div data-own="joint">${fld(L('দ্বিতীয় হিসাবধারী', 'Second holder'), `<input name="holder2" value="${esc(d.holder2)}" list="dlPerson">`)}</div>
     <div data-own="corporate">${fld(L('প্রতিষ্ঠানের নাম', 'Organisation'), `<input name="org" value="${esc(d.org)}">`)}</div>
-    ${fld(L('নমিনি', 'Nominee'), `<input name="nominee" value="${esc(d.nominee)}" list="dlPerson">`, L('পরিবারের কেউ আপনার অবর্তমানে যেন সহজে জানতে পারে', 'So your family can find it easily'))}
+    ${nomFields({ noms: d.nominee2 ? [{ n: d.nominee, p: d.nomPct }, { n: d.nominee2, p: 0 }] : d.nominee ? [{ n: d.nominee, p: 100 }] : [] })}
    </section>
    <section class="card">
     ${scheme}
@@ -119,13 +120,14 @@ acts.setScheme = el => { read(); draft.scheme = el.dataset.v; rerender(); };
 /* read the form into the draft, build the account record, validate */
 function read() {
   const f = $('#addForm'); if (!f) return;
-  for (const n of ['bank', 'branch', 'accType', 'holder1', 'holder2', 'org', 'nick', 'accNo', 'nominee', 'principal', 'rate', 'mult', 'start', 'ty', 'tm', 'td', 'dueDay', 'bondNos', 'freq', 'payFrom', 'payTo', 'matPay', 'bo', 'broker', 'boWallet', 'boBank', 'boBankNo']) if (f.elements[n]) draft[n] = f.elements[n].value;
+  for (const n of ['bank', 'branch', 'accType', 'holder1', 'holder2', 'org', 'nick', 'accNo', 'nominee', 'nominee2', 'nomPct', 'principal', 'rate', 'mult', 'start', 'ty', 'tm', 'td', 'dueDay', 'bondNos', 'freq', 'payFrom', 'payTo', 'matPay', 'bo', 'broker', 'boWallet', 'boBank', 'boBankNo']) if (f.elements[n]) draft[n] = f.elements[n].value;
   if (f.elements.payout) draft.payout = f.elements.payout.checked; if (f.elements.tin) draft.tin = f.elements.tin.checked;
 }
 function build() {
   read(); const d = draft, s = spec(d.type), errs = [], num = v => parseNum(normDigits(String(v ?? '')));
   const clean = x => String(x || '').trim();
   const acc = { type: d.type, accType: d.accType, bank: clean(d.bank), branch: clean(d.branch), holder1: clean(d.holder1), holder2: d.accType === 'joint' ? clean(d.holder2) : '', org: d.accType === 'corporate' ? clean(d.org) : '', nick: clean(d.nick), accNo: clean(d.accNo), nominee: clean(d.nominee), tin: !!d.tin };
+  { const r = readNoms(d.nominee, d.nominee2, d.nomPct); if (r.err) errs.push('nominee'); else { acc.nominee = r.nominee; acc.noms = r.noms; } }
   const P = num(d.principal); if (!(P > 0)) errs.push('principal'); acc.principal = P;
   if (!isISO(d.start)) errs.push('start'); acc.start = d.start;
   if (!acc.bank) errs.push('bank');
@@ -159,10 +161,10 @@ let saveT = 0;
 
 submits.addSave = async f => {
   const { acc, errs } = build(), e = $('#addErr');
-  const names = { principal: L('টাকার পরিমাণ', 'amount'), rate: L('সুদের হার', 'rate'), term: L('মেয়াদ', 'term'), start: L('তারিখ', 'date'), bank: L('ব্যাংকের নাম', 'bank'), mult: L('গুণ', 'multiple') };
+  const names = { principal: L('টাকার পরিমাণ', 'amount'), rate: L('সুদের হার', 'rate'), term: L('মেয়াদ', 'term'), start: L('তারিখ', 'date'), bank: L('ব্যাংকের নাম', 'bank'), mult: L('গুণ', 'multiple'), nominee: L('নমিনির অংশ (দুজন হলে ১–৯৯%)', 'nominee share (1–99%)') };
   document.querySelectorAll('.fld.bad').forEach(x => x.classList.remove('bad'));
   if (errs.length) {
-    errs.forEach(k => $(`[name=${k === 'term' ? 'ty' : k}]`)?.closest('.fld')?.classList.add('bad'));
+    errs.forEach(k => $(`[name=${k === 'term' ? 'ty' : k === 'nominee' ? 'nomPct' : k}]`)?.closest('.fld')?.classList.add('bad'));
     e.innerHTML = `${icon('warn')} ${esc(L('এই ঘরগুলো পূরণ করুন: ', 'Please fill: ') + errs.map(k => names[k]).join(', '))}`; const f1 = $(`[name=${errs[0] === 'term' ? 'ty' : errs[0]}]`); f1?.focus(); f1?.closest('.fld')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return;
   }
   if (!editing && ((acc.rate > 25) || (acc.principal > 0 && acc.principal < 100))) { if (!(await confirmSheet({ title: L('সংখ্যাটা ঠিক আছে তো?', 'Is this number right?'), text: acc.rate > 25 ? L(`সুদের হার ${acc.rate}% খুব বেশি মনে হচ্ছে।`, `A rate of ${acc.rate}% looks very high.`) : L('টাকার পরিমাণ খুব কম মনে হচ্ছে।', 'The amount looks very small.'), ok: L('হ্যাঁ, ঠিক আছে', 'Yes, it is right') }))) return; }
@@ -192,7 +194,7 @@ changes.bankPredict = el => {
   const mine = live('accounts').filter(a => a.profileId === S.profileId && String(a.bank || '').trim().toLowerCase() === v).sort((x, y) => (y.u || 0) - (x.u || 0));
   const a = mine.find(x => x.type === type) || mine[0]; if (!a) return;
   const put_ = (name, val) => { const f = document.querySelector(`[name=${name}]`); if (!f || val === undefined || val === null || val === '') return; if (f.value && !f.dataset.auto) return; f.value = val; f.dataset.auto = '1'; f.classList.add('afill'); };
-  ['branch', 'holder1', 'holder2', 'nominee', 'payFrom', 'payTo'].forEach(n => put_(n, a[n]));
+  ['branch', 'holder1', 'holder2', 'payFrom', 'payTo'].forEach(n => put_(n, a[n])); put_('nominee', nomList(a)[0]?.n); put_('nominee2', nomList(a)[1]?.n); put_('nomPct', nomList(a)[1] ? nomList(a)[0].p : '');
   if (a.type === type) { put_('rate', a.rate); const t = a.term || {}; put_('ty', t.y); put_('tm', t.m); put_('td', t.d); }
   if (a.accType && document.querySelector('[name=accType]') && !document.querySelector('[name=accType]').dataset.auto) { const b = document.querySelector(`[data-act=setOwn][data-v="${a.accType}"]`); if (b) { b.click?.(); } }
   preview();
