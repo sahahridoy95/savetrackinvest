@@ -1,6 +1,6 @@
 // Accounts list: search + one kind filter. Each card shows where the account stands today.
 import { ui, setUi } from '../store.js';
-import { mascot } from '../mascot.js';
+import { emo } from '../faces.js';
 import { L, fmtMoney, typeName } from '../i18n.js';
 import { esc } from '../util.js';
 import { icon, acts, inputs, changes } from '../ui.js';
@@ -43,7 +43,7 @@ function listHTML(list, total) {
     return [...m.entries()].sort((p, q) => g === 'month' ? p[0].localeCompare(q[0]) : q[1].reduce((s0, x) => s0 + nowOf(x).value, 0) - p[1].reduce((s0, x) => s0 + nowOf(x).value, 0)).map(([k, xs]) => `<div class="sec"><h3>${esc(g === 'month' && /^\d{4}-/.test(k) ? mlab(k) : k)}</h3><span class="badge">${esc(fmtMoney(Math.round(xs.reduce((s0, x) => s0 + nowOf(x).value, 0))))}</span></div>${xs.map(card).join('')}`).join('');
   }
   if (list.length) return list.map(card).join('');
-  return `<div class="card empty">${mascot('hello', 104)}<h3>${esc(total ? L('কিছু পাওয়া যায়নি', 'Nothing found') : L('এখনো কোনো হিসাব নেই', 'No accounts yet'))}</h3><button class="btn" data-act="go" data-to="add">${icon('plus')} ${esc(L('নতুন হিসাব', 'Add account'))}</button></div>`;
+  return `<div class="card empty">${emo('hello', 104)}<h3>${esc(total ? L('কিছু পাওয়া যায়নি', 'Nothing found') : L('এখনো কোনো হিসাব নেই', 'No accounts yet'))}</h3><button class="btn" data-act="go" data-to="add">${icon('plus')} ${esc(L('নতুন হিসাব', 'Add account'))}</button></div>`;
 }
 let tm;
 inputs.q = el => { setUi({ filter: { ...filt(), q: el.value } }); clearTimeout(tm); tm = setTimeout(() => { document.getElementById('accList').innerHTML = listHTML(shown(), activeRows().length); }, 150); };

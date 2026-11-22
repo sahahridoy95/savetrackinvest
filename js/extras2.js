@@ -5,7 +5,7 @@ import { esc, todayISO } from './util.js';
 import { acts, toast } from './ui.js';
 import { activeRows } from './data.js';
 import { setHolidays } from './holidays.js';
-import { setOccasions } from './mascot.js';
+import { setOccasions } from './faces.js';
 
 /* ---- today's earnings so far, ticking ---- */
 export const earnPerDay = () => { let s = 0; for (const x of activeRows()) { const r = x.r; if (!(r.rate > 0) || r.matured || r.market || x.a.status === 'closed') continue; const v = Number(x.r.deposit) || Number(x.a.principal) || 0; s += v * r.rate / 100 / 365 * (1 - (r.taxRate || 0) / 100); } return s; };

@@ -13,6 +13,10 @@ export const DRIVE_CLIENT_ID = '';
 
 export const PBKDF2_ITER = 250000;
 
+// Cloud backup/sync (Supabase). The publishable key is meant to be public; data is encrypted on the device first.
+export const SUPA_URL = 'https://fresjgsgonnbozlusgan.supabase.co';
+export const SUPA_KEY = 'sb_publishable_MDA2yD0SOMqNzJdu7vtC0Q_YtyPbZuK';
+
 // Interest crediting / compounding frequency
 export const FREQS = ['daily', 'monthly', 'quarterly', 'halfyearly', 'yearly', 'maturity'];
 export const FREQ_MONTHS = { monthly: 1, quarterly: 3, halfyearly: 6, yearly: 12 };

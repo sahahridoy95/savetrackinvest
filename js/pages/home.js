@@ -1,6 +1,6 @@
 // Home: the position today (with a real 12-month line), what needs doing now, and where the money sits.
 import { S, put, settings } from '../store.js';
-import { mascot, today as occToday } from '../mascot.js';
+import { emo, today as occToday } from '../faces.js';
 import { weather } from '../weather.js';
 import { earnLine, bindEarn } from '../extras2.js';
 import { put as putRec, profileById } from '../store.js';
@@ -11,7 +11,6 @@ import { clsCard, clsSheetHtml } from '../cls.js';
 import { sipAmtOn, activeRows, totals, alerts, profile, typeUI, hiddenCount, rows, find, accTitle, bankShort, history, sipDue, isFund, pendingFlow, shortfalls, accRows, fundRows } from '../data.js';
 import { applyFlow, KIND } from './wallet.js';
 import { diffDays } from '../util.js';
-import { backupAgeDays } from '../backup.js';
 import { go, rerender } from '../main.js';
 import { addDemo } from '../demo.js';
 import { setUi } from '../store.js';
@@ -20,7 +19,7 @@ function matCard() {
   const t = todayISO(), tm = new Date(Date.parse(t) + 864e5).toISOString().slice(0, 10);
   const list = activeRows().filter(x => x.r.maturity && (x.r.maturity === t || x.r.maturity === tm) && !x.r.matured && x.a.status !== 'closed');
   if (!list.length) return '';
-  return list.map(x => { const today = x.r.maturity === t, what = `${typeName(x.a.type)}${x.a.bank ? ' · ' + bankShort(x.a.bank) : ''}`; return `<button class="card navrow" data-act="go" data-to="a/${esc(x.a.id)}" style="width:100%;text-align:left;margin-bottom:10px">${mascot(today ? 'dance' : 'bell', 64)}<span style="flex:1;min-width:0"><b>${esc(today ? L(`আজ আপনার ${what} মেয়াদ পূর্ণ হচ্ছে! 🎉`, `Your ${what} matures today! 🎉`) : L(`কাল আপনার ${what} মেয়াদ পূর্ণ হবে`, `Your ${what} matures tomorrow`))}</b><br><small class="mut">${esc(accTitle(x.a))} · ${esc(L('হাতে পাবেন ≈ ', 'You receive ≈ '))}${esc(fmtMoney(Math.round(x.r.net)))}${esc(L(' (কর-শুল্কের পর) · নবায়নের আগে নতুন হার জেনে নিন', ' after tax & duty · ask for the new rate before renewing'))}</small></span></button>`; }).join('');
+  return list.map(x => { const today = x.r.maturity === t, what = `${typeName(x.a.type)}${x.a.bank ? ' · ' + bankShort(x.a.bank) : ''}`; return `<button class="card navrow" data-act="go" data-to="a/${esc(x.a.id)}" style="width:100%;text-align:left;margin-bottom:10px">${emo(today ? 'dance' : 'bell', 64)}<span style="flex:1;min-width:0"><b>${esc(today ? L(`আজ আপনার ${what} মেয়াদ পূর্ণ হচ্ছে! 🎉`, `Your ${what} matures today! 🎉`) : L(`কাল আপনার ${what} মেয়াদ পূর্ণ হবে`, `Your ${what} matures tomorrow`))}</b><br><small class="mut">${esc(accTitle(x.a))} · ${esc(L('হাতে পাবেন ≈ ', 'You receive ≈ '))}${esc(fmtMoney(Math.round(x.r.net)))}${esc(L(' (কর-শুল্কের পর) · নবায়নের আগে নতুন হার জেনে নিন', ' after tax & duty · ask for the new rate before renewing'))}</small></span></button>`; }).join('');
 }
 acts.clsOpen = () => sheet(clsSheetHtml());
 function health(bk) {
@@ -65,7 +64,7 @@ acts.homeType = el => {
   const k = el.dataset.t, t = totals(activeRows()), v = t.byType[k]; if (!v) return;
   const pct = Math.round(v.value / (t.value || 1) * 100), top = Object.entries(t.byType).sort((a, b) => b[1].value - a[1].value)[0][0] === k;
   const note = pct >= 60 ? L('এক জায়গায় অনেক বেশি টাকা — ভাগ করে রাখলে ঝুঁকি কমে।', 'A lot sits in one place — spreading it lowers risk.') : pct >= 35 ? L('সবচেয়ে বড় অংশ। ভারসাম্য ভালো দেখাচ্ছে।', 'Your biggest share. Looks balanced.') : L('ছোট অংশ, ভারসাম্য বজায় আছে।', 'A small share; balance is healthy.');
-  document.querySelectorAll('.donut .seg1').forEach(c => c.classList.toggle('sel', c.dataset.t === k)); document.querySelectorAll('.alloc .lg button').forEach(b => b.classList.toggle('sel', b.dataset.t === k));
+  document.querySelectorAll('.donut .seg1').forEach(c => c.classList.toggle('sel', c.dataset.t === k)); document.querySelectorAll('.alloc .lg button').forEach(b => b.classList.toggle('sel', b.dataset.t === k)); document.querySelectorAll('.arow').forEach(b => b.classList.toggle('sel', b.dataset.t === k));
   document.getElementById('dsum').innerHTML = `<div class="dsum"><b>${esc(typeName(k))} · ${esc(fmtMoney(Math.round(v.value)))} (${esc(fmtNum(pct))}%)</b><span class="mut sm">${esc(L(`${fmtNum(v.count)}টি হিসাব`, `${fmtNum(v.count)} account(s)`))} · ${esc(note)}</span><button class="btn xs soft" data-act="openType" data-t="${esc(k)}">${esc(L('হিসাবগুলো দেখুন', 'Open them'))} ${icon('next')}</button></div>`;
 };
 acts.openType = el => { setUi({ filter: { type: el.dataset.t } }); go(el.dataset.t === 'mfund' ? 'funds' : 'accounts'); };
@@ -86,26 +85,14 @@ function sparkNote(pts) {
   const txt = a <= 0 ? L('গত ১২ মাসে নতুন সঞ্চয় শুরু হয়েছে।', 'New savings started in the last 12 months.') : d >= 0 ? L(`গত ১২ মাসে ${fmtShort(d)} বেড়েছে (${fmtNum(p.toFixed(0))}%)। সঠিক পথে আছেন।`, `Up ${fmtShort(d)} in 12 months (${fmtNum(p.toFixed(0))}%). On track.`) : L(`গত ১২ মাসে ${fmtShort(-d)} কমেছে — কিছু হিসাব বন্ধ বা তোলা হয়েছে কি?`, `Down ${fmtShort(-d)} in 12 months — did some accounts close or get withdrawn?`);
   return `<p class="spnote">${esc(txt)}</p>`;
 }
-function bindSpark(root) {
-  const sv = root.querySelector('#spark'); if (!sv) return;
-  const pts = JSON.parse(sv.dataset.pts), W = 300, move = e => {
-    const r = sv.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * W; let k = 0, best = 1e9;
-    pts.forEach((p, i) => { const dd = Math.abs(p[2] - x); if (dd < best) { best = dd; k = i; } });
-    const c = sv.querySelector('#spCur'); c.setAttribute('x1', pts[k][2]); c.setAttribute('x2', pts[k][2]); c.style.opacity = 1;
-    const dot = sv.querySelector('#spDot'); dot.setAttribute('cx', pts[k][2]);
-    const ys = pts.map(p => p[1]), lo = Math.min(...ys), hi = Math.max(...ys), span = hi - lo || 1; dot.setAttribute('cy', 84 - 12 - ((pts[k][1] - lo) / span) * 56);
-    root.querySelector('#spL').textContent = fmtDate(pts[k][0]); root.querySelector('#spR').textContent = fmtMoney(pts[k][1]);
-  };
-  sv.addEventListener('pointermove', move); sv.addEventListener('pointerdown', move);
-}
 
 /* ---- where the money sits: animated ring, tap a kind to open it ---- */
-function donut(t) {
+export function donut(t, live = true) {
   const items = Object.entries(t.byType).sort((a, b) => b[1].value - a[1].value), tot = t.value || 1, C = 251.3; let acc = 0;
   const segs = items.map(([k, v], i) => { const [, col] = typeUI(k), frac = v.value / tot, l = Math.max(1, frac * C - 3), off = -acc * C; acc += frac;
-    return `<circle class="seg1" cx="50" cy="50" r="40" stroke="${col}" style="--l:${l.toFixed(1)};--d:${(i * 0.08).toFixed(2)}s;stroke-dashoffset:${off.toFixed(1)}" data-act="homeType" data-t="${esc(k)}"/>`; }).join('');
-  const lg = items.slice(0, 5).map(([k, v]) => { const [, col] = typeUI(k); return `<button data-act="homeType" data-t="${esc(k)}"><i style="--c:${col}"></i><span>${esc(typeName(k))}</span><b>${esc(fmtNum(Math.round(v.value / tot * 100)))}%</b></button>`; }).join('');
-  return `<div class="card alloc"><div class="donut"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" stroke="var(--line)" style="fill:none;stroke-width:14"/>${segs}</svg><div class="mid"><div><b>${esc(fmtShort(t.value))}</b>${esc(L('মোট', 'total'))}</div></div></div><div class="lg">${lg}</div><div id="dsum" style="grid-column:1/-1"><p class="mut sm" style="text-align:center">${esc(L('যেকোনো অংশে ট্যাপ করে দেখুন', 'Tap a slice to see what it means'))}</p></div></div>`;
+    return `<circle class="seg1" cx="50" cy="50" r="40" stroke="${col}" style="--l:${l.toFixed(1)};--d:${(i * 0.08).toFixed(2)}s;stroke-dashoffset:${off.toFixed(1)}" ${live ? `data-act="homeType" data-t="${esc(k)}"` : ''}/>`; }).join('');
+  const lg = items.slice(0, 5).map(([k, v]) => { const [, col] = typeUI(k); return `<${live ? 'button data-act="homeType" data-t="' + esc(k) + '"' : 'span class="lgi"'}><i style="--c:${col}"></i><span>${esc(typeName(k))}</span><b>${esc(fmtNum(Math.round(v.value / tot * 100)))}%</b></${live ? 'button' : 'span'}>`; }).join('');
+  return `<div class="card alloc"><div class="donut"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" stroke="var(--line)" style="fill:none;stroke-width:14"/>${segs}</svg><div class="mid"><div><b>${esc(fmtShort(t.value))}</b>${esc(L('মোট', 'total'))}</div></div></div><div class="lg">${lg}</div>${live ? `<div id="dsum" style="grid-column:1/-1"><p class="mut sm" style="text-align:center">${esc(L('যেকোনো অংশে ট্যাপ করে দেখুন', 'Tap a slice to see what it means'))}</p></div>` : ''}</div>`;
 }
 
 import { weekCard } from './extras.js';
@@ -114,26 +101,26 @@ export function html() {
   const p = profile(), list = activeRows(), t = totals(list), al = alerts(), sd = sipDue(), pf = pendingFlow(), sf = shortfalls();
   if (!rows().length) {
     const hid = hiddenCount();
-    return { title: '', body: `${greet(p)}<div class="card empty">${mascot('hello', 104)}<h3>${esc(L('শুরু করা যাক', "Let's begin"))}</h3><p class="mut">${esc(L('প্রথম সঞ্চয় বা বিনিয়োগ যোগ করুন — মাত্র ৩টি তথ্য লাগবে।', 'Add your first saving — just 3 details.'))}</p>
+    return { title: '', body: `${greet(p)}<div class="card empty">${emo('hello', 104)}<h3>${esc(L('শুরু করা যাক', "Let's begin"))}</h3><p class="mut">${esc(L('প্রথম সঞ্চয় বা বিনিয়োগ যোগ করুন — মাত্র ৩টি তথ্য লাগবে।', 'Add your first saving — just 3 details.'))}</p>
       <button class="btn" data-act="go" data-to="add">${icon('plus')} ${esc(L('নতুন হিসাব', 'Add account'))}</button><div style="margin-top:14px"><button class="link" data-act="demoAdd">${esc(L('আগে ডেমো দেখে নিই', 'Try demo data first'))}</button></div></div>${hid ? note(hid) : ''}` };
   }
   const isT = x => x && x.days === 0, tdl = [...sf.filter(isT).map(shortTodo), ...pf.filter(isT).map(flowTodo), ...sd.filter(isT).map(sipTodo), ...al.filter(isT).map(todo)];
   const sf2 = sf.filter(x => !isT(x)), pf2 = pf.filter(x => !isT(x)), sd2 = sd.filter(x => !isT(x)), al2 = al.filter(x => !isT(x)), n2 = sf2.length + pf2.length + sd2.length + al2.length;
-  const bk = backupAgeDays(), nudge = bk === null || bk > 14, pts = history(12), many = pts.some(x => x.v > 0), n = al.length + sd.length + pf.length + sf.length;
+  const pts = history(12), many = pts.some(x => x.v > 0), n = al.length + sd.length + pf.length + sf.length;
   const infos = [milestone(t.value), yearEnd(), concNote(), weekCard()].filter(Boolean);
   const body = `${greet(p)}
     <section class="hero"><div class="lab">${esc(L('আজ পর্যন্ত আপনার মোট সম্পদ', 'YOUR WEALTH TODAY'))}</div><div class="big" data-count="${Math.round(t.value)}">${esc(fmtMoney(Math.round(t.value)))}</div>
-      ${many ? spark(pts) : ''}${many ? sparkNote(pts) : ''}${earnLine()}<div class="two"><div class="mini"><small>${esc(L('নিজে জমা দিয়েছেন', 'You put in'))}</small><b>${esc(fmtShort(t.invested))}</b></div><div class="mini"><small>${esc(L('আজ পর্যন্ত আয়', 'Earned so far'))}</small><b>${esc(t.earned >= 0 ? '+ ' : '− ')}${esc(fmtShort(Math.abs(t.earned)))}</b></div></div></section>
+      ${many ? `<button class="sparkbtn" data-act="go" data-to="chart/wealth">${spark(pts)}${sparkNote(pts)}</button>` : ''}${earnLine()}<div class="two"><div class="mini"><small>${esc(L('নিজে জমা দিয়েছেন', 'You put in'))}</small><b>${esc(fmtShort(t.invested))}</b></div><div class="mini"><small>${esc(L('আজ পর্যন্ত আয়', 'Earned so far'))}</small><b>${esc(t.earned >= 0 ? '+ ' : '− ')}${esc(fmtShort(Math.abs(t.earned)))}</b></div></div></section>
     ${wishCard(p)}${profAsk(p)}
-    ${tdl.length ? `<div class="sec"><h3>${esc(L('করণীয়', 'To do'))}</h3><span class="badge warn">${esc(fmtNum(tdl.length + n2))}</span></div><div class="card tday"><div class="th">${mascot('point', 54)}<div><b>${esc(L('আজ কী করবেন', 'Today'))}</b><small class="mut">${esc(L('শুধু আজকের কাজ — হয়ে গেলে সরে যাবে', 'Only today’s items — they vanish once done'))}</small></div></div>${tdl.join('')}</div>${renewMany()}` : (n2 ? `<div class="sec"><h3>${esc(L('করণীয়', 'To do'))}</h3><span class="badge warn">${esc(fmtNum(n2))}</span></div>` : '')}
+    ${tdl.length ? `<div class="sec"><h3>${esc(L('করণীয়', 'To do'))}</h3><span class="badge warn">${esc(fmtNum(tdl.length + n2))}</span></div><div class="card tday"><div class="th">${emo('point', 54)}<div><b>${esc(L('আজ কী করবেন', 'Today'))}</b><small class="mut">${esc(L('শুধু আজকের কাজ — হয়ে গেলে সরে যাবে', 'Only today’s items — they vanish once done'))}</small></div></div>${tdl.join('')}</div>${renewMany()}` : (n2 ? `<div class="sec"><h3>${esc(L('করণীয়', 'To do'))}</h3><span class="badge warn">${esc(fmtNum(n2))}</span></div>` : '')}
     ${n2 ? sf2.map(shortTodo).join('') + flowGroup(pf2) + sd2.map(sipTodo).join('') + al2.map(todo).join('') : ''}
     ${infos.slice(0, 2).join('')}
     ${clsCard()}
-    ${inflowCard()}<div class="sec"><h3>${esc(L('কোথায় রাখা আছে', 'Where it sits'))}</h3></div>${donut(t)}${hiddenCount() ? note(hiddenCount()) : ''}`;
-  return { title: '', body, after: el => { bindSpark(el); bindEarn(el); } };
+    ${inflowCard()}<div class="sec"><h3>${esc(L('কোথায় রাখা আছে', 'Where it sits'))}</h3></div><button class="tapcard" data-act="go" data-to="chart/alloc" style="display:block;width:100%;padding:0;background:none;border:0;text-align:inherit;color:inherit">${donut(t, false)}</button>${hiddenCount() ? note(hiddenCount()) : ''}`;
+  return { title: '', body, after: el => { bindEarn(el); } };
 }
-const wishCard = p => { const w = occToday(); return w ? `<div class="card wish">${mascot('cheer', 64, '', w.emoji)}<b>${esc(L(w.bn, w.en))}</b></div>` : ''; };
-const profAsk = p => p && !p.sex && !p.dob && !p.pfAsk ? `<div class="card wish">${mascot('hello', 56)}<div style="flex:1"><b>${esc(L('জন্মতারিখ দিন, শুভেচ্ছা পাবেন', 'Add your birthday for a greeting'))}</b><small class="mut" style="display:block">${esc(L('জন্মদিনে আপনাকে শুভেচ্ছা জানানো হবে', 'We will wish you on your birthday'))}</small><div class="row2" style="margin-top:8px"><button class="btn xs" data-act="profEdit" data-id="${esc(p.id)}">${esc(L('দিচ্ছি', 'Add'))}</button><button class="btn xs soft" data-act="pfSkip" data-id="${esc(p.id)}">${esc(L('থাক', 'Not now'))}</button></div></div></div>` : '';
+const wishCard = p => { const w = occToday(); return w ? `<div class="card wish">${emo('cheer', 64, '', w.emoji)}<b>${esc(L(w.bn, w.en))}</b></div>` : ''; };
+const profAsk = p => p && !p.sex && !p.dob && !p.pfAsk ? `<div class="card wish">${emo('hello', 56)}<div style="flex:1"><b>${esc(L('জন্মতারিখ দিন, শুভেচ্ছা পাবেন', 'Add your birthday for a greeting'))}</b><small class="mut" style="display:block">${esc(L('জন্মদিনে আপনাকে শুভেচ্ছা জানানো হবে', 'We will wish you on your birthday'))}</small><div class="row2" style="margin-top:8px"><button class="btn xs" data-act="profEdit" data-id="${esc(p.id)}">${esc(L('দিচ্ছি', 'Add'))}</button><button class="btn xs soft" data-act="pfSkip" data-id="${esc(p.id)}">${esc(L('থাক', 'Not now'))}</button></div></div></div>` : '';
 acts.pfSkip = el => { const p = profileById(el.dataset.id); if (p) putRec('profiles', { ...p, pfAsk: 1 }); rerender(); };
 const wxChip = () => { const w = weather(), off = typeof navigator !== 'undefined' && navigator.onLine === false; if (!w && !off) return ''; return `<div class="wxchip" title="${esc(w ? L(w.bn, w.en) : '')}">${w ? `<span class="emo" style="font-size:1.25rem">${w.emoji}</span><b>${esc(fmtNum(w.temp))}°</b><small>${esc(L(w.bn, w.en))}</small>` : ''}${off ? '<span class="emo" style="font-size:1.1rem" title="offline">✈️</span>' : ''}</div>`; };
 const greet = p => `<div class="greet"><div><small>${esc(hello())}</small><b>${esc(p?.name || '')}</b></div>${wxChip()}</div>`;

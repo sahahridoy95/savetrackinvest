@@ -1,6 +1,6 @@
 // One account: where it stands today first; maturity payout details tucked into a fold; actions below.
 import { put, remove, undoRemove, settings } from '../store.js';
-import { mascot } from '../mascot.js';
+import { emo } from '../faces.js';
 import { L, fmtMoney, fmtDate, fmtNum, fmtPct, fmtTerm, typeName } from '../i18n.js';
 import { esc, todayISO, parseNum, normDigits, isISO } from '../util.js';
 import { $, acts, inputs, submits, icon, kv, bar, fld, sheet, closeSheet, confirmSheet, toast, changes } from '../ui.js';
@@ -23,7 +23,7 @@ import './homex.js';
 const monthsL = n => n;
 export function html(id) {
   const x = find(id);
-  if (!x) return { title: '', body: `<div class="card empty">${mascot('sad', 104)}<h3>${esc(L('হিসাবটি পাওয়া যায়নি', 'Account not found'))}</h3><button class="btn" data-act="go" data-to="accounts">${esc(L('হিসাবে ফিরুন', 'Back to accounts'))}</button></div>` };
+  if (!x) return { title: '', body: `<div class="card empty">${emo('sad', 104)}<h3>${esc(L('হিসাবটি পাওয়া যায়নি', 'Account not found'))}</h3><button class="btn" data-act="go" data-to="accounts">${esc(L('হিসাবে ফিরুন', 'Back to accounts'))}</button></div>` };
   if (x.a.type === 'mfund' || x.a.type === 'share') return fundDetail(x);
   if (x.a.type === 'prizebond') return bondDetail(x);
   if (isWallet(x.a) && x.a.status !== 'closed') return walletDetail(x);

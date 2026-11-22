@@ -1,6 +1,6 @@
 // Mutual funds: BO account (linked to a bank account) → asset manager → fund. SIP / lump sum, units & NAV.
 import { bankPick, readBank } from '../linkpick.js';
-import { mascot } from '../mascot.js';
+import { emo } from '../faces.js';
 import { S, put, remove, undoRemove, newId, suggestions, addSugg, settings, saveSettings } from '../store.js';
 import { L, fmtMoney, fmtShort, fmtNum, fmtDate, fmtPct } from '../i18n.js';
 import { esc, todayISO, parseNum, normDigits, isISO, addMonths, addDays } from '../util.js';
@@ -19,7 +19,7 @@ const bo4 = s => (s ? '•••• ' + String(s).replace(/\s/g, '').slice(-4) :
 
 export const Funds = { html() {
   const gs = boGroups(), tv = gs.reduce((s, g) => s + g.value, 0), tc = gs.reduce((s, g) => s + g.cost, 0);
-  if (!gs.length) return { title: '', body: `<div class="card empty">${mascot('think', 104)}<h3>${esc(L('মিউচুয়াল ফান্ড', 'Mutual funds'))}</h3><p class="mut">${esc(L('BO অ্যাকাউন্টের অধীনে ফান্ড যোগ করুন — SIP বা এককালীন।', 'Add funds under your BO account — SIP or lump sum.'))}</p><button class="btn" data-act="fundAdd">${icon('plus')} ${esc(L('ফান্ড যোগ করুন', 'Add a fund'))}</button></div>` };
+  if (!gs.length) return { title: '', body: `<div class="card empty">${emo('think', 104)}<h3>${esc(L('মিউচুয়াল ফান্ড', 'Mutual funds'))}</h3><p class="mut">${esc(L('BO অ্যাকাউন্টের অধীনে ফান্ড যোগ করুন — SIP বা এককালীন।', 'Add funds under your BO account — SIP or lump sum.'))}</p><button class="btn" data-act="fundAdd">${icon('plus')} ${esc(L('ফান্ড যোগ করুন', 'Add a fund'))}</button></div>` };
   const hero = `<section class="hero"><div class="lab">${esc(L('ফান্ডে আজকের মূল্য', 'FUND VALUE TODAY'))}</div><div class="big" data-count="${Math.round(tv)}">${esc(fmtMoney(Math.round(tv)))}</div>
     <div class="two"><div class="mini"><small>${esc(L('বিনিয়োগ', 'Invested'))}</small><b>${esc(fmtShort(tc))}</b></div><div class="mini"><small>${esc(L('লাভ/ক্ষতি', 'Gain / loss'))}</small><b>${tv - tc >= 0 ? '+ ' : '− '}${esc(fmtShort(Math.abs(tv - tc)))}</b></div></div></section>`;
   const list = gs.map(g => {
@@ -186,7 +186,7 @@ submits.divSave = f => { const x = find(f.id.value), v = n$(f.amt.value); if (!x
 /* ---------- all NAVs on one page ---------- */
 export const Navs = { html() {
   const list = fundRows().filter(x => x.a.type !== 'tbill');
-  if (!list.length) return { title: L('NAV আপডেট', 'Update NAVs'), body: `<div class="card empty">${mascot('think', 104)}<h3>${esc(L('এখনো কোনো ফান্ড নেই', 'No funds yet'))}</h3></div>` };
+  if (!list.length) return { title: L('NAV আপডেট', 'Update NAVs'), body: `<div class="card empty">${emo('think', 104)}<h3>${esc(L('এখনো কোনো ফান্ড নেই', 'No funds yet'))}</h3></div>` };
   return { title: L('NAV আপডেট', 'Update NAVs'), body: `<p class="mut sm" style="margin-bottom:12px">${esc(L('আজকের NAV দিন — যেগুলো বদলায়নি সেগুলো ফাঁকা রাখুন।', "Enter today's NAVs — leave unchanged ones blank."))}</p>
    <form data-submit="navsSave">${list.map(x => `<label class="card navrow">${bankBadge(x.a)}<span class="nm"><b>${esc(accTitle(x.a))}</b><small>${esc(x.a.price ? fmtMoney(x.a.price) + (x.a.priceDate ? ' · ' + fmtDate(x.a.priceDate) : '') : L('NAV নেই', 'No NAV yet'))}</small></span><input name="n_${esc(x.a.id)}" inputmode="decimal" placeholder="NAV"></label>`).join('')}
    <div class="sticky"><button class="btn block" type="submit">${icon('check')} ${esc(L('সব সংরক্ষণ', 'Save all'))}</button></div></form>` };

@@ -1,0 +1,158 @@
+// ============================================================
+//  cloud.js — everything is automatic: encrypted backup, sync between phones, restore on a new phone.
+//  * One unique username + password is the only thing the user ever deals with.
+//  * Data is encrypted on the device with the password-derived key BEFORE it leaves; the server only holds unreadable
+//    data. The server login key is a separate derivation of the password (it can not open the data).
+//  * Works offline: every edit is saved on the phone first; when the internet is back it merges and uploads by itself.
+//  * New phone: log in with the same username + password → the data is fetched and the account is created locally.
+// ============================================================
+import { SUPA_URL, SUPA_KEY } from './config.js';
+import { S, on, settings, makeEnvelope, decryptEnvelope, mergeVaults, replaceVault, restoreAsNewUser, canon } from './store.js';
+import { deriveBits, toB64 } from './crypto.js';
+import { snapNow } from './snap.js';
+import { db } from './db.js';
+import { dev } from './device.js';
+import { L, fmtNum } from './i18n.js';
+import { esc, debounce } from './util.js';
+import { acts, toast, $ } from './ui.js';
+import { rerender } from './main.js';
+
+export const cloud = { state: 'off', at: 0, err: '' };     // off | syncing | ok | offline | needpin | taken | error
+const subs = new Set();
+export const onCloud = fn => { subs.add(fn); return () => subs.delete(fn); };
+const set = (state, extra = {}) => { Object.assign(cloud, { state }, extra); subs.forEach(f => { try { f(cloud); } catch { /* ignore */ } }); };
+
+const nameOf = () => String(S.user?.name || '').trim().toLowerCase();
+const ck = () => 'cauth:' + (S.user?.id || '');
+const enc = new TextEncoder();
+/** the server-side login key: a separate derivation of the password (not the data key) */
+export async function authKeyFor(name, pin) { return toB64(await deriveBits(pin, toB64(enc.encode('sti-cloud-auth:' + String(name).trim().toLowerCase())), 150000)); }
+
+const lsKey = () => 'sti.cloud.' + (S.user?.id || '');
+const lsGet = () => { try { return JSON.parse(localStorage.getItem(lsKey()) || '{}'); } catch { return {}; } };
+const lsSet = p => { try { localStorage.setItem(lsKey(), JSON.stringify({ ...lsGet(), ...p })); } catch { /* private mode */ } };
+const getAuth = async () => (S.user ? (await db.get('kv', ck()).catch(() => null)) || null : null);
+const putAuth = async o => db.put('kv', o, ck());
+export const cloudOn = () => !!S.user && !settings()?.cloudOff && cloud.state !== 'taken';
+
+async function rpc(name, body) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const r = await fetch(`${SUPA_URL}/rest/v1/rpc/${name}`, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const txt = await r.text(); return txt ? JSON.parse(txt) : null;
+  } finally { clearTimeout(t); }
+}
+
+let busy = null, dirty = false;
+/** Make sure this username exists on the server with this password (first time after sign-up, or after being offline). */
+async function ensureRegistered(a) {
+  if (a.reg) return true;
+  const r = await rpc('cloud_register', { p_user: nameOf(), p_auth: a.key });
+  if (r === 'ok') { await putAuth({ ...a, reg: true }); return true; }
+  if (r === 'taken') { set('taken'); return false; }
+  return false;
+}
+/** Pull (merge) then push if something changed here. Never throws. */
+export function syncNow({ force = false } = {}) {
+  if (!cloudOn()) return Promise.resolve(false);
+  if (busy) { dirty = dirty || force; return busy; }
+  busy = (async () => {
+    try {
+      const a = await getAuth(); if (!a?.key) { set('off'); return false; }
+      set('syncing');
+      if (!(await ensureRegistered(a))) { if (cloud.state !== 'taken') set('offline'); return false; }
+      const got = await rpc('cloud_latest', { p_user: nameOf(), p_auth: a.key });
+      const remote = Array.isArray(got) ? got[0] : null, seen = lsGet().at || 0;
+      let needPin = false;
+      if (remote && remote.at > seen) {
+        try {
+          const other = await decryptEnvelope(remote.env), merged = mergeVaults(S.vault, other);
+          if (canon(merged) !== canon(S.vault)) { replaceVault(merged); dirty = true; }
+        } catch (e) { if (e?.message === 'pin') needPin = true; else throw e; }
+        if (!needPin) lsSet({ at: remote.at });
+      }
+      if (needPin) { set('needpin'); return false; }
+      if (dirty || force || !remote) {
+        dirty = false;
+        const at = await rpc('cloud_put', { p_user: nameOf(), p_auth: a.key, p_env: await makeEnvelope() });
+        lsSet({ at }); dev.set({ lastBackup: Date.now() });
+      }
+      set('ok', { at: Date.now(), err: '' }); return true;
+    } catch (e) { dirty = true; set(navigator.onLine ? 'error' : 'offline', { err: String(e?.message || e) }); return false; }
+    finally { busy = null; }
+  })();
+  return busy;
+}
+
+/** New phone / wiped browser: log in with the cloud account (username + password) and build the local account from it. */
+export async function cloudLogin(name, pin) {
+  const key = await authKeyFor(name, pin);
+  const got = await rpc('cloud_latest', { p_user: String(name).trim().toLowerCase(), p_auth: key });
+  const row = Array.isArray(got) ? got[0] : null;
+  if (!row) throw new Error('nouser');
+  await restoreAsNewUser(row.env, pin);                       // creates the local user + opens the session (emits 'login')
+  await putAuth({ key, reg: true }); lsSet({ at: row.at });
+  syncNow();
+}
+/** sign-up: is this username free in the cloud? (offline → 'offline', the app then claims it later) */
+export async function claimName(name, pin) {
+  try { const r = await rpc('cloud_register', { p_user: String(name).trim().toLowerCase(), p_auth: await authKeyFor(name, pin) }); return r === 'taken' ? 'taken' : 'ok'; } catch { return 'offline'; }
+}
+export const cloudVersions = async () => { const a = await getAuth(); return a ? (await rpc('cloud_list', { p_user: nameOf(), p_auth: a.key })) || [] : []; };
+export async function cloudRestoreAt(at) {
+  const a = await getAuth(); const env = await rpc('cloud_get', { p_user: nameOf(), p_auth: a.key, p_at: at }); if (!env) throw new Error('none');
+  const v = await decryptEnvelope(env);
+  await snapNow('before-cloud-restore'); replaceVault(v); dirty = true; syncNow({ force: true });
+}
+export async function cloudDeleteAll() { const a = await getAuth(); if (a) await rpc('cloud_delete_all', { p_user: nameOf(), p_auth: a.key }); }
+
+/* ---------- automatic behaviour ---------- */
+export function startCloud() {
+  const soon = debounce(() => syncNow(), 5000);
+  on(async (ev, d) => {
+    if (ev === 'saved' && cloudOn()) { dirty = true; soon(); }
+    if (ev === 'login') setTimeout(async () => {
+      if (!S.user) return;
+      if (S.pin != null) { const key = await authKeyFor(S.user.name, S.pin), old = await getAuth(); if (!old || old.key !== key) await putAuth({ key, reg: false }); }
+      syncNow({ force: !(await getAuth())?.reg });
+    }, 1200);
+    if (ev === 'pinok' && S.user && d != null) { const key = await authKeyFor(S.user.name, d), old = await getAuth(); if (!old) { await putAuth({ key, reg: false }); syncNow({ force: true }); } }
+    if (ev === 'pinchanged' && S.user && S.pin != null) {
+      const key = await authKeyFor(S.user.name, S.pin), old = await getAuth();
+      if (old?.reg) { try { await rpc('cloud_rekey', { p_user: nameOf(), p_old: old.key, p_new: key }); await putAuth({ key, reg: true }); } catch { await putAuth({ key, reg: false, old: old.key }); } } else await putAuth({ key, reg: false });
+      dirty = true; syncNow({ force: true });
+    }
+    if (ev === 'logout') set('off');
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && cloudOn()) syncNow(); });
+  window.addEventListener('online', () => { if (cloudOn()) syncNow(); });
+  setInterval(() => { if (!document.hidden && cloudOn()) syncNow(); }, 4 * 60000);
+}
+
+/* ---------- one small status line (Security page) ---------- */
+const z = n => String(n).padStart(2, '0');
+const fmtAt = t => { const d = new Date(t); return `${z(d.getDate())}/${z(d.getMonth() + 1)} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+const statusText = () => ({
+  syncing: L('সিংক হচ্ছে…', 'Syncing…'), ok: L('সব তথ্য নিরাপদে ক্লাউডে আছে · ', 'All data is safe in the cloud · ') + fmtAt(cloud.at),
+  offline: L('ইন্টারনেট নেই — এলে নিজেই সিংক হবে', 'Offline — syncs by itself when online'),
+  needpin: L('অন্য ফোনে পাসওয়ার্ড বদলানো হয়েছে — একবার লগআউট করে নতুন পাসওয়ার্ডে ঢুকুন', 'Password changed elsewhere — log out and in again'),
+  taken: L('এই ইউজারনেম ক্লাউডে অন্য কেউ নিয়ে ফেলেছে — ক্লাউড ব্যাকআপ বন্ধ আছে। প্রোফাইল থেকে নাম বদলান', 'This username is taken in the cloud — cloud backup is off'),
+  error: L('সিংক হয়নি, আবার চেষ্টা হবে', 'Sync failed, will retry'), off: L('ক্লাউড সিংক চালু হচ্ছে…', 'Starting cloud sync…'),
+}[cloud.state] || '');
+export const cloudCard = () => `<div class="set"><div><b id="cloudSt">${esc(statusText())}</b><small>${esc(L('তথ্য আগে ফোনে এনক্রিপ্ট হয়; পাসওয়ার্ড ছাড়া কেউ পড়তে পারে না। যেকোনো ফোনে একই ইউজারনেম-পাসওয়ার্ডে ঢুকলেই সব পাবেন।', 'Data is encrypted on the phone first. Log in with the same username and password on any phone to get everything.'))}</small></div></div>`;
+onCloud(() => { const e = $('#cloudSt'); if (e) e.textContent = statusText(); });
+
+/* ---------- "undo a big mistake": older cloud versions, tucked away ---------- */
+export const versionsCard = () => `<details class="bks card"><summary><span class="bkn">↺</span><span><b>${esc(L('ভুলে মুছে ফেললে', 'Deleted by mistake?'))}</b><small>${esc(L('আগের অবস্থায় ফিরুন', 'Go back to an earlier state'))}</small></span></summary><div class="bkb" id="cloudList" data-lazy="1">…</div></details>`;
+export async function versionsAfter() {
+  const box = $('#cloudList'); if (!box) return;
+  try {
+    const rows = await cloudVersions();
+    box.innerHTML = rows.length ? rows.slice(0, 10).map(r => `<div class="set"><div><b>${esc(fmtAt(r.at))}</b><small>${esc(fmtNum(Math.max(1, Math.round(r.size / 1024))))} KB</small></div><button class="btn xs soft" data-act="cloudRestore" data-at="${r.at}">${esc(L('এটি ফেরান', 'Restore'))}</button></div>`).join('') : esc(L('এখনো কিছু নেই', 'None yet'));
+  } catch { box.textContent = L('ইন্টারনেট নেই', 'Offline'); }
+}
+acts.cloudRestore = async el => {
+  if (!confirm(L('এই সময়ের অবস্থায় ফিরবেন? এখনকার অবস্থা আগে সংরক্ষণ হবে।', 'Go back to this version? The current state is saved first.'))) return;
+  try { await cloudRestoreAt(Number(el.dataset.at)); toast(L('ফেরানো হয়েছে ✓', 'Restored ✓')); rerender(); } catch { toast(L('ফেরানো যায়নি', 'Could not restore')); }
+};

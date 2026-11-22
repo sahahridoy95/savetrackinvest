@@ -1,5 +1,5 @@
 // Entry: boot, router, shell (header + tabs), delegated events, lock, updates.
-import { mascot } from './mascot.js';
+import { emo } from './faces.js';
 import { fixLogos, fixColors } from './translit.js';
 import { autoRules, initPull, dropMini } from './extras2.js';
 import { refreshWeather } from './weather.js';
@@ -25,9 +25,10 @@ import * as Stmt from './pages/stmt.js';
 import * as Nominee from './pages/nominee.js';
 import * as Lock from './pages/lock.js';
 import * as Funds from './pages/funds.js';
+import * as Charts from './pages/charts.js';
 import { snapToday } from './snap.js';
-import { startBackup, dirInit } from './backup.js';
-import { initUpdates, whatsNewOnce } from './update.js';
+import { startCloud } from './cloud.js';
+import { initUpdates } from './update.js';
 
 const MAIN = ['home', 'accounts', 'funds', 'menu'];
 const PEEK = {
@@ -37,10 +38,10 @@ const PEEK = {
   stmt: ['search', 'ব্যাংকের সাথে মিলিয়ে দেখছি', 'Matching with your bank'], need: ['think', 'কোনটা ভাঙলে ক্ষতি কম, ভাবছি…', 'Thinking what is cheapest to break…'],
   archive: ['search', 'পুরোনো হিসাব খুঁজে দেখুন', 'Look through old accounts'],
 };
-const peek = n => { const k = PEEK[n]; return k ? `<div class="pg-peek">${mascot(k[0], 56)}<p class="mut sm">${esc(L(k[1], k[2]))}</p></div>` : ''; };
+const peek = n => { const k = PEEK[n]; return k ? `<div class="pg-peek">${emo(k[0], 56)}<p class="mut sm">${esc(L(k[1], k[2]))}</p></div>` : ''; };
 const PAGES = {
   home: Home, accounts: Accounts, funds: Funds.Funds, navs: Funds.Navs, menu: More.Menu, add: Add, edit: Add, a: Detail, tax: Tax, nominee: Nominee, stmt: Stmt, need: Need,
-  archive: More.Archive, backup: More.Backup, security: More.Backup, settings: More.Settings, profiles: More.Profiles, records: More.Records, about: More.About,
+  archive: More.Archive, backup: More.Backup, security: More.Backup, settings: More.Settings, profiles: More.Profiles, records: More.Records, about: More.About, chart: Charts,
 };
 let route = { name: 'home', id: '' }, lastKey = '';
 
@@ -109,7 +110,7 @@ document.addEventListener('submit', e => { const f = e.target.closest('[data-sub
 acts.toggleHide = () => { setHide(!isHidden()); rerender(); };
 
 /* ---------- session / profile ---------- */
-export const offers = () => { if (!S.profileId || $('#sheet')) return; More.bioOffer().then(() => More.dirOffer()); };
+export const offers = () => { if (!S.profileId || $('#sheet')) return; More.bioOffer(); };
 /** Three quiet cards, once per device: what the app does, in pictures. */
 export function introOnce() {
   if (dev.get().introSeen) return offers(); dev.set({ introSeen: true });
@@ -132,7 +133,7 @@ export function afterLogin() {
   else render();
   moveLegacyFunds().then(n => { if (n) { toast(L(`${fmtNum(n)}টি SIP/Lump sum এখন ফান্ড সেকশনে`, `${fmtNum(n)} SIP/lump sum moved to Funds`)); rerender(); } }).catch(() => {});
   { const n = autoFlow(); if (n) { autoBar(n); rerender(); } }
-  snapToday(); dirInit(); setTimeout(offers, 2500); whatsNewOnce();
+  snapToday(); setTimeout(offers, 2500);
 }
 on(ev => { if (ev === 'login') afterLogin(); if (ev === 'logout') { S.profileId = null; setLang(dev.get().lang); applyLook(); location.hash = ''; render(); } });
 
@@ -153,7 +154,7 @@ acts.lockNow = () => lockNow();
 (async function boot() {
   await dev.hydrate(); persist();
   const d = dev.get(); setLang(d.lang); applyLook();
-  initUpdates(); startBackup(); initPull(() => { refreshWeather(true); rerender(); });
+  initUpdates(); startCloud(); initPull(() => { refreshWeather(true); rerender(); });
   let ok = false;
   try { ok = await resume(); } catch (e) { console.error(e); }
   const t0 = performance.now(), done = () => { const b = $('#boot'); const wait = Math.max(300, 2600 - (performance.now() - (window.__t0 || 0))); setTimeout(() => b?.classList.add('off'), wait); setTimeout(() => b?.remove(), wait + 700); };

@@ -6,11 +6,11 @@ import { esc, todayISO, parseNum, normDigits, addMonths } from '../util.js';
 import { acts, submits, changes, icon, fld, sheet, closeSheet, confirmSheet, toast } from '../ui.js';
 import { accRows, find, nowOf, history, bankShort, accTitle } from '../data.js';
 import { isWallet } from '../flow.js';
-import { mascot } from '../mascot.js';
+import { emo } from '../faces.js';
 import { rerender } from '../main.js';
 
-const MN = [['জানু', 'Jan'], ['ফেব্রু', 'Feb'], ['মার্চ', 'Mar'], ['এপ্রিল', 'Apr'], ['মে', 'May'], ['জুন', 'Jun'], ['জুলাই', 'Jul'], ['আগস্ট', 'Aug'], ['সেপ্টে', 'Sep'], ['অক্টো', 'Oct'], ['নভে', 'Nov'], ['ডিসে', 'Dec']];
-const inflow = () => {
+export const MN = [['জানু', 'Jan'], ['ফেব্রু', 'Feb'], ['মার্চ', 'Mar'], ['এপ্রিল', 'Apr'], ['মে', 'May'], ['জুন', 'Jun'], ['জুলাই', 'Jul'], ['আগস্ট', 'Aug'], ['সেপ্টে', 'Sep'], ['অক্টো', 'Oct'], ['নভে', 'Nov'], ['ডিসে', 'Dec']];
+export const inflow = () => {
   const today = todayISO(), t = new Date(today + 'T00:00:00Z'), out = [];
   for (let i = 0; i < 12; i++) { const d = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + i, 1)); out.push({ k: d.toISOString().slice(0, 7), m: d.getUTCMonth(), v: 0, n: 0, items: [] }); }
   const put1 = (x, d, amt, kind) => { const s = out.find(o => o.k === d.slice(0, 7)); if (s && amt > 0) { s.v += amt; s.n++; s.items.push({ x, d, amt, kind }); } };
@@ -23,28 +23,19 @@ const inflow = () => {
   }
   return out;
 };
-/** 12 bars: how much money arrives each coming month (maturities) */
+/** Home: compact card (tap → full chart page) */
 export function inflowCard() {
   const o = inflow(), mx = Math.max(...o.map(x => x.v)); if (!(mx > 0)) return '';
-  const cur = o[0], mis = accRows().filter(x => x.a.type === 'mis' && x.a.status !== 'closed').reduce((s, x) => s + (Number(x.r.payoutNet ?? x.r.payoutGross) || 0), 0);
-  const line = [cur.v > 0 ? L(`এই মাসে আসবে ≈ ${fmtShort(cur.v)}`, `This month, ≈ ${fmtShort(cur.v)} arrives`) : '', mis > 0 ? L(`নিয়মিত সুদ ≈ ${fmtShort(mis)}/মাস`, `Regular interest ≈ ${fmtShort(mis)}/month`) : ''].filter(Boolean).join(' · ');
-  const gaps = o.filter(x => !(x.v > 0)).map(x => L(MN[x.m][0], MN[x.m][1]));
-  const gl = gaps.length && gaps.length < 12 ? L(`ফাঁকা মাস: ${gaps.join(', ')} — এই মাসগুলোতে কোনো টাকা আসবে না`, `Empty months: ${gaps.join(', ')} — nothing arrives`) : '';
-  return `<div class="sec"><h3>${esc(L('সামনের ১২ মাসে টাকা আসবে', 'Money coming, next 12 months'))}</h3></div><div class="card"><div class="ifl">${o.map(s => `<button class="b" data-act="ifTap" data-k="${s.k}"><small>${s.v > 0 ? esc(fmtShort(s.v)) : ''}</small><i style="height:${Math.max(s.v > 0 ? 10 : 3, Math.round(s.v / mx * 84))}px" class="${s.v > 0 ? 'on' : ''}"></i><span>${esc(L(MN[s.m][0], MN[s.m][1]))}</span></button>`).join('')}</div><div id="ifd" class="ifd mut sm">${esc(L('কোনো মাসে ট্যাপ করলে কোন হিসাব থেকে কত আসবে দেখাবে', 'Tap a month to see which account brings what'))}</div>${line ? `<p class="mut sm" style="margin:8px 0 0;text-align:center">${esc(line)}</p>` : ''}${gl ? `<p class="mut sm" style="margin:6px 0 0;text-align:center">${esc(gl)}</p>` : ''}</div>`;
+  const tot = o.reduce((s, x) => s + x.v, 0), nx = o.find(x => x.v > 0);
+  return `<div class="sec"><h3>${esc(L('সামনের ১২ মাসে টাকা আসবে', 'Money coming, next 12 months'))}</h3></div><button class="card tapcard" data-act="go" data-to="chart/inflow"><div class="mbars">${o.map(s => `<i style="height:${s.v > 0 ? Math.max(8, Math.round(s.v / mx * 100)) : 4}%" class="${s.v > 0 ? 'on' : ''}"></i>`).join('')}</div><div class="tcrow"><span>${esc(L('মোট', 'Total'))} <b>${esc(fmtShort(tot))}</b>${nx ? ` · ${esc(L('পরের: ', 'Next: '))}${esc(L(MN[nx.m][0], MN[nx.m][1]))} ${esc(fmtShort(nx.v))}` : ''}</span><span class="go">${icon('chev')}</span></div></button>`;
 }
-acts.ifTap = el => {
-  const k = el.dataset.k, mo = inflow().find(o => o.k === k), d = document.getElementById('ifd'); if (!d || !mo) return;
-  document.querySelectorAll('.ifl .b').forEach(b => b.classList.toggle('sel', b === el));
-  const m = Number(k.slice(5)) - 1;
-  d.innerHTML = mo.items.length ? `<b>${esc(L(MN[m][0], MN[m][1]))} · ${esc(fmtMoney(Math.round(mo.v)))}</b>` + mo.items.map(i => `<div class="ifr"><span>${esc(accTitle(i.x.a))} <small>${esc(fmtDate(i.d))} · ${esc(i.kind === 'interest' ? L('সুদ', 'interest') : L('আসল ফেরত', 'principal back'))}</small></span><b>${esc(fmtMoney(Math.round(i.amt)))}</b></div>`).join('') : esc(L(`${MN[m][0]} মাসে কোনো টাকা আসবে না`, `Nothing arrives in ${MN[m][1]}`));
-};
 /** one-time, gentle: most money sits in one bank — information only */
 export function concNote() {
   if (settings().concDone) return '';
   const by = {}; let tot = 0; for (const x of accRows()) { const v = nowOf(x).value || 0; tot += v; const b = x.a.bank || ''; if (b) by[b] = (by[b] || 0) + v; }
   const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0]; if (!top || tot < 100000 || top[1] / tot < .6) return '';
   const pc = Math.round(top[1] / tot * 100);
-  return `<div class="card wish">${mascot('think', 56)}<div style="flex:1"><b>${esc(L(`আপনার প্রায় ${fmtNum(pc)}% টাকা ${bankShort(top[0])}-এ`, `About ${fmtNum(pc)}% of your money sits in ${bankShort(top[0])}`))}</b><small class="mut" style="display:block">${esc(L('এটা আপনার সিদ্ধান্ত — শুধু জানিয়ে রাখলাম, আর বলব না।', 'Your call — just letting you know, once.'))}</small><button class="btn xs soft" style="margin-top:8px" data-act="concOk">${esc(L('ঠিক আছে', 'Got it'))}</button></div></div>`;
+  return `<div class="card wish">${emo('think', 56)}<div style="flex:1"><b>${esc(L(`আপনার প্রায় ${fmtNum(pc)}% টাকা ${bankShort(top[0])}-এ`, `About ${fmtNum(pc)}% of your money sits in ${bankShort(top[0])}`))}</b><small class="mut" style="display:block">${esc(L('এটা আপনার সিদ্ধান্ত — শুধু জানিয়ে রাখলাম, আর বলব না।', 'Your call — just letting you know, once.'))}</small><button class="btn xs soft" style="margin-top:8px" data-act="concOk">${esc(L('ঠিক আছে', 'Got it'))}</button></div></div>`;
 }
 acts.concOk = () => { saveSettings({ concDone: true }); rerender(); };
 /** Dec 20 – Jan 10: how the year went, with a greeting (once a year) */
@@ -53,14 +44,14 @@ export function yearEnd() {
   const yr = m === 12 ? t.getUTCFullYear() : t.getUTCFullYear() - 1; if (settings().yeDone === yr) return '';
   const pts = history(12), a = pts[0]?.v || 0, b = pts[pts.length - 1]?.v || 0; if (!(b > 0)) return '';
   const g = b - a;
-  return `<div class="card wish">${mascot('dance', 72)}<div style="flex:1"><b>${esc(L(`${fmtNum(yr, 0).replace(/,/g, '')} সালটা কেমন গেল`, `How ${yr} went`))}</b><small class="mut" style="display:block">${esc(L(`১২ মাসে সম্পদ ${fmtShort(a)} থেকে ${fmtShort(b)} — ${g >= 0 ? 'বেড়েছে' : 'কমেছে'} ${fmtShort(Math.abs(g))}। নতুন বছর শুভ হোক!`, `In 12 months: ${fmtShort(a)} → ${fmtShort(b)} (${g >= 0 ? '+' : '−'}${fmtShort(Math.abs(g))}). Happy new year!`))}</small><button class="btn xs soft" style="margin-top:8px" data-act="yeOk" data-y="${yr}">${esc(L('ধন্যবাদ', 'Thanks'))}</button></div></div>`;
+  return `<div class="card wish">${emo('dance', 72)}<div style="flex:1"><b>${esc(L(`${fmtNum(yr, 0).replace(/,/g, '')} সালটা কেমন গেল`, `How ${yr} went`))}</b><small class="mut" style="display:block">${esc(L(`১২ মাসে সম্পদ ${fmtShort(a)} থেকে ${fmtShort(b)} — ${g >= 0 ? 'বেড়েছে' : 'কমেছে'} ${fmtShort(Math.abs(g))}। নতুন বছর শুভ হোক!`, `In 12 months: ${fmtShort(a)} → ${fmtShort(b)} (${g >= 0 ? '+' : '−'}${fmtShort(Math.abs(g))}). Happy new year!`))}</small><button class="btn xs soft" style="margin-top:8px" data-act="yeOk" data-y="${yr}">${esc(L('ধন্যবাদ', 'Thanks'))}</button></div></div>`;
 }
 acts.yeOk = el => { saveSettings({ yeDone: Number(el.dataset.y) }); rerender(); };
 /** several terms that ended on the same day → one button */
 export function renewMany() {
   const g = {}; for (const x of accRows()) { const r = x.r; if (r.matured && r.maturity && x.a.status !== 'closed' && (r.kind === 'lump') && r.gross != null) (g[r.maturity] = g[r.maturity] || []).push(x); }
   const best = Object.entries(g).filter(([, l]) => l.length >= 2).sort((a, b) => b[1].length - a[1].length)[0]; if (!best) return '';
-  return `<div class="card wish">${mascot('bell', 56)}<div style="flex:1"><b>${esc(L(`${fmtNum(best[1].length)}টি হিসাবের মেয়াদ একই দিনে (${fmtDate(best[0])}) শেষ`, `${fmtNum(best[1].length)} accounts ended on ${fmtDate(best[0])}`))}</b><small class="mut" style="display:block">${esc(L('একই শর্তে সবগুলো একসাথে নবায়ন করা যায়', 'Renew all on the same terms in one go'))}</small><button class="btn xs" style="margin-top:8px" data-act="renewMany" data-ids="${esc(best[1].map(x => x.a.id).join(','))}">${icon('refresh')} ${esc(L('সব নবায়ন', 'Renew all'))}</button></div></div>`;
+  return `<div class="card wish">${emo('bell', 56)}<div style="flex:1"><b>${esc(L(`${fmtNum(best[1].length)}টি হিসাবের মেয়াদ একই দিনে (${fmtDate(best[0])}) শেষ`, `${fmtNum(best[1].length)} accounts ended on ${fmtDate(best[0])}`))}</b><small class="mut" style="display:block">${esc(L('একই শর্তে সবগুলো একসাথে নবায়ন করা যায়', 'Renew all on the same terms in one go'))}</small><button class="btn xs" style="margin-top:8px" data-act="renewMany" data-ids="${esc(best[1].map(x => x.a.id).join(','))}">${icon('refresh')} ${esc(L('সব নবায়ন', 'Renew all'))}</button></div></div>`;
 }
 acts.renewMany = async el => {
   const xs = el.dataset.ids.split(',').map(find).filter(Boolean); if (!xs.length) return;
@@ -94,6 +85,6 @@ const MILES = [100000, 500000, 1000000, 2500000, 5000000, 10000000, 25000000, 50
 export function milestone(total) {
   const done = Number(settings().mile) || 0, m = [...MILES].reverse().find(x => total >= x);
   if (!m || m <= done) return '';
-  return `<div class="card wish">${mascot('cheer', 64)}<div style="flex:1"><b>${esc(L(`মাইলফলক! সম্পদ ${fmtShort(m)} ছাড়িয়েছে`, `Milestone! Your wealth passed ${fmtShort(m)}`))}</b><small class="mut" style="display:block">${esc(L('নিয়মিত জমানোর ফল — চালিয়ে যান', 'The result of steady saving — keep going'))}</small></div><button class="btn xs soft" data-act="mileOk" data-m="${m}">${esc(L('ঠিক আছে', 'OK'))}</button></div>`;
+  return `<div class="card wish">${emo('cheer', 64)}<div style="flex:1"><b>${esc(L(`মাইলফলক! সম্পদ ${fmtShort(m)} ছাড়িয়েছে`, `Milestone! Your wealth passed ${fmtShort(m)}`))}</b><small class="mut" style="display:block">${esc(L('নিয়মিত জমানোর ফল — চালিয়ে যান', 'The result of steady saving — keep going'))}</small></div><button class="btn xs soft" data-act="mileOk" data-m="${m}">${esc(L('ঠিক আছে', 'OK'))}</button></div>`;
 }
 acts.mileOk = el => { saveSettings({ mile: Number(el.dataset.m) }); rerender(); };

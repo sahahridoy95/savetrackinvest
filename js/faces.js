@@ -1,10 +1,10 @@
-// Friendly emoji "faces" for empty states, tips and the home greeting (replaces the old mascot).
+// Friendly emoji "faces" for empty states, tips and the home greeting.
 // today() → what is being celebrated today (festival, national day, birthday) with its emoji.
 import { S, profileById, profiles } from './store.js';
 
 const POSE = { happy: '😊', hello: '👋', cheer: '🎉', rich: '💰', sad: '😟', hug: '🤗', sleep: '😴', think: '🤔', love: '😍', point: '👉', search: '🔍', fix: '🔧', dance: '🎊', write: '📝', count: '🧮', shield: '🛡️', bell: '🔔' };
-/** an emoji sized like the old picture: mascot('think', 104) */
-export const mascot = (pose = 'happy', size = 120, cls = '', emoji) => `<span class="emo ${cls}" style="font-size:${Math.round(size * 0.55)}px;line-height:1" aria-hidden="true">${emoji || POSE[pose] || POSE.happy}</span>`;
+/** an emoji sized like the old picture: emo('think', 104) */
+export const emo = (pose = 'happy', size = 120, cls = '', emoji) => `<span class="emo ${cls}" style="font-size:${Math.round(size * 0.55)}px;line-height:1" aria-hidden="true">${emoji || POSE[pose] || POSE.happy}</span>`;
 
 // Moon-dependent days (approximate, Bangladesh). Extra rows can be added to rules.json → "occasions": [{date:"2027-03-10", kind:"eid"}]
 const MOON = [

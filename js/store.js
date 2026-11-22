@@ -203,7 +203,7 @@ export async function resume() {
 }
 export async function verifyPin(pin) {
   const row = await db.get('users', S.user.id);
-  try { await decryptJSON(await deriveKey(pin, row.salt, row.iter), row); return true; } catch { return false; }
+  try { await decryptJSON(await deriveKey(pin, row.salt, row.iter), row); emit('pinok', pin); return true; } catch { return false; }
 }
 export async function logout() {
   await flush(); flushUi();

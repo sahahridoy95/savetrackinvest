@@ -1,6 +1,6 @@
 // Tax year: interest, tax and duty that actually fell inside the financial year (money already paid/credited up to today).
 import { settings } from '../store.js';
-import { mascot } from '../mascot.js';
+import { emo } from '../faces.js';
 import { fyOf, fyRange } from '../calc.js';
 import { fyReport } from '../ledger.js';
 import { L, fmtMoney, fmtDate, fmtNum, typeName } from '../i18n.js';
@@ -21,7 +21,7 @@ export function html() {
     return `<div class="card flat"><div class="row" style="margin-bottom:6px">${bankBadge(x.a)}<div style="min-width:0"><b>${esc(accTitle(x.a))}</b><div class="mut sm">${esc(bankShort(x.a.bank))}</div></div></div>${kv(L('সুদ', 'Interest'), esc(fmtMoney(s.i)))}${kv(L('কর', 'Tax'), '− ' + esc(fmtMoney(s.t)))}${s.x ? kv(L('শুল্ক', 'Duty'), '− ' + esc(fmtMoney(s.x))) : ''}</div>`; }).join('');
   return { title: L('কর-বছরের হিসাব', 'Tax year'), body: `<div class="row" style="justify-content:space-between;margin-bottom:14px"><button class="ib" data-act="fyPrev" aria-label="prev">${icon('back')}</button><div style="text-align:center"><b style="font-size:1.2rem">${esc(label(fy, sm))}</b><div class="mut sm">${esc(fmtDate(rep.from))} – ${esc(fmtDate(rep.to))}</div></div><button class="ib" data-act="fyNext" aria-label="next">${icon('next')}</button></div>
     <section class="card">${kv(L('সুদ পেয়েছেন', 'Interest earned'), esc(fmtMoney(sh.interest)))}${kv(L('কর কেটেছে', 'Tax deducted'), '− ' + esc(fmtMoney(sh.tax)))}${kv(L('আবগারি শুল্ক', 'Excise duty'), '− ' + esc(fmtMoney(sh.excise)))}${kv(L('নিট সুদ', 'Net'), esc(fmtMoney(sh.net)), 'tot')}</section>
-    ${list || `<div class="card empty">${mascot('think', 104)}<h3>${esc(L('এই বছরে কিছু নেই', 'Nothing in this year'))}</h3></div>`}
+    ${list || `<div class="card empty">${emo('think', 104)}<h3>${esc(L('এই বছরে কিছু নেই', 'Nothing in this year'))}</h3></div>`}
     ${list ? `<button class="btn soft block" style="margin-bottom:8px" data-act="fyCopy">${icon('copy')} ${esc(L('সারাংশ কপি করুন', 'Copy summary'))}</button><button class="btn block" style="margin-bottom:8px" data-act="fyPrint">${icon('print')} ${esc(L('আইনজীবীর জন্য একপাতা ছাপুন', 'Print one page for your tax lawyer'))}</button>` : ''}
     <p class="mut sm" style="text-align:center;margin-top:12px">${esc(L('শুধু আজ পর্যন্ত যে সুদ/কর/শুল্ক সত্যিই জমা বা কাটা হয়েছে তা গোনা হয়েছে।', 'Counts only what was actually paid or deducted up to today.'))}</p>` };
 }

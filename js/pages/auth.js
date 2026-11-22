@@ -1,16 +1,16 @@
 // Landing / login / sign-up / restore / forgot-PIN, first-profile setup.
-import { S, signup, login, restoreAsNewUser, recoverWithCode, userId, profiles, put, newId, setUi, live } from '../store.js';
+import { S, signup, login, recoverWithCode, userId, profiles, put, newId, setUi, live } from '../store.js';
 import { db } from '../db.js';
-import { parseBackup } from '../backup.js';
 import { dev } from '../device.js';
 import { L, getLang, setLang } from '../i18n.js';
 import { esc } from '../util.js';
-import { $, acts, submits, changes, icon, LOGO, toast, sheet, closeSheet, fld } from '../ui.js';
+import { $, acts, submits, icon, LOGO, toast, sheet, closeSheet, fld } from '../ui.js';
 import { applyLook, enterProfile, afterLogin, introOnce } from '../main.js';
 import { addDemo } from '../demo.js';
+import { cloudLogin, claimName } from '../cloud.js';
 import { profFields, readProf } from '../profform.js';
 
-let mode = 'login', fails = 0, blockUntil = 0, pending = null;
+let mode = 'login', fails = 0, blockUntil = 0;
 const errText = e => ({
   badpin: L('পিন/পাসওয়ার্ড ঠিক নয়', 'Wrong PIN / password'), nouser: L('এই নামে কোনো ইউজার এই ডিভাইসে নেই। নতুন হলে “নতুন তৈরি” চাপুন, অথবা ব্যাকআপ ফাইল থেকে ফিরিয়ে আনুন।', 'No such user on this device. Create one, or restore from a backup file.'),
   exists: L('এই নামের ইউজার এই ডিভাইসে আগেই আছে। লগইন করুন।', 'This user already exists here. Please log in.'), badfile: L('ফাইলটি ব্যাকআপ ফাইল নয়', 'This is not a backup file'),
@@ -32,13 +32,11 @@ export function show() {
         ${signup_ ? fld(L('আবার লিখুন', 'Repeat'), `<input name="p2" type="password" autocomplete="new-password" required>`) : ''}
         <p class="err" id="authErr" role="alert"></p>
         <button class="btn block" type="submit">${esc(signup_ ? L('শুরু করুন', 'Get started') : L('ভেতরে যান', 'Enter'))}</button></form>
-      <div class="row2" style="margin-top:14px"><button class="link" data-act="forgot">${esc(L('পিন ভুলে গেছেন?', 'Forgot PIN?'))}</button><button class="link" data-act="pickBk">${esc(L('ব্যাকআপ থেকে ফেরান', 'Restore backup'))}</button></div>
-      <input type="file" id="bkFile" accept=".bdbackup,.json,application/json" hidden data-change="bkFile"></div>
-    <p class="mut sm" style="text-align:center">${icon('lock', '')} ${esc(L('আপনার তথ্য এই ডিভাইসেই এনক্রিপ্ট করা থাকে। কোথাও যায় না।', 'Your data stays encrypted on this device.'))}</p></div>`;
+      <div class="row2" style="margin-top:14px"><button class="link" data-act="forgot">${esc(L('পিন ভুলে গেছেন?', 'Forgot PIN?'))}</button></div></div>
+    <p class="mut sm" style="text-align:center">${icon('lock', '')} ${esc(L('আপনার তথ্য আগে ডিভাইসে এনক্রিপ্ট হয়, তারপরই ক্লাউড ব্যাকআপে যায়। পিন ছাড়া কেউ পড়তে পারে না।', 'Your data is encrypted on this device before any cloud backup. Nobody can read it without your PIN.'))}</p></div>`;
 }
 acts.authLang = () => { const l = getLang() === 'bn' ? 'en' : 'bn'; dev.set({ lang: l }); setLang(l); show(); };
 acts.authMode = el => { mode = el.dataset.m; show(); };
-acts.pickBk = () => $('#bkFile').click();
 
 submits.auth = async f => {
   const err = m => { $('#authErr').textContent = m; };
@@ -50,8 +48,9 @@ submits.auth = async f => {
   try {
     if (mode === 'signup') {
       if (p !== f.p2.value) { err(L('দুটি পিন মেলেনি', 'The two PINs differ')); return; }
+      if ((await claimName(u, p)) === 'taken') { err(L('এই ইউজারনেম আগেই কেউ নিয়েছে — অন্য একটি বেছে নিন', 'This username is already taken — choose another')); return; }
       const code = await signup(u, p); setTimeout(() => showCode(code), 500);
-    } else await login(u, p);
+    } else { try { await login(u, p); } catch (e) { if (e.message !== 'nouser') throw e; await cloudLogin(u, p); } }
   } catch (e) { if (e.message === 'badpin' && ++fails >= 5) { blockUntil = Date.now() + 30000; fails = 0; } err(errText(e)); }
   finally { btn.disabled = false; }
 };
@@ -63,17 +62,6 @@ export function showCode(code) {
 }
 acts.copyCode = async el => { try { await navigator.clipboard.writeText(el.dataset.c); toast(L('কপি হয়েছে', 'Copied')); } catch { toast(L('কপি করা গেল না', 'Could not copy')); } };
 
-/* ----- restore from a backup file (works with every earlier version's backup) ----- */
-changes.bkFile = async el => {
-  const file = el.files[0]; el.value = ''; if (!file) return;
-  try { pending = await parseBackup(file); } catch (e) { return toast(errText(e)); }
-  sheet(`<form data-submit="restorePin"><h3>${esc(L('ব্যাকআপ ফেরান', 'Restore backup'))}</h3><p class="mut">${esc(L('ইউজার: ', 'User: '))}<b>${esc(pending.user)}</b><br>${esc(L('ব্যাকআপ নেওয়ার সময়কার পিন দিন।', 'Enter the PIN from when the backup was made.'))}</p>
-    ${fld(L('পিন / পাসওয়ার্ড', 'PIN / password'), '<input name="p" type="password" autocomplete="current-password" required>')}<p class="err" id="sErr"></p>
-    <button type="button" class="link" data-act="restoreForgot">${esc(L('পিন ভুলে গেছি (রিকভারি কোড আছে)', 'Forgot PIN (I have the code)'))}</button>
-    <button class="btn block" type="submit" style="margin-top:10px">${esc(L('ফেরান', 'Restore'))}</button></form>`);
-};
-submits.restorePin = async f => { try { await restoreAsNewUser(pending, f.p.value); pending = null; closeSheet(); toast(L('তথ্য ফিরে এসেছে ✓', 'Data restored ✓')); } catch (e) { $('#sErr').textContent = errText(e); } };
-acts.restoreForgot = () => { closeSheet(); forgotSheet(pending, true); };
 acts.forgot = async () => forgotSheet(null, false);
 
 function forgotSheet(env, asNew) {

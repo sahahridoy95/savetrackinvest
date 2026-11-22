@@ -1,4 +1,4 @@
-// Smaller helpers people asked for: "I need money" advice, calendar reminders, share-app QR, delete-all.
+// Smaller helpers people asked for: "I need money" advice, calendar reminders, share-app link, delete-all.
 import { S, live, put, remove, settings, saveSettings } from '../store.js';
 import { L, fmtMoney, fmtDate, fmtNum, fmtPct, typeName } from '../i18n.js';
 import { esc, todayISO, parseNum, normDigits } from '../util.js';
@@ -70,15 +70,9 @@ acts.deleteAll = async () => {
   await snapNow('before-delete'); for (const a of live('accounts')) remove('accounts', a.id); toast(L('সব মুছে গেছে। রিস্টোর পয়েন্ট থেকে ফেরানো যাবে।', 'All deleted. Restorable from restore points.')); go('home', { replace: true });
 };
 
-/* ---------- share the app: link + QR ---------- */
-export const shareHtml = () => `<div class="card" style="text-align:center"><h3 style="margin-bottom:6px">${esc(L('অ্যাপটি অন্যকে দিন', 'Share this app'))}</h3><p class="mut sm" style="margin-bottom:10px">${esc(L('ক্যামেরায় স্ক্যান করলেই অ্যাপ খুলবে। খুলে “হোম স্ক্রিনে যোগ করুন” চাপলেই ইনস্টল। আপনার তথ্য যাবে না।', 'Scan with the camera to open the app; tap “Add to home screen” to install. Your data is not shared.'))}</p>
-  <div id="qrBox" style="width:190px;height:190px;margin:0 auto 10px;background:#fff;border-radius:16px;padding:8px"></div><div class="row2"><button class="btn soft" data-act="shareLink">${icon('share')} ${esc(L('পাঠান', 'Send'))}</button><button class="btn soft" data-act="copyLink">${icon('copy')} ${esc(L('কপি', 'Copy'))}</button></div></div>`;
+/* ---------- share the app: link ---------- */
+export const shareHtml = () => `<div class="card" style="text-align:center"><h3 style="margin-bottom:6px">${esc(L('অ্যাপটি অন্যকে দিন', 'Share this app'))}</h3><p class="mut sm" style="margin-bottom:10px">${esc(L('লিংকটি পাঠান। খুলে “হোম স্ক্রিনে যোগ করুন” চাপলেই ইনস্টল। আপনার তথ্য যাবে না।', 'Send the link; open it and tap “Add to home screen” to install. Your data is not shared.'))}</p><div class="row2"><button class="btn soft" data-act="shareLink">${icon('share')} ${esc(L('পাঠান', 'Send'))}</button><button class="btn soft" data-act="copyLink">${icon('copy')} ${esc(L('কপি', 'Copy'))}</button></div></div>`;
 const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
-export async function drawQr() {
-  const box = $('#qrBox'); if (!box) return;
-  try { const { default: qrcode } = await import('../qr.js'); const q = qrcode(0, 'M'); q.addData(appUrl()); q.make(); box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); const svg = box.querySelector('svg'); if (svg) { svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%'); } }
-  catch { box.textContent = appUrl(); box.style.cssText += ';font-size:.7rem;word-break:break-all;color:#000;display:grid;place-items:center'; }
-}
 acts.copyLink = async () => { try { await navigator.clipboard.writeText(appUrl()); toast(L('লিংক কপি হয়েছে ✓', 'Link copied ✓')); } catch { toast(appUrl()); } };
 acts.shareLink = async () => { try { if (navigator.share) await navigator.share({ title: 'Save, Track, & Invest', url: appUrl() }); else await acts.copyLink(); } catch { /* cancelled */ } };
 

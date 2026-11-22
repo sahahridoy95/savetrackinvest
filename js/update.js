@@ -2,8 +2,8 @@
 import { APP_VERSION } from './config.js';
 import { BUILD } from './build.js';
 import { S, makeEnvelope, flush } from './store.js';
-import { dirSupported, dirWrite, exportBackup, backupAgeDays } from './backup.js';
 import { db } from './db.js';
+import { cloudOn, syncNow } from './cloud.js';
 import { dev } from './device.js';
 import { L, localDigits } from './i18n.js';
 import { esc } from './util.js';
@@ -22,11 +22,10 @@ export async function hardRefresh() {
   try { for (const k of await caches.keys()) await caches.delete(k); } catch { /* ignore */ }
   location.replace(location.pathname + '?u=' + Date.now());
 }
-// Before every update: refresh the backup folder (desktop) or — on phones — save one backup file to Downloads (at most once a day).
+// Before every update: push the latest data to the cloud (automatic, never blocks).
 const backupBeforeUpdate = async () => {
   try {
-    if (dirSupported() && (await dirWrite())) return;
-    if (S.user && !dirSupported() && (backupAgeDays() === null || backupAgeDays() >= 1)) { await exportBackup(); await new Promise(r => setTimeout(r, 900)); }
+    if (cloudOn()) { await Promise.race([syncNow({ force: true }), new Promise(r => setTimeout(r, 6000))]); return; }
   } catch { /* never block an update */ }
 };
 acts.applyUpdate = async el => { el.disabled = true; el.textContent = '…'; await safetyCopy(); await backupBeforeUpdate(); await hardRefresh(); };
@@ -34,7 +33,14 @@ acts.fixCache = async () => { await safetyCopy(); toast(L('ঠিক করা �
 export async function checkServerBuild() {
   try {
     const r = await fetch('version.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return false;
-    const j = await r.json(); if (j.build && BUILD !== 'dev' && j.build !== BUILD) { showBar(); return true; }
+    const j = await r.json(); if (j.build && BUILD !== 'dev' && j.build !== BUILD) {
+      // new version is out: install it by itself when nothing is being typed; otherwise show the small bar
+      let tried = ''; try { tried = sessionStorage.getItem('updTried') || ''; } catch { /* ignore */ }
+      const idle = !document.querySelector('#sheet:not(:empty)') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '');
+      if (idle && tried !== j.build) { try { sessionStorage.setItem('updTried', j.build); } catch { /* ignore */ } await safetyCopy(); await backupBeforeUpdate(); await hardRefresh(); }
+      else showBar();
+      return true;
+    }
   } catch { /* offline */ }
   return false;
 }
@@ -45,12 +51,6 @@ export async function initUpdates() {
   checkServerBuild(); setInterval(ping, 30 * 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ping(); });
 }
-acts.checkUpdate = async () => {
-  if (!navigator.onLine) return toast(L('ইন্টারনেট নেই', 'You are offline'));
-  toast(L('দেখা হচ্ছে…', 'Checking…'));
-  if (await checkServerBuild()) return;
-  toast(L('আপনি সর্বশেষ সংস্করণেই আছেন ✓', 'You have the latest version ✓'));
-};
 export function whatsNewOnce() {
   const seen = dev.get().seenVersion; dev.set({ seenVersion: APP_VERSION });
   if (!seen || seen === APP_VERSION) return;
