@@ -27,7 +27,7 @@ export const inflow = () => {
 export function inflowCard() {
   const o = inflow(), mx = Math.max(...o.map(x => x.v)); if (!(mx > 0)) return '';
   const tot = o.reduce((s, x) => s + x.v, 0), nx = o.find(x => x.v > 0);
-  return `<div class="sec"><h3>${esc(L('সামনের ১২ মাসে টাকা আসবে', 'Money coming, next 12 months'))}</h3></div><button class="card tapcard" data-act="go" data-to="chart/inflow"><div class="mbars">${o.map(s => `<i style="height:${s.v > 0 ? Math.max(8, Math.round(s.v / mx * 100)) : 4}%" class="${s.v > 0 ? 'on' : ''}"></i>`).join('')}</div><div class="tcrow"><span>${esc(L('মোট', 'Total'))} <b>${esc(fmtShort(tot))}</b>${nx ? ` · ${esc(L('পরের: ', 'Next: '))}${esc(L(MN[nx.m][0], MN[nx.m][1]))} ${esc(fmtShort(nx.v))}` : ''}</span><span class="go">${icon('chev')}</span></div></button>`;
+  return `<div class="sec"><h3>${esc(L('সামনের ১২ মাসে টাকা আসবে', 'Money coming, next 12 months'))}</h3></div><button class="card tapcard" data-act="go" data-to="chart/inflow"><div class="mbars">${o.map(s => `<i style="height:${s.v > 0 ? Math.max(8, Math.round(s.v / mx * 100)) : 4}%" class="${s.v > 0 ? 'on' : ''}"></i>`).join('')}</div><div class="tcrow"><span>${esc(L('মোট', 'Total'))} <b>${esc(fmtShort(tot))}</b>${nx ? ` · ${esc(L('পরের: ', 'Next: '))}${esc(L(MN[nx.m][0], MN[nx.m][1]))} ${esc(fmtShort(nx.v))}` : ''}</span><span class="go">${icon('next')}</span></div></button>`;
 }
 /** one-time, gentle: most money sits in one bank — information only */
 export function concNote() {
