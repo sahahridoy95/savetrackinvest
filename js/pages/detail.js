@@ -48,7 +48,7 @@ export function html(id) {
     const done = p.items.filter(i => i.date <= today || i.paid), rest = p.items.length - done.length;
     list = `<details class="card" ${late ? 'open' : ''}><summary>${esc(r.kind === 'inst' ? L('কিস্তির হিসাব', 'Instalments') : L('সুদ পাওয়ার হিসাব', 'Interest payouts'))}${late ? ` <span class="badge bad" style="margin-left:8px">${esc(L(`${fmtNum(p.overdue)} বাকি`, `${fmtNum(p.overdue)} due`))}</span>` : ''}</summary><div style="margin-top:8px">
       ${p.overdue ? `<button class="btn xs soft" data-act="allPaid" data-id="${esc(a.id)}" style="margin-bottom:8px">${icon('check')} ${esc(L('সব দিয়েছি', 'Mark all paid'))}</button>` : ''}
-      ${done.length ? done.slice().reverse().map(i => `<button class="inst ${i.paid ? 'paid' : i.overdue ? 'late' : ''}" data-act="togglePaid" data-id="${esc(a.id)}" data-no="${i.no}"><span class="no">${esc(fmtNum(i.no))}</span><span class="d">${esc(fmtDate(i.sd || i.date))}<br><small class="mut">${esc(fmtMoney(i.amt))}</small></span><span class="ck">${i.paid ? icon('check') : ''}</span></button>`).join('') : `<p class="mut sm">${esc(L('এখনো কোনো কিস্তির দিন আসেনি', 'No instalment date has come yet'))}</p>`}
+      ${done.length ? done.slice().reverse().map(i => `<div class="instw"><button class="inst ${i.paid ? 'paid' : i.overdue ? 'late' : ''}" data-act="togglePaid" data-id="${esc(a.id)}" data-no="${i.no}"><span class="no">${esc(fmtNum(i.no))}</span><span class="d">${esc(fmtDate(i.sd || i.date))}<br><small class="mut">${esc(fmtMoney(i.amt))}${a.pi && a.pi[i.no] != null ? ' · ' + esc(L('ঠিক করা', 'corrected')) : ''}</small></span><span class="ck">${i.paid ? icon('check') : ''}</span></button>${r.kind === 'inst' ? `<button class="ib instedit" data-act="instEdit" data-id="${esc(a.id)}" data-no="${i.no}" aria-label="${esc(L('ঠিক করুন', 'Correct'))}">${icon('edit')}</button>` : ''}</div>`).join('') : `<p class="mut sm">${esc(L('এখনো কোনো কিস্তির দিন আসেনি', 'No instalment date has come yet'))}</p>`}
       ${rest ? `<p class="mut sm" style="margin-top:8px">${esc(L(`আরও ${fmtNum(rest)}টি পরে আসবে`, `${fmtNum(rest)} more to come`))}</p>` : ''}</div></details>`;
   }
   /* payouts already sent to a linked account: gross, tax, net (principal is unchanged) */
@@ -177,7 +177,7 @@ acts.renewQuick = el => {
 };
 submits.renewQuickGo = f => {
   const x = find(f.id.value); if (!x) return closeSheet(); const { a, r } = x, mode = f.mode?.value || 'both', principal = r.kind === 'inst' ? a.principal : mode === 'principal' ? a.principal : Math.round((r.gross - r.tax) * 100) / 100;
-  put('accounts', { ...a, principal, start: r.maturity || todayISO(), status: 'active', pd: undefined, renewals: [...(a.renewals || []), { date: r.maturity, start: r.start, rate: r.rate, principal: a.principal, deposit: r.deposit, gross: r.gross, interest: r.interest, tax: r.tax, excise: r.excise, net: r.net, kept: mode === 'principal' ? 'principal' : 'both' }] });
+  put('accounts', { ...a, principal, start: r.maturity || todayISO(), status: 'active', pd: undefined, renewals: [...(a.renewals || []), { prev: { start: a.start, principal: a.principal, rate: a.rate, term: a.term, mult: a.mult, pd: a.pd }, date: r.maturity, start: r.start, rate: r.rate, principal: a.principal, deposit: r.deposit, gross: r.gross, interest: r.interest, tax: r.tax, excise: r.excise, net: r.net, kept: mode === 'principal' ? 'principal' : 'both' }] });
   credit(x, mode); closeSheet(); toast(L('নবায়ন হয়েছে ✓', 'Renewed ✓')); rerender();
 };
 
@@ -194,7 +194,7 @@ submits.renewSave = f => {
   const x = find(f.id.value); if (!x) return closeSheet(); const { a, r } = x, err = m => { $('#sErr').textContent = m; }, num = v => parseNum(normDigits(String(v)));
   const principal = num(f.principal.value), n0 = v => { const q = num(v); return Number.isFinite(q) ? q : 0; }, term = { y: n0(f.ty.value), m: n0(f.tm.value), d: n0(f.td.value) };
   if (!(principal > 0) || term.y + term.m + term.d <= 0 || !isISO(f.start.value)) return err(L('তথ্য ঠিক করুন', 'Please check the details'));
-  const upd = { ...a, principal, term, start: f.start.value, status: 'active', pd: undefined, renewals: [...(a.renewals || []), { date: r.maturity, start: r.start, rate: r.rate, principal: a.principal, deposit: r.deposit, gross: r.gross, interest: r.interest, tax: r.tax, excise: r.excise, net: r.net, kept: f.mode?.value === 'principal' ? 'principal' : 'both' }] };
+  const upd = { ...a, principal, term, start: f.start.value, status: 'active', pd: undefined, renewals: [...(a.renewals || []), { prev: { start: a.start, principal: a.principal, rate: a.rate, term: a.term, mult: a.mult, pd: a.pd }, date: r.maturity, start: r.start, rate: r.rate, principal: a.principal, deposit: r.deposit, gross: r.gross, interest: r.interest, tax: r.tax, excise: r.excise, net: r.net, kept: f.mode?.value === 'principal' ? 'principal' : 'both' }] };
   if (r.kind === 'multiple') { const m = num(f.mult.value); if (!(m > 1)) return err(L('গুণ ঠিক করুন', 'Check the multiple')); upd.mult = m; } else { const rt = num(f.rate.value); if (!Number.isFinite(rt) || rt < 0) return err(L('হার ঠিক করুন', 'Check the rate')); upd.rate = rt; }
   put('accounts', upd); credit(x, f.mode?.value); closeSheet(); toast(L('নবায়ন হয়েছে ✓', 'Renewed ✓')); rerender();
 };
@@ -233,7 +233,7 @@ acts.cmpGo = el => {
 /* ---------- the path of a renewed account ---------- */
 const journey = a => {
   const rn = (a.renewals || []).slice().sort((p, q) => String(p.date).localeCompare(String(q.date))); if (!rn.length) return '';
-  return `<details class="card"><summary>${esc(L('নবায়নের যাত্রাপথ', 'Renewal path'))}<span class="badge" style="margin-left:8px">${esc(fmtNum(rn.length))}</span></summary><div style="margin-top:8px">${rn.map(q => kv(`${fmtDate(q.date)}${q.rate ? ' · ' + fmtPct(q.rate) : ''}`, esc(fmtMoney(Math.round(Number(q.gross) || Number(q.principal) || 0))))).join('')}</div></details>`;
+  return `<details class="card"><summary>${esc(L('নবায়নের যাত্রাপথ', 'Renewal path'))}<span class="badge" style="margin-left:8px">${esc(fmtNum(rn.length))}</span></summary><div style="margin-top:8px">${rn.map(q => kv(`${fmtDate(q.date)}${q.rate ? ' · ' + fmtPct(q.rate) : ''}`, esc(fmtMoney(Math.round(Number(q.gross) || Number(q.principal) || 0))))).join('')}<p class="mut sm" style="margin:8px 0 4px">${esc(L('ভুল তথ্য দিয়ে নবায়ন হয়ে গেলে শেষটা ফিরিয়ে নিয়ে আবার ঠিকভাবে করুন।', 'If the last renewal was entered wrongly, undo it and renew again correctly.'))}</p><button class="btn xs soft" data-act="undoRenew" data-id="${esc(a.id)}">${icon('back')} ${esc(L('শেষ নবায়ন ফিরিয়ে নিন', 'Undo last renewal'))}</button></div></details>`;
 };
 /* ---------- change log (what was edited, with a one-tap restore) ---------- */
 const FL = { bank: ['ব্যাংক', 'Bank'], branch: ['শাখা', 'Branch'], principal: ['আসল', 'Principal'], rate: ['হার', 'Rate'], start: ['শুরু', 'Start'], holder1: ['হিসাবধারী', 'Holder'], holder2: ['দ্বিতীয় ধারী', '2nd holder'], nominee: ['নমিনি', 'Nominee'], accNo: ['হিসাব নম্বর', 'Account no.'], nick: ['নাম', 'Name'], taxRate: ['কর', 'Tax'] };
@@ -247,3 +247,34 @@ acts.logBack = el => {
   const log = x.a.log.filter((_, i) => i !== Number(el.dataset.i));
   put('accounts', { ...x.a, ...patch, log }); toast(L('আগের অবস্থায় ফিরেছে ✓', 'Restored ✓')); rerender();
 };
+
+/* ---- correct a wrong renewal: back to how the account was, and take back the interest that went into the linked account ---- */
+acts.undoRenew = async el => {
+  const x = find(el.dataset.id); if (!x) return; const a = x.a, rn = (a.renewals || []).slice().sort((p, q) => String(p.date).localeCompare(String(q.date))), last = rn[rn.length - 1]; if (!last) return;
+  if (!await confirmSheet({ title: L('শেষ নবায়ন ফিরিয়ে নেবেন?', 'Undo the last renewal?'), text: L(`হিসাবটা আবার ${fmtDate(last.start)} থেকে শুরু হওয়া আগের মেয়াদে ফিরবে। লিংক করা হিসাবে জমা হওয়া সুদও ফেরত নেওয়া হবে। এরপর ঠিক তথ্য দিয়ে নতুন করে নবায়ন করুন।`, `The account goes back to the earlier term that started ${fmtDate(last.start)}; interest credited to the linked account is taken back. Then renew again with the right details.`), ok: L('ফিরিয়ে নিন', 'Undo') })) return;
+  const pv = last.prev || { start: last.start, principal: last.principal, rate: last.rate };
+  const key = `${a.id}@${last.start}:m${last.date}`, w = a.payTo ? find(a.payTo)?.a : null;
+  if (w && w.cleared?.[key]) { const i = (w.tx || []).map(t => t.ev === 'mat' && t.d === last.date ? 1 : 0).lastIndexOf(1), amt = i >= 0 ? w.tx[i].amt : 0, nb = Math.round(((Number(w.balance ?? w.principal) || 0) - amt) * 100) / 100, cl = { ...w.cleared }; delete cl[key]; put('accounts', { ...w, cleared: cl, balance: nb, principal: nb, tx: (w.tx || []).filter((_, k) => k !== i) }); }
+  const ph = { ...(a.payHist || {}) }; delete ph[key];
+  const back = { ...a, start: pv.start, principal: pv.principal, rate: pv.rate, payHist: ph, renewals: (a.renewals || []).filter(q => q !== (a.renewals || []).find(z => z.date === last.date && z.start === last.start)), status: 'active' };
+  if (pv.term) back.term = pv.term; if (pv.mult != null) back.mult = pv.mult; back.pd = pv.pd;
+  put('accounts', back); toast(L('ফিরিয়ে নেওয়া হয়েছে ✓', 'Undone ✓')); rerender();
+};
+
+/* ---- a wrong instalment amount: correct just this one, or this and every later one (like a SIP step-up / step-down) ---- */
+acts.instEdit = el => {
+  const x = find(el.dataset.id); if (!x) return; const no = Number(el.dataset.no), it = x.r.prog?.items?.find(i => i.no === no); if (!it) return;
+  sheet(`<form data-submit="instSave"><h3>${esc(L(`${fmtNum(no)} নম্বর কিস্তি ঠিক করুন`, `Correct instalment ${fmtNum(no)}`))}</h3><input type="hidden" name="id" value="${esc(x.a.id)}"><input type="hidden" name="no" value="${no}">
+  ${fld(L('কিস্তির টাকা (৳)', 'Amount (৳)'), `<input name="amt" inputmode="decimal" value="${esc(it.amt)}" required>`)}
+  <div class="fld"><span class="lb">${esc(L('কতগুলোতে খাটবে', 'Applies to'))}</span><div class="seg"><button type="button" class="on" data-act="instScope" data-v="one">${esc(L('শুধু এটা', 'Only this'))}</button><button type="button" data-act="instScope" data-v="from">${esc(L('এটা ও পরের সব', 'This and all after'))}</button></div></div><input type="hidden" name="scope" value="one">
+  <p class="mut sm">${esc(L('হিসাব, সুদ, স্টেটমেন্ট — সব জায়গায় নতুন অংকে মিলে যাবে।', 'Balance, interest and statements all follow the corrected amount.'))}</p>
+  <button class="btn block" type="submit">${esc(L('সংরক্ষণ', 'Save'))}</button>${x.a.pi && x.a.pi[no] != null ? `<button type="button" class="link" style="margin-top:8px" data-act="instReset" data-id="${esc(x.a.id)}" data-no="${no}">${esc(L('আগের অংকে ফেরান', 'Back to the normal amount'))}</button>` : ''}</form>`);
+};
+acts.instScope = el => { const f = el.closest('form'); f.scope.value = el.dataset.v; el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); };
+submits.instSave = f => {
+  const x = find(f.id.value); if (!x) return closeSheet(); const no = Number(f.no.value), v = parseNum(normDigits(f.amt.value)), it = x.r.prog?.items?.find(i => i.no === no); if (!it || !(v >= 0)) return toast(L('সঠিক অংক দিন', 'Enter a valid amount'));
+  const a = { ...x.a }, pi = { ...(a.pi || {}) };
+  if (f.scope.value === 'from') { a.sched = [...(a.sched || []).filter(c => c.from !== it.date), { from: it.date, amt: v }]; for (const k of Object.keys(pi)) if (Number(k) >= no) delete pi[k]; } else pi[no] = v;
+  a.pi = Object.keys(pi).length ? pi : undefined; put('accounts', a); closeSheet(); toast(L('ঠিক হয়েছে ✓', 'Corrected ✓')); rerender(); const d = document.querySelectorAll('details.card')[0]; if (d) d.open = true;
+};
+acts.instReset = el => { const x = find(el.dataset.id); if (!x) return; const pi = { ...(x.a.pi || {}) }; delete pi[el.dataset.no]; put('accounts', { ...x.a, pi: Object.keys(pi).length ? pi : undefined }); closeSheet(); rerender(); };

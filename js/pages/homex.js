@@ -60,7 +60,7 @@ acts.renewMany = async el => {
   const xs = el.dataset.ids.split(',').map(find).filter(Boolean); if (!xs.length) return;
   const sum = xs.reduce((s, x) => s + Math.round((x.r.gross - x.r.tax) * 100) / 100, 0);
   if (!await confirmSheet({ title: L(`${fmtNum(xs.length)}টি একসাথে নবায়ন?`, `Renew ${fmtNum(xs.length)} together?`), text: L(`প্রতিটি আগের শর্তে (হার, মেয়াদ) চলবে; মোট নতুন জমা ${fmtMoney(sum)}। পুরনো মেয়াদ ইতিহাসে থাকবে।`, `Each renews on its own terms; total new deposits ${fmtMoney(sum)}. Old terms stay in history.`), ok: L('সব নবায়ন', 'Renew all') })) return;
-  for (const { a, r } of xs) { const principal = Math.round((r.gross - r.tax) * 100) / 100; put('accounts', { ...a, principal, start: r.maturity || todayISO(), status: 'active', pd: undefined, renewals: [...(a.renewals || []), { date: r.maturity, start: r.start, rate: r.rate, principal: a.principal, deposit: r.deposit, gross: r.gross, interest: r.interest, tax: r.tax, excise: r.excise, net: r.net }] }); }
+  for (const { a, r } of xs) { const principal = Math.round((r.gross - r.tax) * 100) / 100; put('accounts', { ...a, principal, start: r.maturity || todayISO(), status: 'active', pd: undefined, renewals: [...(a.renewals || []), { prev: { start: a.start, principal: a.principal, rate: a.rate, term: a.term, mult: a.mult, pd: a.pd }, date: r.maturity, start: r.start, rate: r.rate, principal: a.principal, deposit: r.deposit, gross: r.gross, interest: r.interest, tax: r.tax, excise: r.excise, net: r.net }] }); }
   toast(L('নবায়ন হয়েছে ✓', 'Renewed ✓')); rerender();
 };
 

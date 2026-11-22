@@ -179,7 +179,7 @@ export function analyze(acc0, ctx) {
     N = instCount(acc.term);
     maturity = addMonths(start, N);
     const dueDay = num(acc.dueDay) || Number(start.slice(8, 10));
-    const amts = Array.from({ length: N }, (_, k) => amtAt(acc, P, dueDate(start, dueDay, k)));
+    const amts = Array.from({ length: N }, (_, k) => (acc.pi && Number(acc.pi[k + 1]) >= 0 && acc.pi[k + 1] !== undefined && acc.pi[k + 1] !== null ? Number(acc.pi[k + 1]) : amtAt(acc, P, dueDate(start, dueDay, k))));   // acc.pi = one instalment corrected on its own
     out.amts = amts;
     deposit = amts.reduce((s, x) => s + x, 0);
     for (let k = 0; k < N; k++) gross += amts[k] * growthMonths(rate, N - k, freq);
