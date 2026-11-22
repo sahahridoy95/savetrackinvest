@@ -20,7 +20,6 @@ import { cloudCard, versionsCard, versionsAfter } from '../cloud.js';
 import * as TaxP from './tax.js';
 import { printDoc } from '../printdoc.js';
 import { allPaper } from '../paper.js';
-import { importCard } from '../csvimport.js';
 import { installCard } from '../extras2.js';
 import * as NomP from './nominee.js';
 import { addDemo, demoCount, removeDemo } from '../demo.js';
@@ -115,19 +114,17 @@ export const Profiles = { html() {
   const list = profiles(), cur = S.profileId, me = profileById(cur) || list[0], others = list.filter(p => p.id !== me?.id), st = settings();
   const cnt = id => live('accounts').filter(a => a.profileId === id && a.status !== 'closed').length;
   const detail = me ? `<div class="pdet">${kv(L('জন্মতারিখ', 'Date of birth'), me.dob ? esc(fmtDate(me.dob)) : '—')}${kv(L('লিঙ্গ', 'Gender'), esc(SEXL()[me.sex || ''] || '—'))}${kv(L('সরকারি পেনশনভোগী', 'Government pensioner'), esc(me.pen ? L('হ্যাঁ', 'Yes') : L('না', 'No')))}${kv(L('ই-মেইল', 'Email'), st.email ? esc(st.email) : `<span style="color:var(--bad)">${esc(L('দেওয়া হয়নি', 'Not added'))}</span>`)}
-      <div class="row2" style="margin-top:12px"><button class="btn soft" data-act="profEdit" data-id="${esc(me.id)}">${icon('edit')} ${esc(L('সম্পাদনা', 'Edit'))}</button><button class="btn soft" data-act="emailEdit">${icon('mail')} ${esc(st.email ? L('ই-মেইল বদলান', 'Change email') : L('ই-মেইল দিন', 'Add email'))}</button></div></div>` : '';
+      <div class="row2" style="margin-top:12px"><button class="btn soft block" data-act="profEdit" data-id="${esc(me.id)}">${icon('edit')} ${esc(L('সম্পাদনা', 'Edit'))}</button></div></div>` : '';
   return { title: L('কার হিসাব?', 'Whose accounts?'), body: `${me ? `<section class="acc pmain" style="--tc:var(--ok)"><button class="phd" data-act="profToggle" aria-expanded="${profOpen}">${avatarHtml(me, 'avatar big')}<span class="nm"><b>${esc(me.name)}</b><small>${esc(L(`${fmtNum(cnt(me.id))}টি হিসাব`, `${cnt(me.id)} accounts`))}</small></span><span class="badge ok">${esc(L('চালু', 'Active'))}</span><span class="chv2 ${profOpen ? 'up' : ''}">${icon('next')}</span></button>${profOpen ? detail : ''}</section>` : ''}
     ${others.length ? `<div class="sec"><h3>${esc(L('অন্যান্য প্রোফাইল', 'Other profiles'))}</h3></div><div class="card plist">${others.map(p => `<button class="prow" data-act="enterProf2" data-id="${esc(p.id)}">${avatarHtml(p)}<span class="nm"><b>${esc(p.name)}</b><small>${esc(L(`${fmtNum(cnt(p.id))}টি হিসাব`, `${cnt(p.id)} accounts`))}</small></span><span class="go">${icon('next')}</span></button>`).join('')}</div>` : ''}
     <button class="btn block" data-act="profNew">${icon('plus')} ${esc(L('নতুন প্রোফাইল', 'New profile'))}</button>` };
 } };
 acts.profToggle = () => { profOpen = !profOpen; rerender(); };
 acts.profNew = () => sheet(`<form data-submit="profAdd" novalidate><h3>${esc(L('নতুন প্রোফাইল', 'New profile'))}</h3>${fld(L('নাম (যেমন স্ত্রীর নাম)', 'Name (e.g. spouse)'), '<input name="n" required autocomplete="off">')}${profFields()}<p class="err" id="pfErr"></p><button class="btn block" type="submit">${icon('plus')} ${esc(L('যোগ করুন', 'Add'))}</button></form>`);
-acts.emailEdit = () => sheet(`<form data-submit="emailSave" novalidate><h3>${esc(L('ই-মেইল', 'Email'))}</h3><p class="mut sm" style="margin:6px 0 10px">${esc(L('ইউজারনেম বা পাসওয়ার্ড ভুলে গেলে এই ঠিকানায় ফেরত আনার উপায় যাবে।', 'Used to recover your username or password.'))}</p>${fld(L('ই-মেইল', 'Email'), `<input name="e" type="email" autocapitalize="none" value="${esc(settings().email || '')}" required>`)}<p class="err" id="pfErr"></p><button class="btn block" type="submit">${esc(L('সংরক্ষণ', 'Save'))}</button></form>`);
-submits.emailSave = f => { const e = f.e.value.trim().toLowerCase(); if (!validEmail(e)) return void ($('#pfErr').textContent = L('সঠিক ই-মেইল দিন', 'Enter a valid email')); saveSettings({ email: e }); closeSheet(); toast(L('সংরক্ষিত ✓', 'Saved ✓')); rerender(); };
 acts.enterProf2 = el => enterProfile(el.dataset.id);
 submits.profAdd = f => { const n = f.n.value.trim(); if (!n) return; const x = readProf(f); if (x.err) { const e = document.getElementById('pfErr'); if (e) e.textContent = x.err; return; } const p = createProfile(n, { sex: x.sex, dob: x.dob, pen: x.pen, photo: x.photo }); closeSheet(); toast(L('যোগ হয়েছে ✓', 'Added ✓')); enterProfile(p.id); };
-acts.profEdit = el => { const p = profileById(el.dataset.id); sheet(`<form data-submit="profSave" novalidate><h3>${esc(L('প্রোফাইল', 'Profile'))}</h3><input type="hidden" name="id" value="${esc(p.id)}">${fld(L('নাম', 'Name'), `<input name="n" value="${esc(p.name)}" required>`)}${profFields(p)}<p class="err" id="pfErr"></p><button class="btn block" type="submit">${esc(L('সংরক্ষণ', 'Save'))}</button><button type="button" class="link" style="color:var(--bad);margin-top:8px" data-act="profDel" data-id="${esc(p.id)}">${esc(L('এই প্রোফাইল মুছুন', 'Delete this profile'))}</button></form>`); };
-submits.profSave = f => { const p = profileById(f.id.value); if (!p || !f.n.value.trim()) return; const x = readProf(f); if (x.err) { const e = document.getElementById('pfErr'); if (e) e.textContent = x.err; return; } put('profiles', { ...p, name: f.n.value.trim(), sex: x.sex, dob: x.dob, pen: x.pen, photo: x.photo }); closeSheet(); rerender(); };
+acts.profEdit = el => { const p = profileById(el.dataset.id); sheet(`<form data-submit="profSave" novalidate><h3>${esc(L('প্রোফাইল', 'Profile'))}</h3><input type="hidden" name="id" value="${esc(p.id)}">${fld(L('নাম', 'Name'), `<input name="n" value="${esc(p.name)}" required>`)}${profFields(p)}${p.id === profile()?.id ? fld(L('ই-মেইল (অ্যাকাউন্ট ফিরে পেতে)', 'Email (to recover your account)'), `<input name="email" type="email" autocapitalize="none" value="${esc(settings().email || '')}">`, L('ইউজারনেম বা পাসওয়ার্ড ভুলে গেলে এই ঠিকানায় ফেরত আনার উপায় যাবে।', 'Used to recover your username or password.')) : ''}<p class="err" id="pfErr"></p><button class="btn block" type="submit">${esc(L('সংরক্ষণ', 'Save'))}</button><button type="button" class="link" style="color:var(--bad);margin-top:8px" data-act="profDel" data-id="${esc(p.id)}">${esc(L('এই প্রোফাইল মুছুন', 'Delete this profile'))}</button></form>`); };
+submits.profSave = f => { const p = profileById(f.id.value); if (!p || !f.n.value.trim()) return; const x = readProf(f); if (x.err) { const e = document.getElementById('pfErr'); if (e) e.textContent = x.err; return; } if (f.email) { const e = f.email.value.trim().toLowerCase(); if (e && !validEmail(e)) return void ($('#pfErr').textContent = L('সঠিক ই-মেইল দিন', 'Enter a valid email')); if (e !== (settings().email || '')) saveSettings({ email: e }); } put('profiles', { ...p, name: f.n.value.trim(), sex: x.sex, dob: x.dob, pen: x.pen, photo: x.photo }); closeSheet(); rerender(); };
 acts.profDel = async el => {
   const id = el.dataset.id; closeSheet();
   if (profiles().length < 2) return toast(L('শেষ প্রোফাইল মোছা যাবে না', 'Cannot delete the last profile'));
@@ -167,7 +164,7 @@ export const Backup = { html() {
   const danger = dm ? dm[0] : ''; if (dm) ss = ss.replace(dm[0], '');
   return { title: L('নিরাপত্তা ও তথ্য', 'Security & data'), body: `<div class="card">${cloudCard()}</div>
     ${ss}${versionsCard()}
-    ${importCard()}${danger ? `<div class="card" style="margin-top:12px">${danger}</div>` : ''}`, after: () => { s.after?.(); versionsAfter(); } };
+    ${danger ? `<div class="card" style="margin-top:12px">${danger}</div>` : ''}`, after: () => { s.after?.(); versionsAfter(); } };
 } };
 
 let asOf = todayISO();

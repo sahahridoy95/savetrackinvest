@@ -39,7 +39,7 @@ const ent = x => {
 };
 
 const section = (G, i, pb) => {
-  const b = brandOf(G.a.bank || G.name), lg = (settings().bankLogos || {})[b.key], col = G.fund ? ['#8b6cff', '#4b34c9'] : [b.a, b.b];
+  const b = brandOf(G.fund ? G.name : (G.a.bank || G.name)), lg = (settings().bankLogos || {})[b.key], col = G.fund ? ['#8b6cff', '#4b34c9'] : [b.a, b.b];
   const badge = lg ? `<img src="${lg}" alt="">` : esc(G.fund ? 'BO' : b.mono);
   return `<section class="fsec${pb && i ? ' pb' : ''}" style="--b1:${col[0]};--b2:${col[1]}"><header class="fsh"><span class="ib2">${badge}</span><div><h3>${esc(G.name)}</h3><small>${esc([G.branch, L(`${fmtNum(G.rows.length)}টি হিসাব`, `${fmtNum(G.rows.length)} account(s)`)].filter(Boolean).join(' · '))}</small></div><b class="fst">${esc(fmtMoney(Math.round(total(G.rows))))}</b></header>${G.rows.map(ent).join('')}</section>`;
 };

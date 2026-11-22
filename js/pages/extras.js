@@ -34,13 +34,17 @@ function plan(need) {
     if (one) add(one, one.get);
     else for (const i of br.sort((p, q) => (p.loss / p.get) - (q.loss / q.get))) { if (left <= 0) break; add(i, i.get); }
   }
-  return { pick, got, lost, short: Math.max(0, left), liquid: c.filter(i => i.kind === 'cash' || i.kind === 'fund').reduce((s, i) => s + i.get, 0) };
+  /* an FDR can only be broken whole, so it may cover more than needed: give the surplus back to cash/funds taken earlier (funds first), so nothing is touched beyond the need */
+  let extra = got - need;
+  if (extra > 0 && left <= 0) for (const i of pick.slice().reverse()) { if (extra <= 0) break; if (!i.part) continue; const cut = Math.min(i.take, extra); i.take -= cut; extra -= cut; got -= cut; }
+  for (let k = pick.length - 1; k >= 0; k--) if (pick[k].part && pick[k].take <= 0.5) pick.splice(k, 1);
+  return { pick, got, lost, surplus: Math.max(0, got - need), short: Math.max(0, left), liquid: c.filter(i => i.kind === 'cash' || i.kind === 'fund').reduce((s, i) => s + i.get, 0) };
 }
 const body = () => {
   const need = parseNum(normDigits(amt)), p = Number.isFinite(need) && need > 0 ? plan(need) : null, lab = { cash: L('নগদ', 'Cash'), matured: L('মেয়াদ শেষ', 'Matured'), fund: L('ফান্ড', 'Fund'), break: L('আগে ভাঙতে হবে', 'Early break') };
   const res = p ? `<div class="card">${p.pick.map(i => `<button class="set" style="width:100%;border:0;background:none;cursor:pointer;color:inherit;text-align:left" data-act="go" data-to="a/${esc(i.x.a.id)}"><div><b>${esc(accTitle(i.x.a))}</b><small>${esc(lab[i.kind])}${i.loss > 0 ? ' · ' + esc(L('ক্ষতি ', 'loses ')) + esc(fmtMoney(Math.round(i.loss))) : ''}</small></div><b>${esc(fmtMoney(Math.round(i.take)))}</b></button>`).join('') || `<p class="mut sm">${esc(L('কিছু পাওয়া গেল না।', 'Nothing found.'))}</p>`}
     <div class="kv tot"><span>${esc(L('মোট হাতে পাবেন', 'You would get'))}</span><b>${esc(fmtMoney(Math.round(p.got)))}</b></div>${p.lost > 0 ? `<div class="kv"><span>${esc(L('আগে ভাঙার ক্ষতি (আনুমানিক)', 'Early-break loss (estimate)'))}</span><b>${esc(fmtMoney(Math.round(p.lost)))}</b></div>` : ''}
-    ${p.short > 0 ? `<p class="mut sm" style="color:var(--bad);margin-top:8px">${esc(L(`সব মিলিয়েও ${fmtMoney(Math.round(p.short))} কম পড়ছে।`, `Still ${fmtMoney(Math.round(p.short))} short even with everything.`))}</p>` : ''}</div>
+    ${p.surplus > 0 ? `<p class="mut sm" style="margin-top:8px">${esc(L(`ভাঙা মেয়াদি হিসাবটি পুরোটাই আসে, তাই প্রয়োজনের চেয়ে ${fmtMoney(Math.round(p.surplus))} বেশি হাতে আসবে।`, `A term deposit breaks whole, so ${fmtMoney(Math.round(p.surplus))} more than needed comes to you.`))}</p>` : ''}${p.short > 0 ? `<p class="mut sm" style="color:var(--bad);margin-top:8px">${esc(L(`সব মিলিয়েও ${fmtMoney(Math.round(p.short))} কম পড়ছে।`, `Still ${fmtMoney(Math.round(p.short))} short even with everything.`))}</p>` : ''}</div>
     <p class="mut sm" style="text-align:center">${esc(L('ক্রম: নগদ → মেয়াদ শেষ → ফান্ড → কম ক্ষতির আগে-ভাঙা। শুধু পরামর্শ — অ্যাপ কিছু বদলায় না।', 'Order: cash → matured → funds → cheapest early breaks. Advice only — nothing is changed.'))}</p>` : '';
   return `<div class="card">${fld(L('কত টাকা লাগবে? (৳)', 'How much do you need? (৳)'), `<input id="needAmt" value="${esc(amt)}" inputmode="decimal" data-input="needAmt" autofocus>`)}</div><div id="needRes">${res}</div>`;
 };

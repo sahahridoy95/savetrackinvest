@@ -21,7 +21,6 @@ import * as More from './pages/more.js';
 import * as Tax from './pages/tax.js';
 import { autoFlow, autoBar } from './pages/wallet.js';
 import { Need } from './pages/extras.js';
-import * as Stmt from './pages/stmt.js';
 import * as Nominee from './pages/nominee.js';
 import * as Lock from './pages/lock.js';
 import * as Funds from './pages/funds.js';
@@ -35,12 +34,12 @@ const PEEK = {
   backup: ['shield', 'আপনার ডেটা আমি আগলে রাখি', 'I keep your data safe'], security: ['shield', 'লক ঠিক রাখুন, নিশ্চিন্তে থাকুন', 'Keep the lock on and relax'],
   settings: ['fix', 'নিজের মতো সাজিয়ে নিন', 'Make it yours'], tax: ['write', 'করের হিসাব আমি টুকে রাখছি', 'I am noting down your tax'],
   nominee: ['write', 'দরকারি তথ্য গুছিয়ে লিখছি', 'Writing everything down neatly'], navs: ['count', 'ফান্ডের দাম গুনে নিই', 'Counting your fund prices'],
-  stmt: ['search', 'ব্যাংকের সাথে মিলিয়ে দেখছি', 'Matching with your bank'], need: ['think', 'কোনটা ভাঙলে ক্ষতি কম, ভাবছি…', 'Thinking what is cheapest to break…'],
+  need: ['think', 'কোনটা ভাঙলে ক্ষতি কম, ভাবছি…', 'Thinking what is cheapest to break…'],
   archive: ['search', 'পুরোনো হিসাব খুঁজে দেখুন', 'Look through old accounts'],
 };
 const peek = n => { const k = PEEK[n]; return k ? `<div class="pg-peek">${emo(k[0], 56)}<p class="mut sm">${esc(L(k[1], k[2]))}</p></div>` : ''; };
 const PAGES = {
-  home: Home, accounts: Accounts, funds: Funds.Funds, navs: Funds.Navs, menu: More.Menu, add: Add, edit: Add, a: Detail, tax: Tax, nominee: Nominee, stmt: Stmt, need: Need,
+  home: Home, accounts: Accounts, funds: Funds.Funds, navs: Funds.Navs, menu: More.Menu, add: Add, edit: Add, a: Detail, tax: Tax, nominee: Nominee, need: Need,
   archive: More.Archive, backup: More.Backup, security: More.Backup, settings: More.Settings, profiles: More.Profiles, records: More.Records, about: More.About, chart: Charts,
 };
 let route = { name: 'home', id: '' }, lastKey = '';
@@ -136,6 +135,12 @@ export function afterLogin() {
   { const n = autoFlow(); if (n) { autoBar(n); rerender(); } }
   snapToday(); setTimeout(offers, 2500);
 }
+/* another device saved something: refresh what is on screen — unless you are typing or a sheet is open (then it is applied when you finish) */
+let pendingRemote = false;
+const idle = () => !document.getElementById('sheet') && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
+const applyRemote = () => { if (!pendingRemote || !S.user || !idle()) return; pendingRemote = false; rerender(); };
+setInterval(applyRemote, 1500);
+on(ev => { if (ev === 'remote') { pendingRemote = true; applyRemote(); } });
 on(ev => { if (ev === 'login') afterLogin(); if (ev === 'logout') { S.profileId = null; setLang(dev.get().lang); applyLook(); location.hash = ''; render(); } });
 
 /* ---------- lock ---------- */

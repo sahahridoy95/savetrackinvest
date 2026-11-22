@@ -15,9 +15,9 @@ const tabs = (cur, list) => `<div class="seg" style="margin-bottom:12px">${list.
 /* ----- today / tomorrow / day after: sits under the wealth line, where the card had empty room ----- */
 function soonBand() {
   const t = todayISO(), list = alerts(), names = [L('আজ', 'Today'), L('কাল', 'Tomorrow'), L('পরশু', 'Day after')];
-  return `<div class="soon">${[0, 1, 2].map(n => {
+  return `<div class="sec" style="margin:14px 0 6px"><h3>${esc(L('কাছাকাছি করণীয়', 'Coming up'))}</h3></div><div class="soon">${[0, 1, 2].map(n => {
     const its = list.filter(i => i.days === n);
-    return `<div class="sn ${its.length ? 'has' : ''}"><small>${esc(names[n])}</small><b>${its.length ? esc(fmtNum(its.length)) : '—'}</b><span>${its.length ? esc(its.slice(0, 2).map(i => accTitle(i.a)).join(', ')) : esc(L('কিছু নেই', 'Nothing'))}</span></div>`;
+    return `<div class="sn ${its.length ? 'has' : ''}"><small>${esc(names[n])}</small><b>${its.length ? esc(fmtNum(its.length)) : '—'}</b><span>${its.length ? esc(its.slice(0, 2).map(i => accTitle(i.a)).join(', ')) : esc([L('আজ কিছু নেই', 'Nothing today'), L('কাল কাজ নেই', 'Nothing tomorrow'), L('পরশু কাজ নেই', 'Nothing that day')][n])}</span></div>`;
   }).join('')}</div>`;
 }
 
@@ -40,7 +40,7 @@ function wealth() {
     const mv = e => { const r = sv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 320; let k = 0, best = 1e9; P.forEach((p, i) => { const dd = Math.abs(p[2] - x); if (dd < best) { best = dd; k = i; } });
       const c = sv.querySelector('#cvX'); c.setAttribute('x1', P[k][2]); c.setAttribute('x2', P[k][2]); c.style.opacity = 1; const o = sv.querySelector('#cvO'); o.setAttribute('cx', P[k][2]); o.setAttribute('cy', P[k][3]);
       $('#cvV').textContent = fmtMoney(P[k][1]); $('#cvD').textContent = fmtDate(P[k][0]); };
-    sv.addEventListener('pointerdown', mv); sv.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') mv(e); }); } };
+    sv.addEventListener('pointerdown', mv); sv.addEventListener('pointermove', mv); sv.addEventListener('click', mv); sv.style.touchAction = 'pan-y'; } };
 }
 
 /* ----- money coming: bars split into interest / principal, tap a month ----- */
@@ -56,7 +56,7 @@ function inflowPage() {
   <div class="lgd"><span><i class="pr"></i>${esc(L('আসল ফেরত', 'Principal'))}</span><span><i class="in"></i>${esc(L('সুদ', 'Interest'))}</span></div></div>
   <div class="card"><div class="chv"><b>${esc(L(FULL[m][0], FULL[m][1]))} ${esc(fmtNum(yr))}</b><small>${esc(cur.v > 0 ? fmtMoney(Math.round(cur.v)) : L('এই মাসে কিছু আসবে না', 'Nothing arrives'))}</small></div>
   ${cur.v > 0 ? `<div class="split"><span><i class="in"></i>${esc(L('সুদ', 'Interest'))} <b>${esc(fmtMoney(Math.round(ci)))}</b></span><span><i class="pr"></i>${esc(L('আসল', 'Principal'))} <b>${esc(fmtMoney(Math.round(cm)))}</b></span></div>` : ''}
-  ${cur.items.map(i => `<div class="ifr"><span>${esc(accTitle(i.x.a))} <small>${esc(fmtDate(i.d))} · ${esc(i.kind === 'interest' ? L('সুদ', 'interest') : L('আসল ফেরত', 'principal back'))}</small></span><b>${esc(fmtMoney(Math.round(i.amt)))}</b></div>`).join('')}</div>` };
+  ${cur.items.map(i => `<div class="ifr"><span>${esc(accTitle(i.x.a))} <small>${esc(fmtDate(i.d))} · ${esc(i.kind === 'interest' ? L(i.d === i.x.r.maturity ? 'সুদ (কর বাদে)' : 'সুদ', i.d === i.x.r.maturity ? 'interest (after tax)' : 'interest') : L('আসল ফেরত', 'principal back'))}</small></span><b>${esc(fmtMoney(Math.round(i.amt)))}</b></div>`).join('')}</div>` };
 }
 acts.ifTap2 = el => { sel = el.dataset.k; rerender(); };
 

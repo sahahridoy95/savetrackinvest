@@ -76,7 +76,7 @@ export function syncNow({ force = false } = {}) {
       if (dirty || force || !remote) {
         dirty = false;
         const at = await rpc('cloud_put', { p_user: nameOf(), p_auth: a.key, p_env: await makeEnvelope() });
-        lsSet({ at }); dev.set({ lastBackup: Date.now() });
+        lsSet({ at, dirty: 0 }); dev.set({ lastBackup: Date.now() });
       }
       set('ok', { at: Date.now(), err: '' }); return true;
     } catch (e) { dirty = true; set(navigator.onLine ? 'error' : 'offline', { err: String(e?.message || e) }); return false; }
@@ -111,11 +111,12 @@ export async function cloudDeleteAll() { const a = await getAuth(); if (a) await
 export function startCloud() {
   const soon = debounce(() => syncNow(), 5000);
   on(async (ev, d) => {
-    if (ev === 'saved' && cloudOn()) { dirty = true; soon(); }
+    if (ev === 'saved' && cloudOn()) { dirty = true; lsSet({ dirty: 1 }); soon(); }
     if (ev === 'login') setTimeout(async () => {
       if (!S.user) return;
       if (S.pin != null) { const key = await authKeyFor(S.user.name, S.pin), old = await getAuth(); if (!old || old.key !== key) await putAuth({ key, reg: false }); }
-      syncNow({ force: !(await getAuth())?.reg });
+      if (lsGet().dirty) dirty = true;   // changed offline / just before the app closed: push now
+      syncNow({ force: !(await getAuth())?.reg || !!lsGet().dirty });
     }, 1200);
     if (ev === 'pinok' && S.user && d != null) { const key = await authKeyFor(S.user.name, d), old = await getAuth(); if (!old) { await putAuth({ key, reg: false }); syncNow({ force: true }); } }
     if (ev === 'pinchanged' && S.user && S.pin != null) {
@@ -127,6 +128,13 @@ export function startCloud() {
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && cloudOn()) syncNow(); });
   window.addEventListener('online', () => { if (cloudOn()) syncNow(); });
+  /* every few seconds while the app is open: ask the server only "what is the newest save's time?" (a tiny reply); fetch everything only when it is newer than ours */
+  const peek = async () => {
+    if (document.hidden || !cloudOn() || busy || !navigator.onLine) return;
+    try { const a = await getAuth(); if (!a?.key || !a.reg) return; const at = await rpc('cloud_stamp', { p_user: nameOf(), p_auth: a.key }); if (at && at > (lsGet().at || 0)) syncNow(); } catch { /* quiet: the normal sync reports problems */ }
+  };
+  setInterval(peek, 12000);
+  window.addEventListener('focus', peek);
   setInterval(() => { if (!document.hidden && cloudOn()) syncNow(); }, 4 * 60000);
 }
 

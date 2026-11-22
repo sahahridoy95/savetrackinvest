@@ -1,5 +1,6 @@
 // Add / edit an account. Step 1: tap a kind. Step 2: a few smart fields (most are pre-filled). Live one-line preview.
 import { S, put, live, newId, addSugg, suggestions, settings, profileById } from '../store.js';
+import { importCard } from '../csvimport.js';
 import { nomFields, readNoms, nomList } from '../noms.js';
 import { analyze, assignSanchayaRates } from '../calc.js';
 import { TYPES, FREQS } from '../config.js';
@@ -11,8 +12,6 @@ import { $, acts, inputs, changes, submits, icon, fld, toast } from '../ui.js';
 import { idSel, GROUPS, typeUI, find, profile, accTitle } from '../data.js';
 import { go, back, rerender } from '../main.js';
 import { bankPick, readBank, walletOptions } from '../linkpick.js';
-import { readFile } from '../reader.js';
-import { parseReceipt } from '../statement.js';
 import { walletRows } from '../data.js';
 import { confirmSheet } from '../ui.js';
 
@@ -48,23 +47,11 @@ export function html(id) {
   const title = editing ? L('হিসাব সম্পাদনা', 'Edit account') : L('নতুন হিসাব', 'New account');
   if (step === 1) {
     const grp = [...GROUPS, { bn: 'ফান্ড ও শেয়ার (BO হিসাবে)', en: 'Funds & shares (under a BO account)', types: ['mfund', 'share', 'tbill'] }].map(g => `<div class="sec"><h3>${esc(L(g.bn, g.en))}</h3></div><div class="kinds">${g.types.map(k => { const [ic, col] = typeUI(k); return `<button class="kind" data-act="pickKind" data-k="${k}"><span class="tic" style="--c:${col}">${icon(ic)}</span>${esc(typeName(k))}</button>`; }).join('')}</div>`).join('');
-    const snap = `<label class="prev" style="cursor:pointer;margin:0 0 6px"><span class="tic" style="--c:#2b8a3e">${icon('upload')}</span><span style="flex:1"><b>${esc(L('রসিদের ছবি দিয়ে শুরু করুন', 'Start from a receipt photo'))}</b><br><small class="mut" id="rcBusy">${esc(L('এফডিআর/ডিপিএস রসিদ, ছবি বা PDF — ঘরগুলো নিজে ভরে দেবে', 'FDR/DPS receipt, photo or PDF — fills the form for you'))}</small></span><input type="file" accept="image/*,.pdf,.txt" data-change="rcFile" hidden></label>`;
-    return { title, body: `<div class="steps"><i class="on"></i><i></i></div><h2>${esc(L('কী যোগ করবেন?', 'What are you adding?'))}</h2>${snap}${grp}` };
+    return { title, body: `<div class="steps"><i class="on"></i><i></i></div><h2>${esc(L('কী যোগ করবেন?', 'What are you adding?'))}</h2>${grp}${importCard()}` };
   }
   return { title, body: form(), after: () => { preview(); } };
 }
 export function startCopy(a) { editing = null; draft = { ...toDraft(a), accNo: '', start: todayISO() }; step = 2; }
-changes.rcFile = async el => {
-  const f = el.files[0]; el.value = ''; if (!f) return; const msg = t => { const b = document.getElementById('rcBusy'); if (b) b.textContent = t; };
-  msg(L('পড়া হচ্ছে…', 'Reading…'));
-  try {
-    const r = parseReceipt(await readFile(f, msg), [...new Set([...suggestions('bank'), ...BANKS_BD])]), n = ['principal', 'rate', 'start', 'accNo', 'bank', 'term'].filter(k => r[k]).length;
-    if (n < 2) return msg(L('ছবি থেকে যথেষ্ট পড়া গেল না। পরিষ্কার, সোজা ছবি দিন বা নিচ থেকে নিজে ভরুন।', 'Could not read enough. Try a clearer, straight photo or fill it in below.'));
-    const d = fresh(r.type); if (r.bank) d.bank = r.bank; if (r.accNo) d.accNo = r.accNo; if (r.principal) d.principal = r.principal; if (r.rate) d.rate = r.rate; if (r.start) d.start = r.start;
-    if (r.term) { d.ty = r.term.y || ''; d.tm = r.term.m || ''; d.td = r.term.d || ''; }
-    draft = d; step = 2; rerender(); toast(L(`${n}টি ঘর ভরা হয়েছে — মিলিয়ে নিন, ঠিক থাকলে সংরক্ষণ করুন`, `${n} fields filled — please check, then save`));
-  } catch (e) { msg(L('ফাইলটি পড়া গেল না।', 'Could not read this file.') + ' [' + String(e?.message || e).slice(0, 120) + ']'); }
-};
 acts.pickKind = el => { const k = el.dataset.k; if (k === 'mfund' || k === 'share') { go('funds'); acts.fundKind({ dataset: { k, bo: '' } }); return; } draft = fresh(k); step = 2; rerender(); };
 acts.changeKind = () => { draft = null; step = 1; try { localStorage.removeItem('sti_draft'); } catch { /* ignore */ } rerender(); };
 
