@@ -58,7 +58,7 @@ export function boGroups() {
   for (const x of fundRows()) {
     const k = (x.a.bo || '').trim() || '—';
     const lw = x.a.boWallet ? rows().find(y => y.a.id === x.a.boWallet)?.a : null;
-    const g = m.get(k) || { idType: x.a.idType || 'BO ID', bo: k === '—' ? '' : k, broker: x.a.broker || '', boWallet: lw ? lw.id : '', boBank: lw ? lw.bank || '' : x.a.boBank || '', boBankNo: lw ? lw.accNo || '' : x.a.boBankNo || '', holder: holders(x.a), rows: [], value: 0, cost: 0 };
+    const g = m.get(k) || { idType: x.a.idType || 'BO ID', bo: k === '—' ? '' : k, broker: x.a.broker || '', via: x.a.via || '', viaApp: x.a.viaApp || '', boBranch: x.a.boBranch || '', boWallet: lw ? lw.id : '', boBank: lw ? lw.bank || '' : x.a.boBank || '', boBankNo: lw ? lw.accNo || '' : x.a.boBankNo || '', holder: holders(x.a), rows: [], value: 0, cost: 0 };
     g.rows.push(x); const n = nowOf(x); g.value += n.value; g.cost += n.invested; m.set(k, g);
   }
   return [...m.values()];

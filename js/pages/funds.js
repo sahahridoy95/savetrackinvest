@@ -5,7 +5,7 @@ import { S, put, remove, undoRemove, newId, suggestions, addSugg, settings, save
 import { L, fmtMoney, fmtShort, fmtNum, fmtDate, fmtPct } from '../i18n.js';
 import { esc, todayISO, parseNum, normDigits, isISO, addMonths, addDays } from '../util.js';
 const num0 = v => Number(v) || 0;
-import { acts, inputs, submits, icon, fld, sheet, closeSheet, confirmSheet, toast, ring, kv } from '../ui.js';
+import { acts, inputs, changes, submits, icon, fld, sheet, closeSheet, confirmSheet, toast, ring, kv } from '../ui.js';
 import { ID_TYPES, idSel, boGroups, sipAmtOn, fundRows, find, nowOf, typeUI, accTitle, bankBadge, holders, bankShort, profile } from '../data.js';
 import { headBadge, nameEditBtn } from './extras.js';
 import { BANKS_BD } from '../banks.js';
@@ -24,7 +24,7 @@ export const Funds = { html() {
     <div class="two"><div class="mini"><small>${esc(L('বিনিয়োগ', 'Invested'))}</small><b>${esc(fmtShort(tc))}</b></div><div class="mini"><small>${esc(L('লাভ/ক্ষতি', 'Gain / loss'))}</small><b>${tv - tc >= 0 ? '+ ' : '− '}${esc(fmtShort(Math.abs(tv - tc)))}</b></div></div></section>`;
   const list = gs.map(g => {
     const bank = g.boBank ? `${bankShort(g.boBank)}${g.boBankNo ? ' ' + bo4(g.boBankNo) : ''}` : '';
-    return `<section class="card"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><b>${esc(g.bo ? g.idType + ' ' + bo4(g.bo) : L('ID নম্বর এখনো দেওয়া হয়নি', 'ID not added yet'))}</b><div class="mut sm">${esc([g.broker, bank && L('ব্যাংক: ', 'Bank: ') + bank].filter(Boolean).join(' · ') || L('ব্রোকার/ব্যাংক যোগ করুন', 'Add broker / bank'))}</div></div>
+    return `<section class="card"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><b>${esc(g.bo ? g.idType + ' ' + bo4(g.bo) : L('ID নম্বর এখনো দেওয়া হয়নি', 'ID not added yet'))}</b><div class="mut sm">${esc([g.broker && g.boBranch ? g.broker + ' (' + g.boBranch + ')' : g.broker, g.via && g.viaApp ? L('অ্যাপ: ', 'via ') + g.viaApp : '', bank && L('ব্যাংক: ', 'Bank: ') + bank].filter(Boolean).join(' · ') || L('ব্রোকার/ব্যাংক যোগ করুন', 'Add broker / bank'))}</div></div>
       <button class="btn xs soft" data-act="boEdit" data-bo="${esc(g.bo)}">${icon(g.bo ? 'edit' : 'plus')}${g.bo ? '' : ' ' + esc(L('ID নম্বর', 'ID no.'))}</button></div>
       <div style="margin-top:10px">${g.rows.map(x => { const n = nowOf(x), pr = x.a.type === 'tbill' ? null : x.r.prog; return `<button class="acc" style="--tc:${col};margin:0 0 8px" data-act="go" data-to="a/${esc(x.a.id)}"><div class="hd">${bankBadge(x.a)}<div class="nm"><b>${esc(accTitle(x.a))}</b><small>${esc(x.a.bank || '')} · ${esc(x.a.type === 'tbill' ? (x.r.maturity ? L('মেয়াদ ', 'Matures ') + fmtDate(x.r.maturity) : L('ট্রেজারি', 'Treasury')) : x.a.type === 'share' ? L('শেয়ার', 'Shares') : x.a.fundMode === 'sip' ? 'SIP' : L('এককালীন', 'Lump sum'))}</small></div><div class="am"><b>${esc(fmtMoney(Math.round(n.value)))}</b>${pr && pr.cost > 0 && pr.price > 0 && x.a.type !== 'tbill' ? pill(pr.pct) : ''}</div></div></button>`; }).join('')}</div>
 </section>`;
@@ -53,17 +53,21 @@ function fundForm(a, bo) {
    ${kindPick === 'share' ? '' : `<div class="sec"><h3 style="font-size:.95rem">${esc(L('এক্সিট ফি (থাকলে)', 'Exit fee (if any)'))}</h3></div>${fld(L('কত সময়ের মধ্যে বিক্রি করলে ফি লাগে', 'Fee applies if sold within'), `<div class="row" style="gap:8px;flex-wrap:nowrap"><input name="xm" inputmode="numeric" value="${esc(a?.exitMonths || '')}" placeholder="12" style="flex:1 1 auto;min-width:0"><select name="xu" style="flex:0 0 96px;width:96px"><option value="m" ${a?.exitUnit !== 'd' ? 'selected' : ''}>${esc(L('মাস', 'months'))}</option><option value="d" ${a?.exitUnit === 'd' ? 'selected' : ''}>${esc(L('দিন', 'days'))}</option></select></div>`)}${fld(L('ফি কত', 'Fee'), `<div class="row" style="gap:8px;flex-wrap:nowrap"><input name="xv" inputmode="decimal" value="${esc(a?.exitVal || '')}" style="flex:1 1 auto;min-width:0"><select name="xt" style="flex:0 0 64px;width:64px"><option value="pct" ${a?.exitType !== 'flat' ? 'selected' : ''}>%</option><option value="flat" ${a?.exitType === 'flat' ? 'selected' : ''}>৳</option></select></div>`)}`}
    <div class="sec"><h3 style="font-size:.95rem">${esc(L('BO অ্যাকাউন্ট', 'BO account'))}</h3></div>
    ${fld(L('ID ধরন', 'ID type'), idSel(a?.idType)) + fld(L('ID নম্বর (BO / BP / Client)', 'ID number'), `<input name="bo" required inputmode="numeric" list="bol" value="${esc(a?.bo || bo || '')}"><datalist id="bol">${bos().map(x => `<option value="${esc(x.bo)}">`).join('')}</datalist>`)}
-   ${fld(L('ব্রোকার / DP', 'Broker / DP'), `<input name="broker" value="${esc(a?.broker || g.broker || '')}">`)}
+   ${channelFields({ via: a?.via ?? g.via, viaApp: a?.viaApp ?? g.viaApp, broker: a?.broker || g.broker, boBranch: a?.boBranch ?? g.boBranch })}
    ${bankPick(a?.boWallet || a?.boBank || g.boBank ? { boWallet: a?.boWallet || g.boWallet, boBank: a?.boBank || g.boBank, boBankNo: a?.boBankNo || g.boBankNo } : {})}
    <div class="row2"><button type="button" class="btn soft" data-act="closeSheet">${icon('x')}</button><button class="btn" type="submit">${icon('check')} ${esc(L('সংরক্ষণ', 'Save'))}</button></div></form>`);
 }
+/* how the fund was bought: directly with a brokerage, or through a third-party app — and the brokerage (+ branch) the BO / BP / Client ID sits under */
+const channelFields = (g = {}) => `${fld(L('কীভাবে কিনেছেন', 'How bought'), `<select name="via" data-change="viaTog"><option value="" ${g.via ? '' : 'selected'}>${esc(L('নিজে সরাসরি ব্রোকারেজ/প্রতিষ্ঠানে', 'Directly with the brokerage'))}</option><option value="app" ${g.via ? 'selected' : ''}>${esc(L('থার্ডপার্টি অ্যাপ/প্ল্যাটফর্ম হয়ে', 'Through a third-party app'))}</option></select>`, L('আপনার অবর্তমানে নমিনি যেন বুঝতে পারে কোথা থেকে কেনা', 'So your nominee knows where it was bought'))}<div id="viaBox" ${g.via ? '' : 'hidden'}>${fld(L('অ্যাপ/প্ল্যাটফর্মের নাম (যেমন বিনি)', 'App / platform name'), `<input name="viaApp" value="${esc(g.viaApp || '')}">`)}</div>${fld(L('ব্রোকারেজ হাউজ / প্রতিষ্ঠান (যেমন মাইকা সিকিউরিটিজ)', 'Brokerage house / institution'), `<input name="broker" value="${esc(g.broker || '')}">`, L('BO / BP / Client ID এই প্রতিষ্ঠানের অধীনে থাকে', 'Your BO / BP / Client ID sits under this one'))}${fld(L('শাখা (ম্যানুয়ালি খুললে; অনলাইনে খুললে ফাঁকা)', 'Branch (if opened in person)'), `<input name="boBranch" value="${esc(g.boBranch || '')}">`)}`;
+const readChannel = f => ({ via: f.via.value ? 'app' : '', viaApp: f.via.value ? f.viaApp.value.trim() : '', broker: f.broker.value.trim(), boBranch: f.boBranch.value.trim() });
+changes.viaTog = el => { const b = el.form.querySelector('#viaBox'); if (b) b.hidden = !el.value; };
 acts.fMode = el => { const f = el.closest('form'); f.mode.value = el.dataset.v; el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); f.querySelector('#sipBox').hidden = el.dataset.v !== 'sip'; };
 submits.fundSave = f => {
   const old = f.id.value ? find(f.id.value)?.a : null, bank = f.bank.value.trim(), nick = f.nick.value.trim(), bo = normDigits(f.bo.value).replace(/\s/g, '');
   if (!bank || !nick || !bo) return toast(L('অ্যাসেট ম্যানেজার, ফান্ড ও ID নম্বর দিন', 'Fill manager, fund and ID number'));
   const mode = f.mode.value, sipAmt = n$(f.sipAmt?.value), sipDay = n$(f.sipDay?.value);
   if (mode === 'sip' && !(sipAmt > 0)) return toast(L('SIP-এর পরিমাণ দিন', 'Enter the SIP amount'));
-  const shared = { bo, idType: f.idType.value, broker: f.broker.value.trim(), ...readBank(f, normDigits) };
+  const shared = { bo, idType: f.idType.value, ...readChannel(f), ...readBank(f, normDigits) };
   const rec = { ...(old || { id: newId(), profileId: S.profileId, status: 'active', type: kindPick === 'share' ? 'share' : 'mfund', start: f.d?.value && isISO(f.d.value) ? f.d.value : todayISO(), holder1: profile()?.name || '', accType: 'single' }), bank, nick, exitMonths: n$(f.xm?.value) || undefined, exitVal: n$(f.xv?.value) || undefined, exitType: f.xt?.value === 'flat' ? 'flat' : 'pct', exitUnit: f.xu?.value === 'd' ? 'd' : 'm', fundMode: mode, sipAmt: mode === 'sip' ? sipAmt : undefined, sipDay: mode === 'sip' && sipDay >= 1 && sipDay <= 31 ? sipDay : undefined, ...shared };
   if (!old) { const amt = n$(f.amt?.value), u = n$(f.units?.value), d = isISO(f.d.value) ? f.d.value : todayISO(); let amt2 = amt; const nv = n$(f.nav?.value); let u2 = u; if (!(amt2 > 0) && u2 > 0 && nv > 0) amt2 = u2 * nv; if (!(u2 > 0) && amt2 > 0 && nv > 0) u2 = amt2 / nv; if (amt2 > 0) { rec.lots = [{ d, amt: Math.round(amt2 * 100) / 100, ...(u2 > 0 ? { units: Math.round(u2 * 1e4) / 1e4 } : {}), ...(nv > 0 ? { price: nv } : {}) }]; rec.principal = amt2; if (nv > 0) { rec.price = nv; rec.priceDate = d; } } else rec.lots = []; }
   put('accounts', rec);
@@ -75,13 +79,13 @@ submits.fundSave = f => {
 acts.boEdit = el => {
   const bo = el.dataset.bo || '', g = boGroups().find(x => x.bo === bo); if (!g) return;
   sheet(`<form data-submit="boSave"><h3>${esc(L('BO অ্যাকাউন্ট', 'BO account'))}</h3><input type="hidden" name="old" value="${esc(bo)}">
-   ${fld(L('ID ধরন', 'ID type'), idSel(g.idType)) + fld(L('ID নম্বর', 'ID number'), `<input name="bo" required inputmode="numeric" value="${esc(g.bo)}">`)}${fld(L('ব্রোকার / DP', 'Broker / DP'), `<input name="broker" value="${esc(g.broker)}">`)}
+   ${fld(L('ID ধরন', 'ID type'), idSel(g.idType)) + fld(L('ID নম্বর', 'ID number'), `<input name="bo" required inputmode="numeric" value="${esc(g.bo)}">`)}${channelFields(g)}
    ${bankPick(g)}
    <button class="btn block" type="submit">${icon('check')} ${esc(L('সংরক্ষণ', 'Save'))}</button></form>`);
 };
 submits.boSave = f => {
   const bo = normDigits(f.bo.value).replace(/\s/g, ''); if (!bo) return;
-  for (const x of fundRows()) if ((x.a.bo || '') === f.old.value) put('accounts', { ...x.a, bo, idType: f.idType.value, broker: f.broker.value.trim(), ...readBank(f, normDigits) });
+  for (const x of fundRows()) if ((x.a.bo || '') === f.old.value) put('accounts', { ...x.a, bo, idType: f.idType.value, ...readChannel(f), ...readBank(f, normDigits) });
   closeSheet(); toast(L('সংরক্ষিত ✓', 'Saved ✓')); rerender();
 };
 
