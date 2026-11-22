@@ -2,10 +2,12 @@
 // person's outstanding holdings AT THE TIME OF PURCHASE, and the resulting year-wise rates / tax.
 // Rates come from settings.sanchaya (copied from rules.json), so they can be updated without a new app version.
 export const DEFAULT_SANCHAYA = {
-  ver: '2026-11-19', effective: '2025-07-01', slabLimit: 750000,
+  ver: '2026-11-22', effective: '2025-07-01', slabLimit: 750000,
   // the three non-pensioner certificates share one cap per National ID (single name / joint name); source: user-supplied limits table (verify with Bangladesh Bank)
   combined: { schemes: ['3m', '5y', 'fam'], single: 5000000, joint: 10000000 },
   family: { femaleOnly: true, maleMinAge: 65 }, pensionerOnly: ['pen'],
+  // early encashment: reset profit rate by completed year (index 0 = end of 1st year), slab 1 = up to 7.5 lakh, slab 2 = above. Family certificate: table not verified, so none.
+  early: { '5y': { s1: [9.74, 10.21, 10.72, 11.26, 11.83], s2: [9.72, 10.19, 10.70, 11.23, 11.80] }, '3m': { s1: [10.65, 11.22, 11.82], s2: [10.60, 11.16, 11.77] }, 'pen': { s1: [9.84, 10.32, 10.84, 11.39, 11.98], s2: [9.72, 10.19, 10.70, 11.23, 11.80] } },
   schemes: {
     '3m':  { years: 3, freq: 'quarterly', mode: 'payout',   limitSingle: 3000000, limitJoint: 6000000, s1: [11.82], s2: [11.77] },
     '5y':  { years: 5, freq: 'maturity',  mode: 'simple',   limitSingle: 3000000, limitJoint: 6000000, s1: [11.83], s2: [11.80] },
@@ -88,4 +90,15 @@ export function eligibility(a, prof, rules) {
   if (a.scheme === 'fam' && rules.family?.femaleOnly && prof.sex === 'm') { const age = ageOn(prof.dob, a.start || new Date().toISOString().slice(0, 10)); if (age == null || age < (rules.family.maleMinAge || 65)) out.push(['পরিবার সঞ্চয়পত্র সাধারণত নারীদের জন্য (পুরুষ হলে ৬৫ বছরের বেশি বয়স লাগে)।', 'Family sanchayapatra is for women (men need to be over 65).']); }
   if ((rules.pensionerOnly || []).includes(a.scheme)) { if (!prof.pen) out.push(['পেনশনার সঞ্চয়পত্র শুধু সরকারি পেনশনভোগীদের জন্য। প্রোফাইলে “পেনশনভোগী” টিক দেওয়া নেই।', 'The pensioner certificate is only for government pensioners. Your profile is not marked as a pensioner.']); if (isJoint(a)) out.push(['পেনশনার সঞ্চয়পত্র যৌথ নামে কেনা যায় না।', 'The pensioner certificate cannot be bought in a joint name.']); }
   return out;
+}
+
+/** Early encashment of a certificate on `today` (before maturity): the reset rate of the completed year, blended over the slab split.
+ *  Returns null when the scheme has no verified table (family certificate). */
+export function earlyRate(a, accs, rules, settings, today) {
+  const t = rules.early?.[a.scheme]; if (!t || !a.start) return null;
+  const p = plan(a, accs, rules, settings); if (!p) return null;
+  let done = 0; while (done < p.years && addYears(a.start, done + 1) <= today) done++;
+  if (done < 1) return { rate: 0, years: 0, p };
+  const at = (arr, k) => arr[Math.min(k, arr.length - 1)], P = num(a.principal), i = done - 1;
+  return { rate: P > 0 ? (p.s1 * at(t.s1, i) + p.s2 * at(t.s2, i)) / P : at(t.s1, i), years: done, p };
 }

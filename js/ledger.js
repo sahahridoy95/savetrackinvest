@@ -10,7 +10,7 @@ const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
 const num = v => Number(v) || 0;
 
 const exDate = (r, settings, y, end) => {
-  let d = settings.exciseMode === 'once' && r.maturity ? r.maturity : `${y}-12-31`;
+  let d = (settings.exciseMode === 'once' || r.payEvery || r.type === 'sanchaya') && r.maturity ? r.maturity : `${y}-12-31`;
   if (r.maturity && d > r.maturity) d = r.maturity;
   if (end && d > end) d = end;
   return d;

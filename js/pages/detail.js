@@ -14,6 +14,7 @@ import { detail as walletDetail } from './wallet.js';
 import { isWallet } from '../flow.js';
 import { accRows, walletRows, activeRows } from '../data.js';
 import { applyFlow } from './wallet.js';
+import { earlyRate, rulesOf } from '../sanchaya.js';
 import { bondDetail } from './bond.js';
 import { walletOptions, walletLabel } from '../linkpick.js';
 import { mileBar, celebrate } from '../mile.js';
@@ -30,7 +31,8 @@ export function html(id) {
   const { a, r } = x, n = nowOf(x), p = r.prog, closed = a.status === 'closed', [, col] = typeUI(a.type), today = todayISO();
   const pct = p?.pct, late = p?.overdue > 0;
   const head = `<div class="dhead">${headBadge(a)}<div style="min-width:0"><h2>${esc(accTitle(a))}${nameEditBtn(a)}</h2><div class="ac">${esc([bankShort(a.bank), a.branch].filter(Boolean).join(' · '))}${a.accNo ? ` · <button class="link" style="padding:0;text-decoration:none" data-act="copyNo" data-v="${esc(a.accNo)}">${esc(a.accNo)} ${icon('copy')}</button>` : ''}</div></div></div>`;
-  const quick = r.matured && !closed ? `<button class="btn xs" style="margin-top:10px" data-act="renewQuick" data-id="${esc(a.id)}">${icon('refresh')} ${esc(L('একই শর্তে নবায়ন (এক ট্যাপ)', 'Renew on same terms (one tap)'))}</button>` : '';
+  const NOREN = ['mis', 'dps', 'double', 'triple'].includes(a.type);   // these cannot auto-renew: at maturity they are broken and opened again
+  const quick = r.matured && !closed ? (NOREN ? `<button class="btn xs" style="margin-top:10px" data-act="closeNew" data-id="${esc(a.id)}">${icon('refresh')} ${esc(L('মেয়াদ শেষ — ভেঙে নতুন করে খুলুন', 'Matured — close and open a new one'))}</button>` : `<button class="btn xs" style="margin-top:10px" data-act="renewQuick" data-id="${esc(a.id)}">${icon('refresh')} ${esc(L('একই শর্তে নবায়ন (এক ট্যাপ)', 'Renew on same terms (one tap)'))}</button>`) : '';
   const state = closed ? `<span class="badge">${esc(L('বন্ধ · ', 'Closed · '))}${esc(fmtDate(a.closedAt))}</span>` : r.matured ? `<span class="badge bad">${esc(L('মেয়াদ শেষ — নবায়ন বা বন্ধ করুন', 'Matured — renew or close'))}</span>` : late ? `<span class="badge bad">${esc(L('কিস্তি বাকি আছে', 'Instalment overdue'))}</span>` : '';
   const left = r.kind === 'inst' && p ? L(`${fmtNum(p.done)} / ${fmtNum(p.total)} কিস্তি জমা`, `${fmtNum(p.done)} / ${fmtNum(p.total)} paid`) : pct != null ? L(`${fmtNum(Math.round(pct * 100))}% সময় পার`, `${fmtNum(Math.round(pct * 100))}% of the term`) : '';
   const todayCard = `<section class="today"><div class="lab">${esc(L('বর্তমান পরিমাণ', 'Current amount'))}</div><div class="big" data-count="${Math.round(n.value)}">${esc(fmtMoney(Math.round(n.value)))}</div>
@@ -67,7 +69,7 @@ export function html(id) {
     fold = `<details class="card"><summary>${esc(L('সুদ ও শুল্ক', 'Interest & duty'))}</summary><div style="margin-top:8px">${kv(L('এক বছরে আনুমানিক সুদ', 'Interest over a year'), esc(fmtMoney(r.interest)))}${kv(L(`কর (${fmtPct(r.taxRate)})`, `Tax (${fmtPct(r.taxRate)})`), '− ' + esc(fmtMoney(r.tax)))}${ex?.duty ? kv(L('আবগারি শুল্ক', 'Excise duty'), '− ' + esc(fmtMoney(ex.duty))) : ''}</div></details>`;
   }
   const acts_ = `<div class="acts" ${closed ? 'style="grid-template-columns:repeat(3,1fr)"' : ''}><button class="act" data-act="go" data-to="edit/${esc(a.id)}">${icon('edit')}${esc(L('সম্পাদনা', 'Edit'))}</button>
-    ${r.kind === 'open' ? `<button class="act" data-act="setBal" data-id="${esc(a.id)}">${icon('refresh')}${esc(L('ব্যালেন্স', 'Balance'))}</button>` : closed ? `<button class="act" data-act="reopen" data-id="${esc(a.id)}">${icon('refresh')}${esc(L('আবার চালু', 'Reopen'))}</button>` : `<button class="act" data-act="renew" data-id="${esc(a.id)}">${icon('refresh')}${esc(L('নবায়ন', 'Renew'))}</button>`}
+    ${r.kind === 'open' ? `<button class="act" data-act="setBal" data-id="${esc(a.id)}">${icon('refresh')}${esc(L('ব্যালেন্স', 'Balance'))}</button>` : closed ? `<button class="act" data-act="reopen" data-id="${esc(a.id)}">${icon('refresh')}${esc(L('আবার চালু', 'Reopen'))}</button>` : NOREN ? `<button class="act" data-act="closeNew" data-id="${esc(a.id)}">${icon('refresh')}${esc(L('ভেঙে নতুন', 'Close & new'))}</button>` : `<button class="act" data-act="renew" data-id="${esc(a.id)}">${icon('refresh')}${esc(L('নবায়ন', 'Renew'))}</button>`}
     ${closed ? '' : `<button class="act" data-act="closeAcc" data-id="${esc(a.id)}">${icon('archive')}${esc(L('বন্ধ করুন', 'Close'))}</button>`}<button class="act bad" data-act="delAcc" data-id="${esc(a.id)}">${icon('trash')}${esc(L('মুছুন', 'Delete'))}</button></div>`;
   const links = `<div class="row2" style="margin-top:10px"><button class="btn soft xs" data-act="copyAcc" data-id="${esc(a.id)}">${icon('copy')} ${esc(L('এর মতো আরেকটি', 'Add one like this'))}</button><button class="btn soft xs" data-act="printStmt" data-id="${esc(a.id)}">${icon('print')} ${esc(L('বিবরণী', 'Statement'))}</button><button class="btn soft xs" data-act="cmpOpen" data-id="${esc(a.id)}">${icon('trend')} ${esc(L('অন্য হিসাবের সাথে তুলনা', 'Compare with another'))}</button><button class="btn soft xs" data-act="docsOpen" data-id="${esc(a.id)}" style="grid-column:1/-1">${icon('upload')} ${esc(L('রসিদ / সার্টিফিকেটের ছবি', 'Receipt photos'))}${(a.docs || []).length ? ' (' + (a.docs || []).length + ')' : ''}</button></div>`;
   return { title: '', after: () => celebrate(dev), body: head + todayCard + who + list + histCard + journey(a) + logCard(a) + fold + links + acts_ };
@@ -99,6 +101,7 @@ acts.closeAcc = el => {
   sheet(`<form data-submit="closeSave"><h3>${esc(L('হিসাব বন্ধ করবেন?', 'Close this account?'))}</h3><p class="mut sm">${esc(L('এটি আর্কাইভে চলে যাবে। কর-বছরের হিসাবে আগের মতোই গোনা হবে।', 'It moves to the archive and still counts in tax-year reports.'))}</p><input type="hidden" name="id" value="${esc(x.a.id)}">${fld(L('বন্ধের তারিখ', 'Closing date'), `<input type="date" name="d" value="${esc(todayISO())}" required>`)}<button class="btn block" type="submit">${esc(L('বন্ধ করুন', 'Close it'))}</button></form>`);
 };
 submits.closeSave = f => { const x = find(f.id.value); if (!x) return closeSheet(); put('accounts', { ...x.a, status: 'closed', closedAt: isISO(f.d.value) ? f.d.value : todayISO() }); closeSheet(); toast(L('আর্কাইভে গেছে ✓', 'Archived ✓')); go('accounts', { replace: true }); };
+acts.closeNew = el => { const x = find(el.dataset.id); if (!x) return; put('accounts', { ...x.a, status: 'closed', closedAt: x.r.matured && x.r.maturity ? x.r.maturity : todayISO() }); toast(L('পুরোনোটি বন্ধ হয়েছে — নতুনটির তথ্য দিন', 'Old one closed — enter the new one')); acts.copyAcc(el); };
 acts.reopen = el => { const x = find(el.dataset.id); if (!x) return; put('accounts', { ...x.a, status: 'active', closedAt: undefined }); toast(L('আবার চালু হয়েছে', 'Reopened')); rerender(); };
 acts.delAcc = async el => {
   const x = find(el.dataset.id); if (!x) return;
@@ -116,6 +119,13 @@ acts.undoDel = () => { undoRemove(); document.getElementById('undoBar')?.remove(
 export const earlyCalc = (x, rate, tdy) => {
   const { a, r } = x, today = tdy || todayISO(), n = nowOf(x), days = d => Math.max(0, Math.round((Date.parse(today) - Date.parse(d)) / 864e5)), tr = (r.taxRate || 0) / 100;
   let paid = n.invested, gross = 0;
+  const S = settings(), er = a.type === 'sanchaya' && a.scheme && r.maturity && today < r.maturity ? earlyRate(a, rows().map(q => q.a), rulesOf(S), S, today) : null;
+  if (er) {                                   // certificate: slab rate of the year it is broken in; interest already paid out is taken back from principal if it was too much
+    paid = Number(a.principal) || 0; const due = paid * er.rate / 100 * days(a.start) / 365;
+    const got = (r.prog?.type === 'payout' ? r.prog.items.filter(i => i.paid && i.date <= today).reduce((s, i) => s + i.amt, 0) : 0), diff = due - got;
+    const net = paid + (diff >= 0 ? diff * (1 - tr) : diff * (1 - tr)), full = r.net;
+    return { paid, gross: due, got, diff, tax: Math.max(0, diff) * tr, net, full, lose: Math.max(0, full - net), er };
+  }
   if (r.kind === 'inst' && r.prog?.items) { paid = 0; for (const i of r.prog.items) if (i.paid) { paid += i.amt; gross += i.amt * rate / 100 * days(i.sd || i.date) / 365; } }
   else if (r.kind === 'lump' && r.prog?.type === 'payout') { paid = Number(r.principal) || 0; gross = 0; }
   else gross = paid * rate / 100 * days(r.start) / 365;
@@ -123,6 +133,8 @@ export const earlyCalc = (x, rate, tdy) => {
   return { paid, gross, tax, net, full, lose: Math.max(0, full - net) };
 };
 const earlyBody = (x, rate) => { const e = earlyCalc(x, rate), k = (t, v, c) => `<div class="kv ${c || ''}"><span>${esc(t)}</span><b>${v}</b></div>`;
+  if (e.er) return `${k(L('জমা দিয়েছেন', 'You put in'), esc(fmtMoney(e.paid)))}${k(L(`প্রাপ্য সুদ (${e.er.years ? e.er.years + ' বছরান্তে, ' + fmtPct(e.er.rate) + ' হারে' : '১ বছরের আগে — সুদ নেই'})`, `Interest due (${e.er.years ? 'year ' + e.er.years + ' rate ' + fmtPct(e.er.rate) : 'under 1 year — none'})`), '+ ' + esc(fmtMoney(e.gross)))}${e.got > 0 ? k(L('আগে তুলে নেওয়া সুদ', 'Interest already taken'), '− ' + esc(fmtMoney(e.got))) : ''}${k(L('কর', 'Tax'), '− ' + esc(fmtMoney(e.tax)))}${e.diff < 0 ? `<p class="mut sm" style="margin:6px 0">${esc(L('আগে প্রাপ্যের চেয়ে বেশি সুদ নিয়েছেন — বাড়তিটা আসল থেকে কাটা হয়েছে।', 'You had taken more interest than is due — the excess is cut from principal.'))}</p>` : ''}${k(L('আজ ভাঙলে হাতে পাবেন', 'You get if closed today'), esc(fmtMoney(e.net)), 'tot')}
+   <p class="mut sm" style="margin-top:10px">${esc(L('মেয়াদ শেষে আসল ফেরত ', 'At maturity principal back '))}<b>${esc(fmtMoney(e.full))}</b></p>`;
   return `${k(L('জমা দিয়েছেন', 'You put in'), esc(fmtMoney(e.paid)))}${k(L('আজ পর্যন্ত সুদ', 'Interest till today'), '+ ' + esc(fmtMoney(e.gross)))}${k(L('কর', 'Tax'), '− ' + esc(fmtMoney(e.tax)))}${k(L('আজ ভাঙলে হাতে পাবেন', 'You get if closed today'), esc(fmtMoney(e.net)), 'tot')}
    <p class="mut sm" style="margin-top:10px">${esc(L('মেয়াদ শেষে পেতেন ', 'At maturity you would get '))}<b>${esc(fmtMoney(e.full))}</b>${esc(L(' — আগে ভাঙলে কম পাবেন ', ' — breaking early costs you '))}<b>${esc(fmtMoney(e.lose))}</b></p>${cheaper(x, rate, e)}`; };
 /* the loss shrinks as days pass: when does it fall to half of today's? */
@@ -132,8 +144,9 @@ function cheaper(x, rate, e0) {
 }
 acts.earlyBreak = el => {
   const x = find(el.dataset.id); if (!x) return; const rate = Number(settings().earlyRate ?? 4);
-  sheet(`<h3>${esc(L('এখন ভাঙলে কত পাবেন?', 'What if I break it today?'))}</h3>
-   ${fld(L('আগে ভাঙলে ব্যাংক কত % সুদ দেয়?', 'Early-close rate the bank gives (%)'), `<input id="erate" data-input="earlyRate" value="${esc(rate)}" inputmode="decimal">`, L('সাধারণত সেভিংস হিসাবের হার। ব্যাংকের নিয়ম দেখে বদলান।', 'Usually the savings-account rate. Change it to match your bank.'))}
+  const cert = earlyCalc(x, rate).er, noTable = x.a.type === 'sanchaya' && x.a.scheme && !cert && x.r.maturity && todayISO() < x.r.maturity;
+  sheet(`<h3>${esc(L('এখন ভাঙলে কত পাবেন?', 'What if I break it today?'))}</h3>${noTable ? `<p class="mut sm" style="margin-bottom:8px">${esc(L('এই সঞ্চয়পত্রের আগে-ভাঙার সরকারি হার যাচাই করা যায়নি; নিচের হার আপনি দিন।', 'The official early-encashment rates for this certificate are not verified — enter the rate.'))}</p>` : ''}
+   ${cert ? '' : fld(L('আগে ভাঙলে ব্যাংক কত % সুদ দেয়?', 'Early-close rate the bank gives (%)'), `<input id="erate" data-input="earlyRate" value="${esc(rate)}" inputmode="decimal">`, L('সাধারণত সেভিংস হিসাবের হার। ব্যাংকের নিয়ম দেখে বদলান।', 'Usually the savings-account rate. Change it to match your bank.'))}
    <div id="ebody">${earlyBody(x, rate)}</div><p class="mut sm" style="margin-top:8px">${esc(L('এটি আনুমানিক হিসাব — ব্যাংকের চূড়ান্ত অঙ্ক সামান্য আলাদা হতে পারে (আবগারি শুল্ক ধরা নেই)।', 'An estimate — the bank\'s final figure may differ a little (excise duty not included).'))}</p><input type="hidden" id="eid" value="${esc(x.a.id)}">`);
 };
 inputs.earlyRate = el => { const x = find($('#eid')?.value); const v = parseNum(normDigits(el.value)); if (!x || !Number.isFinite(v)) return; $('#ebody').innerHTML = earlyBody(x, v); };

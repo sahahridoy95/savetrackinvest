@@ -42,7 +42,7 @@ export const TYPES = {
   triple:   { kind: 'multiple', tax: 'bank',     excise: true,  freq: 'maturity', compound: true, mult: 3 },
   dps:      { kind: 'inst',     tax: 'bank',     excise: true,  freq: 'maturity', compound: true },
   sip:      { kind: 'inst',     tax: 'bank',     excise: true,  freq: 'maturity', compound: true },
-  sanchaya: { kind: 'lump',     tax: 'sanchaya', excise: false, freq: 'maturity', compound: true },
+  sanchaya: { kind: 'lump',     tax: 'sanchaya', excise: true,  freq: 'maturity', compound: true },
   postal:   { kind: 'lump',     tax: 'sanchaya', excise: false, freq: 'maturity', compound: true },
   savings:  { kind: 'open',     tax: 'bank',     excise: true,  freq: 'halfyearly', compound: true },
   tbill:    { kind: 'lump',     tax: 'bank',     excise: false, freq: 'maturity', compound: true },

@@ -1,135 +1,182 @@
 {
- "version": "2026-11-19",
- "verified": "2026-11-13",
- "note": "Sanchayapatra rates: official Bangladesh Bank / National Savings table effective 1 July 2025 (supplied by the user). All four schemes use the table rate for the whole term; slab by the holder's cumulative outstanding holding of that scheme; tax 5% up to 5 lakh (pensioner 0%), 10% above.",
- "sources": [
-  "https://nbr.gov.bd",
-  "https://nsd.gov.bd",
-  "https://www.bb.org.bd",
-  "Bangladesh Bank / National Savings table effective 2025-07-01 (supplied by user)"
- ],
- "tax": {
-  "withTin": 10,
-  "withoutTin": 15,
-  "sanchayaLow": 5,
-  "sanchayaHigh": 10,
-  "sanchayaThreshold": 500000
- },
- "slabs": [
-  {
-   "upTo": 400000,
-   "duty": 0
+  "version": "2026-11-19",
+  "verified": "2026-11-13",
+  "note": "Sanchayapatra rates: official Bangladesh Bank / National Savings table effective 1 July 2025 (supplied by the user). All four schemes use the table rate for the whole term; slab by the holder's cumulative outstanding holding of that scheme; tax 5% up to 5 lakh (pensioner 0%), 10% above.",
+  "sources": [
+    "https://nbr.gov.bd",
+    "https://nsd.gov.bd",
+    "https://www.bb.org.bd",
+    "Bangladesh Bank / National Savings table effective 2025-07-01 (supplied by user)"
+  ],
+  "tax": {
+    "withTin": 10,
+    "withoutTin": 15,
+    "sanchayaLow": 5,
+    "sanchayaHigh": 10,
+    "sanchayaThreshold": 500000
   },
-  {
-   "upTo": 500000,
-   "duty": 150
+  "slabs": [
+    {
+      "upTo": 400000,
+      "duty": 0
+    },
+    {
+      "upTo": 500000,
+      "duty": 150
+    },
+    {
+      "upTo": 1000000,
+      "duty": 500
+    },
+    {
+      "upTo": 5000000,
+      "duty": 3000
+    },
+    {
+      "upTo": 10000000,
+      "duty": 5000
+    },
+    {
+      "upTo": 20000000,
+      "duty": 10000
+    },
+    {
+      "upTo": 50000000,
+      "duty": 20000
+    },
+    {
+      "upTo": null,
+      "duty": 50000
+    }
+  ],
+  "sanchaya": {
+    "effective": "2025-07-01",
+    "slabLimit": 750000,
+    "schemes": {
+      "3m": {
+        "years": 3,
+        "freq": "quarterly",
+        "mode": "payout",
+        "limitSingle": 3000000,
+        "limitJoint": 6000000,
+        "s1": [
+          11.82
+        ],
+        "s2": [
+          11.77
+        ]
+      },
+      "5y": {
+        "years": 5,
+        "freq": "maturity",
+        "mode": "simple",
+        "limitSingle": 3000000,
+        "limitJoint": 6000000,
+        "s1": [
+          11.83
+        ],
+        "s2": [
+          11.8
+        ]
+      },
+      "pen": {
+        "years": 5,
+        "freq": "monthly",
+        "mode": "payout",
+        "limitSingle": 5000000,
+        "limitJoint": null,
+        "s1": [
+          11.98
+        ],
+        "s2": [
+          11.8
+        ],
+        "taxFreeUpTo": 500000
+      },
+      "fam": {
+        "years": 5,
+        "freq": "monthly",
+        "mode": "payout",
+        "limitSingle": 4500000,
+        "limitJoint": null,
+        "s1": [
+          11.93
+        ],
+        "s2": [
+          11.8
+        ]
+      }
+    },
+    "ver": "2026-11-22",
+    "combined": {
+      "schemes": [
+        "3m",
+        "5y",
+        "fam"
+      ],
+      "single": 5000000,
+      "joint": 10000000
+    },
+    "family": {
+      "femaleOnly": true,
+      "maleMinAge": 65
+    },
+    "pensionerOnly": [
+      "pen"
+    ],
+    "early": {
+      "5y": {
+        "s1": [
+          9.74,
+          10.21,
+          10.72,
+          11.26,
+          11.83
+        ],
+        "s2": [
+          9.72,
+          10.19,
+          10.7,
+          11.23,
+          11.8
+        ]
+      },
+      "3m": {
+        "s1": [
+          10.65,
+          11.22,
+          11.82
+        ],
+        "s2": [
+          10.6,
+          11.16,
+          11.77
+        ]
+      },
+      "pen": {
+        "s1": [
+          9.84,
+          10.32,
+          10.84,
+          11.39,
+          11.98
+        ],
+        "s2": [
+          9.72,
+          10.19,
+          10.7,
+          11.23,
+          11.8
+        ]
+      }
+    },
+    "earlyNote": "Early-encashment (reset) rates by completed year, up to / above Tk 7,50,000. Family certificate table not verified — not included."
   },
-  {
-   "upTo": 1000000,
-   "duty": 500
-  },
-  {
-   "upTo": 5000000,
-   "duty": 3000
-  },
-  {
-   "upTo": 10000000,
-   "duty": 5000
-  },
-  {
-   "upTo": 20000000,
-   "duty": 10000
-  },
-  {
-   "upTo": 50000000,
-   "duty": 20000
-  },
-  {
-   "upTo": null,
-   "duty": 50000
+  "holidays": [],
+  "holidaysNote": "Add moon-dependent or emergency holiday dates here as \"YYYY-MM-DD\". 2027 calendar is already built into the app.",
+  "prizeBond": {
+    "taxPct": 25,
+    "excisePct": 0,
+    "note": "Defaults used to pre-fill a prize entry; the user can overwrite with the real deducted amounts. Please verify against the current Bangladesh Bank / NBR rule."
   }
- ],
- "sanchaya": {
-  "effective": "2025-07-01",
-  "slabLimit": 750000,
-  "schemes": {
-   "3m": {
-    "years": 3,
-    "freq": "quarterly",
-    "mode": "payout",
-    "limitSingle": 3000000,
-    "limitJoint": 6000000,
-    "s1": [
-     11.82
-    ],
-    "s2": [
-     11.77
-    ]
-   },
-   "5y": {
-    "years": 5,
-    "freq": "maturity",
-    "mode": "simple",
-    "limitSingle": 3000000,
-    "limitJoint": 6000000,
-    "s1": [
-     11.83
-    ],
-    "s2": [
-     11.8
-    ]
-   },
-   "pen": {
-    "years": 5,
-    "freq": "monthly",
-    "mode": "payout",
-    "limitSingle": 5000000,
-    "limitJoint": null,
-    "s1": [
-     11.98
-    ],
-    "s2": [
-     11.8
-    ],
-    "taxFreeUpTo": 500000
-   },
-   "fam": {
-    "years": 5,
-    "freq": "monthly",
-    "mode": "payout",
-    "limitSingle": 4500000,
-    "limitJoint": null,
-    "s1": [
-     11.93
-    ],
-    "s2": [
-     11.8
-    ]
-   }
-  },
-  "ver": "2026-11-19",
-  "combined": {
-   "schemes": [
-    "3m",
-    "5y",
-    "fam"
-   ],
-   "single": 5000000,
-   "joint": 10000000
-  },
-  "family": {
-   "femaleOnly": true,
-   "maleMinAge": 65
-  },
-  "pensionerOnly": [
-   "pen"
-  ]
- },
- "holidays": [],
- "holidaysNote": "Add moon-dependent or emergency holiday dates here as \"YYYY-MM-DD\". 2027 calendar is already built into the app.",
- "prizeBond": {
-  "taxPct":25,
-  "excisePct": 0,
-  "note": "Defaults used to pre-fill a prize entry; the user can overwrite with the real deducted amounts. Please verify against the current Bangladesh Bank / NBR rule."
- }
 }

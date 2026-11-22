@@ -18,14 +18,18 @@ const kindLbl = (e) => ({ inst: L('কিস্তি জমা', 'Instalment pa
 /** statement lines oldest → newest with a running balance */
 export function stmtLines(row) {
   const today = todayISO(), raw = ledgerOf(row, settings(), today).slice().reverse();
-  const signed = e => (e.dir === 'in' ? 1 : e.dir === 'out' ? -1 : 0) * e.amt;
+  const fund = isFund(row.a), pay = row.r.payoutGross != null, signed = e => (fund && (e.kind === 'buy' || e.kind === 'sell') ? -1 : 1) * (e.dir === 'in' ? 1 : e.dir === 'out' ? -1 : 0) * e.amt;
   let bal = 0; const out = [];
   if (isWallet(row.a)) { bal = balanceOf(row.a) - raw.reduce((s, e) => s + signed(e), 0); out.push({ date: row.a.start || '', text: L('শুরুর ব্যালেন্স', 'Opening balance'), bal }); }
   else if (row.r.kind !== 'inst' && row.r.kind !== 'market' && Number(row.r.principal) > 0 && !(row.r.prog?.type === 'market')) { const P = Number(row.r.principal); bal = P; out.push({ date: row.a.start || '', text: L('প্রাথমিক জমা', 'Initial deposit'), dep: P, bal }); }
   const RANK = { inst: 1, buy: 1, interest: 2, tax: 3, excise: 4, sell: 5, matured: 9, closed: 9, renewed: 9 };
   const seq = raw.filter(e => e.amt > 0 && e.kind !== 'matured').map((e, i) => ({ e, i })).sort((x, y) => String(x.e.date).localeCompare(String(y.e.date)) || (RANK[x.e.kind] || 6) - (RANK[y.e.kind] || 6) || x.i - y.i).map(x => x.e);
-  for (const e of seq) { const s = signed(e); bal += s; out.push({ date: e.date, text: kindLbl(e), dep: s > 0 ? e.amt : 0, wd: s < 0 ? e.amt : 0, bal }); }
-  if (!isWallet(row.a) && (row.r.matured || row.a.status === 'closed') && bal > 0.5) { const last = raw.length ? raw[raw.length - 1].date : todayISO(); out.push({ date: last, text: L('পরিশোধ / উত্তোলন', 'Paid out'), wd: bal, bal: 0 }); }
+  let lastInt = 0;
+  for (const e of seq) {
+    const s = signed(e); bal += s; out.push({ date: e.date, text: kindLbl(e), dep: s > 0 ? e.amt : 0, wd: s < 0 ? e.amt : 0, bal });
+    if (pay && e.kind === 'interest') lastInt = e.amt;
+    if (pay && e.kind === 'tax' && lastInt > 0) { const w = Math.max(0, lastInt - e.amt); lastInt = 0; if (w > 0) { bal -= w; out.push({ date: e.date, text: L('সুদ তুলেছেন/পেয়েছেন (নিট)', 'Interest taken (net)'), dep: 0, wd: w, bal }); } }
+  }
   return out;
 }
 
@@ -35,16 +39,16 @@ export function stmtPaper(row) {
   const info = (k, v) => v ? `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>` : '';
   const rows = lines.length ? lines.map(x => `<tr><td class="dt">${esc(sdS(x.date))}</td><td>${esc(x.text)}</td><td class="n">${x.dep ? esc(t2(x.dep)) : ''}</td><td class="n">${x.wd ? esc(t2(x.wd)) : ''}</td><td class="n">${esc(t2(x.bal))}</td></tr>`).join('') : `<tr><td colspan="5" class="mut">${esc(L('এখনো কোনো লেনদেন নেই', 'No transactions yet'))}</td></tr>`;
   /* where the money came from and where it went: principal, interest, deductions, net */
-  let gi = 0, tx = 0, ex = 0; try { for (const e of eventsRealized(row, settings(), todayISO())) if (e.status === 'done') { gi += e.interest || 0; tx += e.tax || 0; ex += e.excise || 0; } } catch { /* no events */ }
+  let gi = 0, tx = 0, ex = 0, tk = 0; try { for (const e of eventsRealized(row, settings(), todayISO())) if (e.status === 'done') { gi += e.interest || 0; tx += e.tax || 0; ex += e.excise || 0; if (e.kind === 'payout') tk += (e.interest || 0) - (e.tax || 0); } } catch { /* no events */ }
   const inv = Number(n.invested) || 0, earned = Math.max(0, (Number(n.value) || 0) - inv), gross = gi > 0 ? gi : earned + tx + ex;
-  const brk = [[L('আসল জমা (মোট)', 'Principal deposited'), inv, ''], [L('সুদ আজ পর্যন্ত (গ্রস)', 'Interest to date (gross)'), gross, '+'], [L('উৎসে কর (TDS) কাটা', 'Tax deducted (TDS)'), tx, '−'], [L('আবগারি শুল্ক কাটা', 'Excise duty deducted'), ex, '−'], [L('আজকের নিট মূল্য', 'Net value today'), n.value, '=']].filter(x => x[1] > 0 || x[2] === '=');
+  const brk = [[L('আসল জমা (মোট)', 'Principal deposited'), inv, ''], [L('সুদ আজ পর্যন্ত (গ্রস)', 'Interest to date (gross)'), gross, '+'], [L('উৎসে কর (TDS) কাটা', 'Tax deducted (TDS)'), tx, '−'], [L('আবগারি শুল্ক কাটা', 'Excise duty deducted'), ex, '−'], [L('সুদ তুলে নেওয়া (নিট)', 'Interest taken out (net)'), tk, '−'], [closedNow ? L('শেষ ব্যালেন্স (সব কাটাকুটির পর)', 'Closing balance (after all deductions)') : L('আজকের ব্যালেন্স (সব কাটাকুটির পর)', 'Balance today (after all deductions)'), endBal, '=']].filter(x => x[1] > 0 || x[2] === '=');
   const sumT = `<table class="stm brk"><thead><tr><th>${esc(L('খাত', 'Item'))}</th><th class="n">${esc(L('টাকা', 'Amount'))}</th></tr></thead><tbody>${brk.map(([k, v, sg]) => `<tr${sg === '=' ? ' class="tt"' : ''}><td>${esc(k)}</td><td class="n">${sg && sg !== '=' ? sg + ' ' : ''}${esc(m2(v))}</td></tr>`).join('')}</tbody></table>`;
   return `<article class="paper" style="${brandStyle(a.bank)}">${lh(L('হিসাব বিবরণী', 'Account statement'))}
     <h2>${esc(L('হিসাব বিবরণী', 'Account statement'))}</h2><div class="meta">${esc(L('মালিক: ', 'Owner: '))}<b>${esc(p?.name || '')}</b></div>
     <div class="g stmeta">${info(L('প্রতিষ্ঠান', 'Institution'), a.bank)}${info(L('শাখা', 'Branch'), a.branch)}${info(L('হিসাবের ধরন', 'Type'), typeName(a.type) + (a.nick ? ' — ' + a.nick : ''))}${info(L('হিসাব নম্বর', 'Account no.'), a.accNo)}${info(L('হিসাবধারী', 'Holder'), holders(a))}${info(L('নমিনি', 'Nominee'), a.nominee)}${info(L('সুদের হার', 'Rate'), (!isFund(a) && r.rate) ? fmtPct(r.rate) : '')}${info(L('শুরু', 'Start'), a.start ? fmtDate(a.start) : '')}${info(L('মেয়াদ শেষ', 'Maturity'), r.maturity ? fmtDate(r.maturity) : '')}</div>
     <h3 class="sh3">${esc(L('হিসাবের সারাংশ', 'Summary'))}</h3><div class="tw">${sumT}</div><h3 class="sh3">${esc(L('লেনদেনের তালিকা', 'Transactions'))}</h3><div class="tw"><table class="stm"><thead><tr><th>${esc(L('তারিখ', 'Date'))}</th><th>${esc(L('বিবরণ', 'Details'))}</th><th class="n">${esc(L('জমা ৳', 'In ৳'))}</th><th class="n">${esc(L('কাটা/তোলা ৳', 'Out ৳'))}</th><th class="n">${esc(L('ব্যালেন্স ৳', 'Balance ৳'))}</th></tr></thead><tbody>${rows}</tbody>
     <tfoot><tr><td colspan="2">${esc(L('মোট', 'Total'))}</td><td class="n">${esc(t2(dep))}</td><td class="n">${esc(t2(wd))}</td><td class="n">${esc(t2(endBal))}</td></tr></tfoot></table></div>
-    <p class="mut" style="font-size:.78rem;margin:8px 0 14px">${esc(closedNow ? L('হিসাবটি বন্ধ বা মেয়াদোত্তীর্ণ, তাই শেষ ব্যালেন্স শূন্য। চূড়ান্ত অঙ্ক ব্যাংকের।', 'This account is closed or matured, so the closing balance is zero. The bank’s figure is final.') : L('শেষ ঘরটি আজকের আনুমানিক মূল্য। চূড়ান্ত অঙ্ক ব্যাংকের।', 'The last cell is today’s estimated value. The bank’s figure is final.'))}</p></article>`;
+    <p class="mut" style="font-size:.78rem;margin:8px 0 14px">${esc(closedNow ? L('শেষ ব্যালেন্স = সব জমা ও সুদ যোগ, কর-শুল্ক-তোলা বাদ দিয়ে হাতে থাকা/পাওনা অঙ্ক। চূড়ান্ত অঙ্ক ব্যাংকের।', 'Closing balance = everything added, minus tax, duty and what was taken out. The bank’s figure is final.') : L('শেষ ঘরটি আজকের আনুমানিক মূল্য। চূড়ান্ত অঙ্ক ব্যাংকের।', 'The last cell is today’s estimated value. The bank’s figure is final.'))}</p></article>`;
 }
 
 export function taxPaper(rep, label) {

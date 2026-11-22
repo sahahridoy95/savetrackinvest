@@ -288,6 +288,7 @@ export function analyze(acc0, ctx) {
     daysLeft: maturity ? diffDays(ctx.today, maturity) : null,
     matured: maturity ? maturity <= ctx.today : false,
   });
+  if (out.payoutGross != null) { out.payBack = r2(Math.max(0, P - excise)); }   // payout types: interest comes monthly/quarterly, at maturity only principal minus the whole term's excise duty (taken once)
   if (out.payoutGross != null) { out.payoutNet = r2(out.payoutGross * (1 - tr.rate / 100)); out.payoutGross = r2(out.payoutGross); }
   return out;
 }

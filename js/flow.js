@@ -41,8 +41,9 @@ export function eventsOf(rows, settings, today) {
           if (early && r.interestUntil) { interest = r2(r.interestUntil(cAt)); tax = r2(interest * (r.taxRate || 0) / 100); excise = settings ? r2(eventsRealized(row, settings, today || cAt).filter(e => e.kind === 'excise' && e.date <= cAt).reduce((t, e) => t + e.excise, 0)) : 0; }
           else { interest = r2(Math.max(0, r.netInterest + r.tax)); tax = r2(r.tax); excise = r2(r.excise); }
         }
+        if (pays && !early) excise = r2(r.excise);
         const netInt = Math.max(0, interest - tax - excise);
-        const amt = what === 'principal' ? prin : what === 'interest' ? netInt : (pays ? prin : prin + netInt);
+        const amt = what === 'principal' ? prin - (pays ? excise : 0) : what === 'interest' ? netInt : (pays ? prin - excise : prin + netInt);
         if (amt > 0) add(a.payTo, { key: `${pre}:m${endDate}`, date: endDate, amt: r2(amt), gross: interest, tax: r2(tax + excise), srcId: a.id, name, kind: early ? 'close' : 'mat' });
       }
     }

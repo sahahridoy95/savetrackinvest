@@ -18,7 +18,7 @@ export const inflow = () => {
     const r = x.r; if (r.matured || x.a.status === 'closed' || !r.maturity) continue;
     const reg = r.payoutNet != null && r.payEvery > 0;      // MIS / regular-payout certificate: interest comes every period, only the principal comes at maturity
     if (reg) { const keep = r.payoutGross > 0 ? r.payoutNet / r.payoutGross : 1; for (let j = 1; ; j++) { const d = addMonths(r.start, r.payEvery * j); if (d > r.maturity) break; if (d <= today) continue; put1(x, d, r.payAmts ? Math.round(r.payAmts[j - 1] * keep * 100) / 100 : r.payoutNet, 'interest'); } }
-    const back = reg ? (Number(r.deposit) || Number(x.a.principal) || 0) : r.net;
+    const back = reg ? Math.max(0, (Number(r.deposit) || Number(x.a.principal) || 0) - (r.excise || 0)) : r.net;
     if (back > 0) put1(x, r.maturity, back, 'maturity');
   }
   return out;
