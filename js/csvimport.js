@@ -15,8 +15,8 @@ function parse(text) {
     else if (c === '"') q = true; else if (c === ',') { row.push(cur); cur = ''; } else if (c === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; } else if (c !== '\r') cur += c; }
   if (cur || row.length) { row.push(cur); rows.push(row); } return rows.filter(r => r.some(x => x.trim()));
 }
-export const importCard = () => `<div class="sec"><h3>${esc(L('অনেক হিসাব একসাথে আনুন', 'Import many accounts'))}</h3></div><div class="card">
-  <p class="mut sm" style="margin:0 0 10px">${esc(L('এক্সেলে হিসাব লিখে CSV হিসেবে সেভ করুন, তারপর এখানে দিন। আগে নমুনা ফাইল নিয়ে দেখতে পারেন।', 'Write accounts in Excel, save as CSV, and add it here. Get the sample file first.'))}</p>
+export const importCard = () => `<div class="card" style="margin-top:12px"><b>${esc(L('অনেক হিসাব একসাথে আনুন', 'Import many accounts'))}</b>
+  <p class="mut sm" style="margin:4px 0 10px">${esc(L('এক্সেলে হিসাব লিখে CSV হিসেবে সেভ করুন, তারপর এখানে দিন। আগে নমুনা ফাইল নিয়ে দেখতে পারেন।', 'Write accounts in Excel, save as CSV, and add it here. Get the sample file first.'))}</p>
   <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn soft" data-act="csvSample">${icon('download')} ${esc(L('নমুনা ফাইল', 'Sample file'))}</button><label class="btn" style="cursor:pointer">${icon('upload')} ${esc(L('CSV দিন', 'Choose CSV'))}<input type="file" accept=".csv,text/csv" hidden data-change="csvPick"></label></div></div>`;
 acts.csvSample = () => {
   const t = [COLS.join(','), 'fdr,Sonali Bank,Narayanganj,Hridoy Saha,Nominee Name,1234567890,500000,9.5,2026-01-15,1,0', 'dps,BRAC Bank,,Hridoy Saha,,,5000,9,2026-03-01,5,0'].join('\n');

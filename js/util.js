@@ -46,3 +46,12 @@ export function debounce(fn, ms) {
   d.pending = () => t !== null;
   return d;
 }
+
+/** New PIN / password rule. All digits = a PIN (6+ digits). Otherwise a password: 8+ characters with a letter, a number and a special character. Returns '' or a problem code. */
+export function secretIssue(s) {
+  s = String(s ?? '');
+  if (/^\d+$/.test(normDigits(s))) return s.length >= 6 ? '' : 'pin6';
+  if (s.length < 8) return 'pw8';
+  return /[A-Za-zঀ-৿]/.test(s) && /\d/.test(normDigits(s)) && /[^A-Za-z0-9ঀ-৿\s]/.test(normDigits(s)) ? '' : 'pwmix';
+}
+export const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e || '').trim());

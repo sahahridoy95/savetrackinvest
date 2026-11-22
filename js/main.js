@@ -66,18 +66,19 @@ export const rerender = () => { const y = window.scrollY; render(); window.scrol
 window.addEventListener('popstate', () => { if ($('#sheet')) closeSheet(); render(); });
 window.addEventListener('stiwx', () => { if (!$('#sheet') && (location.hash === '' || location.hash === '#/' || location.hash.startsWith('#/home'))) rerender(); });
 acts.go = el => go(el.dataset.to);
+acts.homeRefresh = () => { closeSheet(); go('home'); refreshWeather(true); import('./cloud.js').then(m => m.syncNow()).catch(() => {}); };
 acts.back = () => back();
 
 /* ---------- shell ---------- */
 function header() {
   const p = profileById(S.profileId), name = p?.name || '';
   if (MAIN.includes(route.name)) {
-    return `<header class="top"><div class="brandmark">${LOGO(34)}<b class="gold">Save, Track, &amp; Invest</b></div>
+    return `<header class="top"><button class="brandmark" data-act="homeRefresh" aria-label="${esc(L('হোমে যান', 'Go home'))}">${LOGO(34)}<b class="gold">Save, Track, &amp; Invest</b></button>
       <button class="ib" data-act="toggleHide" aria-label="${esc(L('অঙ্ক লুকান', 'Hide amounts'))}">${icon(isHidden() ? 'eyeoff' : 'eye')}</button>
       <button class="ib" data-act="lockNow" aria-label="${esc(L('লক করুন', 'Lock'))}">${icon('lock')}</button>
-      <button class="avatar" data-act="go" data-to="profiles" aria-label="${esc(L('প্রোফাইল', 'Profile'))}">${esc([...name][0] || '?')}</button></header>`;
+      <button class="avatar" data-act="go" data-to="profiles" aria-label="${esc(L('প্রোফাইল', 'Profile'))}" style="${p?.photo ? `background:url(${esc(p.photo)}) center/cover;color:transparent` : ''}">${esc([...name][0] || '?')}</button></header>`;
   }
-  return `<header class="top"><button class="ib" data-act="back" aria-label="${esc(L('পেছনে', 'Back'))}">${icon('back')}</button><div class="ttl" id="pgTitle"></div></header>`;
+  return `<header class="top"><button class="ib" data-act="back" aria-label="${esc(L('পেছনে', 'Back'))}">${icon('back')}</button><div class="ttl" id="pgTitle"></div><button class="ib bare" data-act="homeRefresh" aria-label="${esc(L('হোমে যান', 'Go home'))}">${LOGO(28)}</button></header>`;
 }
 const tab = (to, ic, bn, en) => `<button class="t ${route.name === to ? 'on' : ''}" data-act="go" data-to="${to}">${icon(ic)}<span>${esc(L(bn, en))}</span></button>`;
 const dock = () => `<nav class="dock">${tab('home', 'home', 'হোম', 'Home')}${tab('accounts', 'wallet', 'হিসাব', 'Accounts')}<button class="plus" data-act="go" data-to="add" aria-label="${esc(L('নতুন হিসাব', 'Add account'))}">${icon('plus')}</button>${tab('funds', 'fund', 'ফান্ড', 'Funds')}${tab('menu', 'grid', 'মেনু', 'Menu')}</nav>`;

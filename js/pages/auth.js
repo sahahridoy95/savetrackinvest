@@ -1,14 +1,14 @@
 // Landing / login / sign-up / restore / forgot-PIN, first-profile setup.
-import { S, signup, login, recoverWithCode, userId, profiles, put, newId, setUi, live } from '../store.js';
+import { S, signup, login, recoverWithCode, userId, profiles, put, newId, setUi, live, saveSettings } from '../store.js';
 import { db } from '../db.js';
 import { dev } from '../device.js';
 import { L, getLang, setLang } from '../i18n.js';
-import { esc } from '../util.js';
+import { esc, secretIssue, validEmail } from '../util.js';
 import { $, acts, submits, icon, LOGO, toast, sheet, closeSheet, fld } from '../ui.js';
 import { applyLook, enterProfile, afterLogin, introOnce } from '../main.js';
 import { addDemo } from '../demo.js';
 import { cloudLogin, claimName } from '../cloud.js';
-import { profFields, readProf } from '../profform.js';
+import { profFields, readProf, avatarHtml } from '../profform.js';
 
 let mode = 'login', fails = 0, blockUntil = 0;
 const errText = e => ({
@@ -17,6 +17,7 @@ const errText = e => ({
   badcode: L('রিকভারি কোড ঠিক নয়', 'Wrong recovery code'), norec: L('এই ইউজারের রিকভারি কোড বানানো ছিল না', 'No recovery code was made for this user'),
 }[e?.message] || L('কিছু একটা ভুল হয়েছে', 'Something went wrong'));
 
+export const secretMsg = c => ({ pin6: L('পিন কমপক্ষে ৬ সংখ্যার হতে হবে', 'A PIN needs at least 6 digits'), pw8: L('পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে', 'A password needs at least 8 characters'), pwmix: L('পাসওয়ার্ডে অক্ষর, সংখ্যা ও একটি বিশেষ চিহ্ন (যেমন @ # !) থাকতে হবে', 'A password needs a letter, a number and a special character (like @ # !)') }[c] || '');
 let authKey = '';
 export function show() {
   $('#app').innerHTML = '';
@@ -28,7 +29,8 @@ export function show() {
     <div class="card"><div class="seg" style="margin-bottom:16px"><button data-act="authMode" data-m="login" class="${signup_ ? '' : 'on'}">${esc(L('লগইন', 'Log in'))}</button><button data-act="authMode" data-m="signup" class="${signup_ ? 'on' : ''}">${esc(L('নতুন তৈরি', 'Create'))}</button></div>
       <form data-submit="auth" autocomplete="on">
         ${fld(L('ইউজারনেম', 'Username'), `<input name="u" autocomplete="username" autocapitalize="none" required>`)}
-        ${fld(L('পিন / পাসওয়ার্ড', 'PIN / password'), `<input name="p" type="password" autocomplete="${signup_ ? 'new-password' : 'current-password'}" required>`, signup_ ? L('কমপক্ষে ৪ অক্ষর। এটি ভুলবেন না — আপনার তথ্য এই পিন দিয়েই তালাবদ্ধ থাকে।', 'At least 4 characters. Your data is locked with it.') : '')}
+        ${signup_ ? fld(L('ই-মেইল', 'Email'), `<input name="e" type="email" autocomplete="email" autocapitalize="none" required>`, L('ইউজারনেম বা পাসওয়ার্ড ভুলে গেলে এখানে ফেরত আনা যাবে', 'Used to get back your username or password')) : ''}
+        ${fld(L('পিন / পাসওয়ার্ড', 'PIN / password'), `<input name="p" type="password" autocomplete="${signup_ ? 'new-password' : 'current-password'}" required>`, signup_ ? L('৬ বা তার বেশি সংখ্যার পিন, অথবা ৮+ অক্ষরের পাসওয়ার্ড (অক্ষর, সংখ্যা ও বিশেষ চিহ্ন মিলিয়ে)। আপনার তথ্য এটি দিয়েই তালাবদ্ধ থাকে।', '6+ digit PIN, or an 8+ character password mixing letters, a number and a special character. Your data is locked with it.') : '')}
         ${signup_ ? fld(L('আবার লিখুন', 'Repeat'), `<input name="p2" type="password" autocomplete="new-password" required>`) : ''}
         <p class="err" id="authErr" role="alert"></p>
         <button class="btn block" type="submit">${esc(signup_ ? L('শুরু করুন', 'Get started') : L('ভেতরে যান', 'Enter'))}</button></form>
@@ -47,9 +49,11 @@ submits.auth = async f => {
   const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
   try {
     if (mode === 'signup') {
+      if (!validEmail(f.e.value)) { err(L('সঠিক ই-মেইল দিন', 'Enter a valid email')); return; }
+      const bad = secretIssue(p); if (bad) { err(secretMsg(bad)); return; }
       if (p !== f.p2.value) { err(L('দুটি পিন মেলেনি', 'The two PINs differ')); return; }
       if ((await claimName(u, p)) === 'taken') { err(L('এই ইউজারনেম আগেই কেউ নিয়েছে — অন্য একটি বেছে নিন', 'This username is already taken — choose another')); return; }
-      const code = await signup(u, p); setTimeout(() => showCode(code), 500);
+      const code = await signup(u, p); saveSettings({ email: f.e.value.trim().toLowerCase() }); setTimeout(() => showCode(code), 500);
     } else { try { await login(u, p); } catch (e) { if (e.message !== 'nouser') throw e; await cloudLogin(u, p); } }
   } catch (e) { if (e.message === 'badpin' && ++fails >= 5) { blockUntil = Date.now() + 30000; fails = 0; } err(errText(e)); }
   finally { btn.disabled = false; }
@@ -74,7 +78,7 @@ function forgotSheet(env, asNew) {
 }
 submits.forgotGo = async f => {
   const err = m => { $('#sErr').textContent = m; };
-  if (f.n.value.length < 4) return err(L('পিন কমপক্ষে ৪ অক্ষর', 'PIN needs 4+ characters'));
+  { const bad = secretIssue(f.n.value); if (bad) return err(secretMsg(bad)); }
   try {
     let env = forgotSheet.env;
     if (!env) { env = await db.get('users', userId(f.u.value)); if (!env) throw new Error('nouser'); }
@@ -93,9 +97,9 @@ export function pickProfile() {
   const list = profiles();
   $('#authRoot').innerHTML = `<div class="auth page stg"><div class="hero2">${LOGO(72)}<h1>${esc(list.length ? L('কার হিসাব দেখবেন?', 'Whose accounts?') : L('স্বাগতম! আপনার নাম কী?', 'Welcome! What is your name?'))}</h1>
     <p class="tag">${esc(list.length ? '' : L('হিসাবের মালিকের নাম লিখুন — পরে আরেকজনের (যেমন স্ত্রী) আলাদা প্রোফাইল যোগ করা যাবে।', 'Add the account holder. You can add more people later.'))}</p></div>
-    ${list.length ? `<div class="stg">${list.map(p => `<button class="acc" data-act="enterProf" data-id="${esc(p.id)}" style="--tc:var(--ac)"><div class="hd"><span class="avatar" style="box-shadow:none">${esc([...p.name][0] || '?')}</span><div class="nm"><b>${esc(p.name)}</b><small>${esc(L(`${live('accounts').filter(a => a.profileId === p.id && a.status !== 'closed').length}টি হিসাব`, `${live('accounts').filter(a => a.profileId === p.id && a.status !== 'closed').length} accounts`))}</small></div></div></button>`).join('')}</div>` : ''}
+    ${list.length ? `<div class="stg">${list.map(p => `<button class="acc" data-act="enterProf" data-id="${esc(p.id)}" style="--tc:var(--ac)"><div class="hd">${avatarHtml(p, 'avatar', 'box-shadow:none')}<div class="nm"><b>${esc(p.name)}</b><small>${esc(L(`${live('accounts').filter(a => a.profileId === p.id && a.status !== 'closed').length}টি হিসাব`, `${live('accounts').filter(a => a.profileId === p.id && a.status !== 'closed').length} accounts`))}</small></div></div></button>`).join('')}</div>` : ''}
     <form class="card" data-submit="firstProf" novalidate>${fld(list.length ? L('নতুন প্রোফাইল', 'New profile') : L('নাম', 'Name'), `<input name="n" value="${esc(list.length ? '' : S.user.name)}" required autocomplete="off">`)}${profFields()}<p class="err" id="pfErr"></p>
       <button class="btn block" type="submit">${esc(L('এগিয়ে যান', 'Continue'))}</button></form></div>`;
 }
 acts.enterProf = el => enterProfile(el.dataset.id);
-submits.firstProf = f => { const n = f.n.value.trim(); if (!n) return; const x = readProf(f); if (x.err) { const e = document.getElementById('pfErr'); if (e) e.textContent = x.err; return; } const p = createProfile(n, { sex: x.sex, dob: x.dob, pen: x.pen }); enterProfile(p.id); setTimeout(() => introOnce(), 900); };
+submits.firstProf = f => { const n = f.n.value.trim(); if (!n) return; const x = readProf(f); if (x.err) { const e = document.getElementById('pfErr'); if (e) e.textContent = x.err; return; } const p = createProfile(n, { sex: x.sex, dob: x.dob, pen: x.pen, photo: x.photo }); enterProfile(p.id); setTimeout(() => introOnce(), 900); };

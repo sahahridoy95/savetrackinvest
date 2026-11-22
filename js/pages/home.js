@@ -87,12 +87,12 @@ function sparkNote(pts) {
 }
 
 /* ---- where the money sits: animated ring, tap a kind to open it ---- */
-export function donut(t, live = true) {
+export function donut(t, live = true, legend = true) {
   const items = Object.entries(t.byType).sort((a, b) => b[1].value - a[1].value), tot = t.value || 1, C = 251.3; let acc = 0;
   const segs = items.map(([k, v], i) => { const [, col] = typeUI(k), frac = v.value / tot, l = Math.max(1, frac * C - 3), off = -acc * C; acc += frac;
     return `<circle class="seg1" cx="50" cy="50" r="40" stroke="${col}" style="--l:${l.toFixed(1)};--d:${(i * 0.08).toFixed(2)}s;stroke-dashoffset:${off.toFixed(1)}" ${live ? `data-act="homeType" data-t="${esc(k)}"` : ''}/>`; }).join('');
   const lg = items.slice(0, 5).map(([k, v]) => { const [, col] = typeUI(k); return `<${live ? 'button data-act="homeType" data-t="' + esc(k) + '"' : 'span class="lgi"'}><i style="--c:${col}"></i><span>${esc(typeName(k))}</span><b>${esc(fmtNum(Math.round(v.value / tot * 100)))}%</b></${live ? 'button' : 'span'}>`; }).join('');
-  return `<div class="card alloc"><div class="donut"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" stroke="var(--line)" style="fill:none;stroke-width:14"/>${segs}</svg><div class="mid"><div><b>${esc(fmtShort(t.value))}</b>${esc(L('মোট', 'total'))}</div></div></div><div class="lg">${lg}</div>${live ? `<div id="dsum" style="grid-column:1/-1"><p class="mut sm" style="text-align:center">${esc(L('যেকোনো অংশে ট্যাপ করে দেখুন', 'Tap a slice to see what it means'))}</p></div>` : ''}</div>`;
+  return `<div class="card alloc${legend ? '' : ' solo'}"><div class="donut"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" stroke="var(--line)" style="fill:none;stroke-width:14"/>${segs}</svg><div class="mid"><div><b>${esc(fmtShort(t.value))}</b>${esc(L('মোট', 'total'))}</div></div></div>${legend ? `<div class="lg">${lg}</div>` : ''}${live ? `<div id="dsum" style="grid-column:1/-1"><p class="mut sm" style="text-align:center">${esc(L('যেকোনো অংশে ট্যাপ করে দেখুন', 'Tap a slice to see what it means'))}</p></div>` : ''}</div>`;
 }
 
 import { weekCard } from './extras.js';
