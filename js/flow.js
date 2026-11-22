@@ -65,10 +65,10 @@ export function walletView(a, events, today, horizon = 180) {
 export const withBalance = (a, bal, today) => ({ ...a, balance: r2(bal), principal: r2(bal), balDate: today });
 export function confirmEvent(a, ev) {
   const nb = r2(balanceOf(a) + ev.amt);
-  return { ...a, balance: nb, principal: nb, cleared: { ...(a.cleared || {}), [ev.key]: 'ok' }, tx: [...(a.tx || []), { d: ev.date, amt: ev.amt, note: ev.name, ev: ev.kind }].slice(-60) };
+  return { ...a, balance: nb, principal: nb, cleared: { ...(a.cleared || {}), [ev.key]: 'ok' }, tx: [...(a.tx || []), { d: ev.date, amt: ev.amt, note: ev.name, ev: ev.kind }].slice(-800) };
 }
 export function skipEvent(a, ev) { return { ...a, cleared: { ...(a.cleared || {}), [ev.key]: 'skip' } }; }
 export function addTx(a, amt, note, today) {
   const nb = r2(balanceOf(a) + amt);
-  return { ...a, balance: nb, principal: nb, tx: [...(a.tx || []), { d: today, amt: r2(amt), note: note || '' }].slice(-60) };
+  return { ...a, balance: nb, principal: nb, tx: [...(a.tx || []), { d: today, amt: r2(amt), note: note || '' }].slice(-800) };
 }

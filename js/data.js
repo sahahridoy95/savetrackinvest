@@ -74,6 +74,7 @@ export function nowOf({ a, r }) {
   if (r.kind === 'inst' && p) return { invested: p.paidAmt, earned: p.accrued, value: p.paidAmt + p.accrued };
   if (r.kind === 'lump' && p?.type === 'payout') return { invested: P, earned: p.paidAmt, value: P };      // interest is paid out as it comes
   if ((r.kind === 'lump' || r.kind === 'multiple') && p) return { invested: P, earned: p.accrued, value: p.valueNow ?? P + p.accrued };
+  if (r.kind === 'open') { const h = Math.max(0, (Number(a.hold) || 0) - (Number(a.closeFee) || 0)); return { invested: P + h, earned: 0, value: P + h }; }   // bank-held money comes back when the account closes
   return { invested: P, earned: 0, value: P };
 }
 export function totals(list = activeRows()) {

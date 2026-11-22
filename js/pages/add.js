@@ -84,7 +84,7 @@ function form() {
    <details class="card"><summary>${esc(L('আরও তথ্য (ঐচ্ছিক)', 'More details (optional)'))}</summary><div style="margin-top:12px">
     ${s.bond ? '' : fld(L('হিসাব নম্বর', 'Account number'), `<input name="accNo" value="${esc(d.accNo)}" inputmode="numeric">`)}
     ${fld(L('শাখা', 'Branch'), `<input name="branch" value="${esc(d.branch)}">`)}
-    ${fld(L('ডাকনাম', 'Nickname'), `<input name="nick" value="${esc(d.nick)}">`)}
+    ${fld(L('নোট / উদ্দেশ্য (ঐচ্ছিক)', 'Note / purpose (optional)'), `<input name="nick" value="${esc(d.nick)}" placeholder="${esc(L('যেমন: ছেলের পড়া', 'e.g. Son’s studies'))}">`)}
     ${s.inst ? fld(L('প্রতি মাসের কিস্তির তারিখ', 'Instalment day of month'), `<input name="dueDay" value="${esc(d.dueDay)}" inputmode="numeric" placeholder="${esc(L('প্রথম কিস্তির দিনই ধরা হবে', 'defaults to the start day'))}">`) : ''}
     ${!s.sanch || d.scheme === '' ? fld(s.freqPay ? L('সুদ কত পরপর তোলেন', 'Interest paid') : L('সুদ যোগ হয়', 'Interest added'), `<select name="freq" data-change="freqPick">${FREQS.map(f => `<option value="${f}" ${d.freq === f ? 'selected' : ''}>${esc(L(...FREQ_L[f]))}</option>`).join('')}</select>`) : ''}
     ${s.payout ? `<label class="set" id="payBox" ${(d.freq || 'maturity') === 'maturity' ? 'hidden' : ''} style="cursor:pointer"><div><b>${esc(L('সুদ জমা না রেখে তুলে নিই', 'Withdraw each interest instead of keeping it'))}</b><small>${esc(L('না দিলে সুদ আসলের সাথে যোগ হয়ে বাড়ে', 'Unticked: interest is added to the deposit and grows'))}</small></div><input type="checkbox" name="payout" ${d.payout ? 'checked' : ''} data-input="addPrev"></label>` : ''}
