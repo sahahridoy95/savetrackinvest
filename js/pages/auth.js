@@ -3,7 +3,7 @@ import { S, signup, login, recoverWithCode, userId, profiles, put, newId, setUi,
 import { db } from '../db.js';
 import { dev } from '../device.js';
 import { L, getLang, setLang } from '../i18n.js';
-import { esc, secretIssue, validEmail } from '../util.js';
+import { esc, secretIssue, validEmail, normDigits } from '../util.js';
 import { $, acts, submits, icon, LOGO, toast, sheet, closeSheet, fld } from '../ui.js';
 import { applyLook, enterProfile, afterLogin, introOnce } from '../main.js';
 import { addDemo } from '../demo.js';
@@ -53,7 +53,7 @@ submits.auth = async f => {
       const bad = secretIssue(p); if (bad) { err(secretMsg(bad)); return; }
       if (p !== f.p2.value) { err(L('দুটি পিন মেলেনি', 'The two PINs differ')); return; }
       if ((await claimName(u, p)) === 'taken') { err(L('এই ইউজারনেম আগেই কেউ নিয়েছে — অন্য একটি বেছে নিন', 'This username is already taken — choose another')); return; }
-      const code = await signup(u, p); saveSettings({ email: f.e.value.trim().toLowerCase() }); setTimeout(() => showCode(code), 500);
+      const code = await signup(u, p), em = f.e.value.trim().toLowerCase(); saveSettings({ email: em }); import('../cloud.js').then(m => m.escrowCode(p, em, code)); setTimeout(() => showCode(code), 500);
     } else { try { await login(u, p); } catch (e) { if (e.message !== 'nouser') throw e; await cloudLogin(u, p); } }
   } catch (e) { if (e.message === 'badpin' && ++fails >= 5) { blockUntil = Date.now() + 30000; fails = 0; } err(errText(e)); }
   finally { btn.disabled = false; }
@@ -69,7 +69,7 @@ acts.copyCode = async el => { try { await navigator.clipboard.writeText(el.datas
 acts.forgot = async () => forgotSheet(null, false);
 
 function forgotSheet(env, asNew) {
-  sheet(`<form data-submit="forgotGo"><h3>${esc(L('পিন ফিরিয়ে আনুন', 'Reset PIN'))}</h3>
+  sheet(`<button class="btn soft block" type="button" data-act="forgotMail" style="margin-bottom:12px">${icon('mail')} ${esc(L('ই-মেইলে কোড পাঠান (সহজ)', 'Email me a code (easiest)'))}</button><form data-submit="forgotGo"><h3>${esc(L('পিন ফিরিয়ে আনুন', 'Reset PIN'))}</h3>
     ${env ? '' : fld(L('ইউজারনেম', 'Username'), '<input name="u" autocapitalize="none" required>')}
     ${fld(L('রিকভারি কোড', 'Recovery code'), '<input name="c" autocapitalize="characters" dir="ltr" required>')}
     ${fld(L('নতুন পিন', 'New PIN'), '<input name="n" type="password" autocomplete="new-password" required>')}<p class="err" id="sErr"></p>
@@ -103,3 +103,27 @@ export function pickProfile() {
 }
 acts.enterProf = el => enterProfile(el.dataset.id);
 submits.firstProf = f => { const n = f.n.value.trim(); if (!n) return; const x = readProf(f); if (x.err) { const e = document.getElementById('pfErr'); if (e) e.textContent = x.err; return; } const p = createProfile(n, { sex: x.sex, dob: x.dob, pen: x.pen, photo: x.photo }); enterProfile(p.id); setTimeout(() => introOnce(), 900); };
+
+
+/* ----- forgot password: a one-time code goes to the email given at sign-up; then a new password is set ----- */
+const mailErr = e => ({ mail_not_configured: L('ই-মেইল পাঠানোর সেবা এখনো চালু হয়নি।', 'Email sending is not switched on yet.'), too_many: L('অনেকবার চেষ্টা হয়েছে, এক ঘণ্টা পরে আবার দিন।', 'Too many tries — wait an hour.'), bad_code: L('কোড ঠিক নয় বা সময় শেষ।', 'Wrong or expired code.') }[e] || L('এখন করা গেল না — ইন্টারনেট দেখে আবার চেষ্টা করুন।', 'Could not do it now — check the internet and retry.'));
+acts.forgotMail = () => {
+  sheet(`<form data-submit="fmStart"><h3>${esc(L('ই-মেইলে কোড', 'Code by email'))}</h3><p class="mut sm">${esc(L('সাইন-আপের সময় যে ই-মেইল দিয়েছিলেন, সেটাই লিখুন।', 'Use the email you gave when signing up.'))}</p>${fld(L('ইউজারনেম', 'Username'), '<input name="u" autocapitalize="none" required>')}${fld(L('ই-মেইল', 'Email'), '<input name="e" type="email" autocapitalize="none" required>')}<p class="err" id="sErr"></p><button class="btn block" type="submit">${esc(L('কোড পাঠান', 'Send code'))}</button></form>`);
+};
+submits.fmStart = async f => {
+  const err = m => { $('#sErr').textContent = m; }, u = f.u.value.trim(), e = f.e.value.trim().toLowerCase(); if (!validEmail(e)) return err(L('সঠিক ই-মেইল দিন', 'Enter a valid email'));
+  err(L('পাঠাচ্ছি…', 'Sending…')); const { recoveryCall } = await import('../cloud.js'); const r = await recoveryCall({ action: 'start', user: u, email: e });
+  if (!r.ok) return err(mailErr(r.error));
+  acts.forgotMail.st = { u, e };
+  sheet(`<form data-submit="fmFinish"><h3>${esc(L('কোড ও নতুন পাসওয়ার্ড', 'Code and new password'))}</h3><p class="mut sm">${esc(L('ইউজারনেম ও ই-মেইল মিললে ১৫ মিনিটের একটি ৮-সংখ্যার কোড গেছে। না এলে স্প্যাম দেখুন।', 'If the username and email match, an 8-digit code (valid 15 min) was sent. Check spam too.'))}</p>${fld(L('৮-সংখ্যার কোড', '8-digit code'), '<input name="o" inputmode="numeric" maxlength="8" required>')}${fld(L('নতুন পাসওয়ার্ড / পিন', 'New password / PIN'), '<input name="n" type="password" autocomplete="new-password" required>')}<p class="err" id="sErr"></p><button class="btn block" type="submit">${esc(L('নতুন পাসওয়ার্ড দিন', 'Set new password'))}</button></form>`);
+};
+submits.fmFinish = async f => {
+  const err = m => { $('#sErr').textContent = m; }, { u, e } = acts.forgotMail.st || {}, bad = secretIssue(f.n.value); if (bad) return err(secretMsg(bad));
+  err(L('যাচাই করছি…', 'Checking…'));
+  try {
+    const m = await import('../cloud.js'), newAuth = await m.authKeyFor(u, f.n.value), r = await m.recoveryCall({ action: 'finish', user: u, otp: normDigits(f.o.value), newAuth });
+    if (!r.ok) return err(mailErr(r.error)); if (!r.env?.rec) return err(L('এই ইউজারের তথ্য সার্ভারে পাওয়া যায়নি।', 'No saved copy found on the server.'));
+    const have = await db.get('users', userId(u)), { code } = await recoverWithCode(r.env, r.code, f.n.value, { asNew: !have ? true : false });
+    saveSettings({ email: e }); closeSheet(); setTimeout(() => showCode(code), 400);
+  } catch { err(L('কোড দিয়ে খোলা গেল না — কোড ঠিক আছে তো?', 'Could not open with that code.')); }
+};

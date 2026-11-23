@@ -230,6 +230,7 @@ export async function makeRecovery(pin) {
   const code = newRecoveryCode();
   S.user = { ...S.user, rec: await wrapWithCode(code, await deriveBits(pin, S.user.salt, S.user.iter)) };
   await persistNow();
+  try { codeHook?.(code, pin); } catch { /* optional */ }
   return code;
 }
 /** Forgotten PIN: open the vault of a stored user row or backup file with the recovery code, set a new PIN.
@@ -245,8 +246,11 @@ export async function recoverWithCode(env, code, newPin, { asNew = false } = {})
   const row = { id, name: env.user || env.name, salt, iter, rec, ...(await encryptJSON(key, vault)), t: Date.now() };
   await db.put('users', row);
   await startSession(row, key, vault, newPin);
+  try { codeHook?.(fresh, newPin); } catch { /* optional */ }
   return { code: fresh };
 }
+/** cloud.js listens here: a fresh recovery code was made (so the email-recovery copy can be refreshed) */
+let codeHook = null; export const setCodeHook = f => { codeHook = f; };
 export const hasRecovery = () => !!S.user?.rec;
 /** Create a local user from a backup file / Drive copy (new device, or browser data was wiped). */
 export async function restoreAsNewUser(env, pin) {

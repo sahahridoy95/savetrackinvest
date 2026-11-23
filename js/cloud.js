@@ -7,14 +7,14 @@
 //  * New phone: log in with the same username + password → the data is fetched and the account is created locally.
 // ============================================================
 import { SUPA_URL, SUPA_KEY } from './config.js';
-import { S, on, settings, makeEnvelope, decryptEnvelope, mergeVaults, replaceVault, restoreAsNewUser, canon } from './store.js';
+import { S, on, settings, setCodeHook, makeRecovery, makeEnvelope, decryptEnvelope, mergeVaults, replaceVault, restoreAsNewUser, canon } from './store.js';
 import { deriveBits, toB64 } from './crypto.js';
 import { snapNow } from './snap.js';
 import { db } from './db.js';
 import { dev } from './device.js';
 import { L, fmtNum } from './i18n.js';
 import { esc, debounce } from './util.js';
-import { acts, toast, $ } from './ui.js';
+import { acts, toast, $, submits, sheet, closeSheet, fld } from './ui.js';
 import { rerender } from './main.js';
 
 export const cloud = { state: 'off', at: 0, err: '' };     // off | syncing | ok | offline | needpin | taken | error
@@ -78,7 +78,7 @@ export function syncNow({ force = false } = {}) {
         const at = await rpc('cloud_put', { p_user: nameOf(), p_auth: a.key, p_env: await makeEnvelope() });
         lsSet({ at, dirty: 0 }); dev.set({ lastBackup: Date.now() });
       }
-      set('ok', { at: Date.now(), err: '' }); return true;
+      set('ok', { at: Date.now(), err: '' }); retryEscrow(); return true;
     } catch (e) { dirty = true; set(navigator.onLine ? 'error' : 'offline', { err: String(e?.message || e) }); return false; }
     finally { busy = null; }
   })();
@@ -164,3 +164,35 @@ acts.cloudRestore = async el => {
   if (!confirm(L('এই সময়ের অবস্থায় ফিরবেন? এখনকার অবস্থা আগে সংরক্ষণ হবে।', 'Go back to this version? The current state is saved first.'))) return;
   try { await cloudRestoreAt(Number(el.dataset.at)); toast(L('ফেরানো হয়েছে ✓', 'Restored ✓')); rerender(); } catch { toast(L('ফেরানো যায়নি', 'Could not restore')); }
 };
+
+
+/* ================= email recovery =================
+   The recovery code of the vault is kept on the server (encrypted with a key that lives only in the server function) and is released
+   only after a one-time code reaches the user's own email. The server can never read the vault itself — that stays encrypted with the password. */
+export async function recoveryCall(body) {
+  const r = await fetch(SUPA_URL + '/functions/v1/recovery', { method: 'POST', headers: { 'content-type': 'application/json', apikey: SUPA_KEY, authorization: 'Bearer ' + SUPA_KEY }, body: JSON.stringify(body) });
+  return r.json().catch(() => ({ ok: false, error: 'server' }));
+}
+const escKey = () => 'sti.escrow.' + (S.user?.id || '');
+export const escrowOn = () => { try { return localStorage.getItem(escKey()) === (settings().email || '-'); } catch { return false; } };
+let pendingEsc = null;
+export async function escrowCode(pin, email, code) {
+  pendingEsc = { pin, email, code };
+  if (!email || !navigator.onLine || cloud.state === 'off') return false;
+  try {
+    const r = await recoveryCall({ action: 'escrow', user: nameOf(), auth: await authKeyFor(nameOf(), pin), email, code });
+    if (r.ok) { pendingEsc = null; try { localStorage.setItem(escKey(), email); } catch { /* ignore */ } return true; }
+  } catch { /* retried after the next sync */ }
+  return false;
+}
+setCodeHook((code, pin) => { const em = settings().email; if (em) escrowCode(pin, em, code); });
+/** after each good sync, finish an escrow that could not be sent earlier (new account not yet registered, offline…) */
+export const retryEscrow = () => { if (pendingEsc) escrowCode(pendingEsc.pin, pendingEsc.email, pendingEsc.code); };
+
+/** the email was added or changed: make a fresh recovery code and keep it for that address (asks for the password if the app was reopened without typing it) */
+export async function refreshEscrow() {
+  if (!settings().email) return;
+  if (S.pin) { try { await makeRecovery(S.pin); } catch { /* ignore */ } return; }
+  sheet(`<form data-submit="escrowPw"><h3>${esc(L('ই-মেইল রিকভারি চালু করুন', 'Turn on email recovery'))}</h3><p class="mut sm">${esc(L('নিরাপত্তার জন্য একবার পাসওয়ার্ড/পিন দিন।', 'Enter your password / PIN once to confirm.'))}</p>${fld(L('পাসওয়ার্ড / পিন', 'Password / PIN'), '<input name="p" type="password" autocomplete="current-password" required>')}<p class="err" id="escErr"></p><button class="btn block" type="submit">${esc(L('চালু করুন', 'Turn on'))}</button></form>`);
+}
+submits.escrowPw = async f => { try { await makeRecovery(f.p.value); closeSheet(); toast(L('ই-মেইল রিকভারি চালু ✓', 'Email recovery on ✓')); } catch { const e = $('#escErr'); if (e) e.textContent = L('পাসওয়ার্ড ঠিক নয়', 'Wrong password'); } };

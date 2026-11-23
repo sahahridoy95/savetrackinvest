@@ -449,3 +449,6 @@ table.cmp{width:100%;border-collapse:collapse;font-size:.84rem}.cmp th{text-alig
 .cst{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px}.cst small{display:block;color:var(--mut);font-size:.74rem}.cst b{font-size:1.02rem;font-variant-numeric:tabular-nums}.cst.warn{border-color:var(--bad)}
 
 .fsb{position:relative;width:46px;flex:none;padding:0;display:grid;place-items:center}.fdot{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;background:var(--ac);color:#04251a;font-size:.7rem;font-style:normal;display:grid;place-items:center;padding:0 4px}
+
+/* amounts: aligned digits everywhere */
+.big,.am b,.mini b,.chv b,.cst b,.ifr b,.set b,.kv b,.hero b{font-variant-numeric:tabular-nums}
