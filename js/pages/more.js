@@ -27,6 +27,7 @@ import { addDemo, demoCount, removeDemo } from '../demo.js';
 /* ---------------- Menu ---------------- */
 const TILES = [
   ['records', 'receipt', '#e8590c', ['রেকর্ড ও স্টেটমেন্ট', 'Records & statements'], ['আর্থিক তথ্যপত্র ও কর-বছর', 'Financial & tax record']],
+  ['cards', 'card', '#7048e8', ['কার্ড', 'Cards'], ['ক্রেডিট কার্ডের বকেয়া ও EMI', 'Credit cards and EMI']],
   ['need', 'coin', '#d9480f', ['টাকা লাগবে?', 'Need money?'], ['কোনটা ভাঙলে কম ক্ষতি', 'What to use first']],
   ['backup', 'lock', '#1c7ed6', ['নিরাপত্তা ও তথ্য', 'Security & data'], ['অটো-ব্যাকআপ, পিন, আঙুলের ছাপ', 'Data, PIN, fingerprint']],
   ['settings', 'sliders', '#f08c00', ['সেটিংস', 'Settings'], ['ভাষা, রং, কর-বছর', 'Language, colour, tax year']],

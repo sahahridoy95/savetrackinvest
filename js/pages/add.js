@@ -1,6 +1,7 @@
 // Add / edit an account. Step 1: tap a kind. Step 2: a few smart fields (most are pre-filled). Live one-line preview.
 import { S, put, live, newId, addSugg, suggestions, settings, profileById } from '../store.js';
 import { importCard } from '../csvimport.js';
+import '../pages/cards.js';
 import { nomFields, readNoms, nomList } from '../noms.js';
 import { analyze, assignSanchayaRates } from '../calc.js';
 import { TYPES, FREQS } from '../config.js';
@@ -47,7 +48,7 @@ export function html(id) {
   const title = editing ? L('হিসাব সম্পাদনা', 'Edit account') : L('নতুন হিসাব', 'New account');
   if (step === 1) {
     const grp = [...GROUPS, { bn: 'ফান্ড ও শেয়ার (BO হিসাবে)', en: 'Funds & shares (under a BO account)', types: ['mfund', 'share', 'tbill'] }].map(g => `<div class="sec"><h3>${esc(L(g.bn, g.en))}</h3></div><div class="kinds">${g.types.map(k => { const [ic, col] = typeUI(k); return `<button class="kind" data-act="pickKind" data-k="${k}"><span class="tic" style="--c:${col}">${icon(ic)}</span>${esc(typeName(k))}</button>`; }).join('')}</div>`).join('');
-    return { title, body: `<div class="steps"><i class="on"></i><i></i></div><h2>${esc(L('কী যোগ করবেন?', 'What are you adding?'))}</h2>${grp}${importCard()}` };
+    return { title, body: `<div class="steps"><i class="on"></i><i></i></div><h2>${esc(L('কী যোগ করবেন?', 'What are you adding?'))}</h2>${grp}<div class="card"><button class="btn soft block" data-act="cardForm">${icon('card')} ${esc(L('ক্রেডিট কার্ড যোগ', 'Add a credit card'))}</button></div>${importCard()}` };
   }
   return { title, body: form(), after: () => { preview(); } };
 }

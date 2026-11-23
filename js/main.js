@@ -25,6 +25,7 @@ import * as Nominee from './pages/nominee.js';
 import * as Lock from './pages/lock.js';
 import * as Funds from './pages/funds.js';
 import * as Charts from './pages/charts.js';
+import * as Cards from './pages/cards.js';
 import { snapToday } from './snap.js';
 import { startCloud } from './cloud.js';
 import { initUpdates } from './update.js';
@@ -40,7 +41,7 @@ const PEEK = {
 const peek = n => { const k = PEEK[n]; return k ? `<div class="pg-peek">${emo(k[0], 56)}<p class="mut sm">${esc(L(k[1], k[2]))}</p></div>` : ''; };
 const PAGES = {
   home: Home, accounts: Accounts, funds: Funds.Funds, navs: Funds.Navs, menu: More.Menu, add: Add, edit: Add, a: Detail, tax: Tax, nominee: Nominee, need: Need,
-  archive: More.Archive, backup: More.Backup, security: More.Backup, settings: More.Settings, profiles: More.Profiles, records: More.Records, about: More.About, chart: Charts,
+  archive: More.Archive, backup: More.Backup, security: More.Backup, settings: More.Settings, profiles: More.Profiles, records: More.Records, about: More.About, chart: Charts, cards: Cards.Cards, card: Cards.Card,
 };
 let route = { name: 'home', id: '' }, lastKey = '';
 

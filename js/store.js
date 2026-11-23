@@ -31,7 +31,7 @@ export function normalizeVault(v) {
     profiles: { ...(v?.profiles || {}) },
     accounts: { ...(v?.accounts || {}) },
     sugg: { ...(v?.sugg || {}) },
-    goals: { ...(v?.goals || {}) },
+    cards: { ...(v?.cards || {}) },
     meta: {
       settings: {
         ...clone(DEFAULT_SETTINGS), ...s,
@@ -50,8 +50,8 @@ function pick(x, y) {
   return canon(x) >= canon(y) ? x : y;
 }
 export function mergeVaults(a, b) {
-  const out = { v: 1, profiles: {}, accounts: {}, sugg: {}, goals: {}, meta: {} };
-  for (const c of ['profiles', 'accounts', 'sugg', 'goals']) {
+  const out = { v: 1, profiles: {}, accounts: {}, sugg: {}, cards: {}, meta: {} };
+  for (const c of ['profiles', 'accounts', 'sugg', 'cards']) {
     const ids = new Set([...Object.keys(a[c] || {}), ...Object.keys(b[c] || {})]);
     for (const id of ids) out[c][id] = pick(a[c]?.[id], b[c]?.[id]);
   }
@@ -60,7 +60,7 @@ export function mergeVaults(a, b) {
 }
 function purgeOldTombstones(v) {
   const cut = Date.now() - 180 * 864e5;
-  for (const c of ['profiles', 'accounts', 'sugg', 'goals'])
+  for (const c of ['profiles', 'accounts', 'sugg', 'cards'])
     for (const [id, r] of Object.entries(v[c] || {})) if (r.del && r.u < cut) delete v[c][id];
 }
 
@@ -125,11 +125,11 @@ export function undoRemove() {
 export function remove(coll, id) {
   const prev = S.vault[coll][id];
   lastRemoved = [[coll, id, prev]];
-  if (coll === 'profiles') for (const c of ['accounts', 'goals']) for (const r of live(c)) if (r.profileId === id) lastRemoved.push([c, r.id, r]);
+  if (coll === 'profiles') for (const c of ['accounts', 'cards']) for (const r of live(c)) if (r.profileId === id) lastRemoved.push([c, r.id, r]);
   S.vault[coll][id] = { id, del: true, u: Math.max(Date.now(), (prev?.u || 0) + 1) };
   if (coll === 'profiles') {
     for (const a of live('accounts')) if (a.profileId === id) S.vault.accounts[a.id] = { id: a.id, del: true, u: Date.now() + 1 };
-    for (const g of live('goals')) if (g.profileId === id) S.vault.goals[g.id] = { id: g.id, del: true, u: Date.now() + 1 };
+    for (const g of live('cards')) if (g.profileId === id) S.vault.cards[g.id] = { id: g.id, del: true, u: Date.now() + 1 };
   }
   changed();
 }

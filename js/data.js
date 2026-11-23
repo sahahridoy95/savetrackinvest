@@ -1,4 +1,5 @@
 // Derived data for the pages: analysed rows of the open profile, "where it stands today", labels.
+import { cardEvents } from './cardcalc.js';
 import { S, live, settings, on, profileById, put } from './store.js';
 import { analyze, assignSanchayaRates, remindersOf } from './calc.js';
 import { todayISO, diffDays } from './util.js';
@@ -87,7 +88,11 @@ export function totals(list = activeRows()) {
 }
 export const alerts = () => remindersOf(accRows(), todayISO(), 30).filter(i => i.kind !== 'emi' && (i.kind !== 'installment' || i.days <= Math.min(7, settings().reminderDays || 7)));
 export const walletRows = () => accRows().filter(x => isWallet(x.a));
-export const flowEvents = () => eventsOf(rows().filter(x => !isFund(x.a)).map(x => ({ ...x, name: accTitle(x.a) })), settings(), todayISO());
+export const flowEvents = () => {
+  const ev = eventsOf(rows().filter(x => !isFund(x.a)).map(x => ({ ...x, name: accTitle(x.a) })), settings(), todayISO());
+  for (const [w, list] of cardEvents(live('cards').filter(c => c.status !== 'closed'), todayISO())) ev.set(w, [...(ev.get(w) || []), ...list].sort((x, y) => x.date.localeCompare(y.date) || x.amt - y.amt));   // card EMIs due from a linked account
+  return ev;
+};
 /** Money movements of linked savings/current accounts that are due and waiting for "done / not done". */
 export function pendingFlow() {
   const ev = flowEvents(), t = todayISO(), out = [];
