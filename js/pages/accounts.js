@@ -3,7 +3,8 @@ import { ui, setUi } from '../store.js';
 import { emo } from '../faces.js';
 import { L, fmtMoney, typeName } from '../i18n.js';
 import { esc } from '../util.js';
-import { icon, acts, inputs, changes } from '../ui.js';
+import { icon, acts, inputs, changes, submits, sheet, closeSheet, fld } from '../ui.js';
+import { todayISO, addDays } from '../util.js';
 import { accRows as activeRows, nowOf, statusLine, progressOf, typeUI, accTitle, bankBadge, last4, holders, bankShort } from '../data.js';
 import { rerender } from '../main.js';
 import { ring } from '../ui.js';
@@ -16,19 +17,19 @@ export const card = x => {
   const dl = r.daysLeft, cd = r.maturity && a.status !== 'closed' ? (r.matured ? ['bad', L('⚠️ মেয়াদ শেষ', '⚠️ Matured')] : dl <= 0 ? ['ok', L('✅ আজ মেয়াদ', '✅ Matures today')] : dl <= 45 ? ['warn', L(`⏳ ${fN(dl)} দিনে`, `⏳ in ${fN(dl)} days`)] : null) : null;
   return `<button class="acc" style="--tc:${col};${brandStyle(a.bank)}" data-act="go" data-to="a/${esc(a.id)}"><div class="hd">${bankBadge(a)}<div class="nm"><b>${esc(accTitle(a))}</b><small>${esc(sub || holders(a))}</small></div>
     <div class="am"><b>${esc(fmtMoney(Math.round(live ? n.value : n.invested)))}</b><small>${esc(live ? L('আজকের ব্যালেন্স', 'balance today') : r.kind === 'inst' ? L('জমা', 'deposited') : L('আসল', 'principal'))}</small></div>${pr != null ? ring(pr, { size: 44, color: col, late }) : ''}</div>
-    <div class="ft"><span>${cd ? `<span class="cd ${cd[0]}">${esc(cd[1])}</span> ` : ''}${late ? `<span class="badge bad">${esc(L('কিস্তি বাকি', 'overdue'))}</span> ` : ''}${esc(statusLine(x))}</span></div></button>`;
+    <div class="ft"><span>${cd ? `<span class="cd ${cd[0]}">${esc(cd[1])}</span> ` : ''}${late ? `<span class="badge bad">${esc(L('কিস্তি বাকি', 'overdue'))}</span> ` : ''}${cd && r.kind !== 'inst' ? '' : esc(statusLine(x))}</span></div></button>`;
 };
 const filt = () => ui.filter || {};
 function shown() {
   const f = filt(), q = (f.q || '').toLowerCase();
-  return activeRows().filter(x => (!f.type || x.a.type === f.type) && (!q || [x.a.bank, x.a.nick, x.a.accNo, x.a.holder1, x.a.holder2, x.a.org, typeName(x.a.type)].join(' ').toLowerCase().includes(q)))
+  const lim = f.when === 'none' ? null : f.when ? addDays(todayISO(), Number(f.when)) : '';
+  return activeRows().filter(x => (!f.type || x.a.type === f.type) && (!f.bank || bankShort(x.a.bank) === f.bank) && (!f.when || (f.when === 'none' ? !x.r.maturity : x.r.maturity && x.r.maturity <= lim)) && (!q || [x.a.bank, x.a.nick, x.a.accNo, x.a.holder1, x.a.holder2, x.a.org, typeName(x.a.type)].join(' ').toLowerCase().includes(q)))
     .sort((a, b) => (a.r.maturity || '9999').localeCompare(b.r.maturity || '9999'));
 }
 export function html() {
-  const f = filt(), all = activeRows(), types = [...new Set(all.map(x => x.a.type))], list = shown();
-  const body = `<div class="seg" style="margin-bottom:12px"><button class="on" data-act="go" data-to="accounts">${esc(L('চালু হিসাব', 'Active'))}</button><button class="" data-act="go" data-to="archive">${esc(L('বন্ধ হওয়া', 'Closed'))}</button></div><div class="tools"><div class="sr">${icon('search')}<input type="search" data-input="q" value="${esc(f.q || '')}" placeholder="${esc(L('খুঁজুন…', 'Search…'))}"></div>
-    <select data-change="fType" aria-label="${esc(L('ধরন', 'Kind'))}"><option value="">${esc(L('সব ধরন', 'All kinds'))}</option>${types.map(k => `<option value="${esc(k)}" ${f.type === k ? 'selected' : ''}>${esc(typeName(k))}</option>`).join('')}</select></div>
-    <div class="gsel"><span class="mut sm">${esc(L('সাজান', 'Group'))}</span><select data-change="fGroup">${[['', L('মেয়াদ অনুযায়ী', 'By maturity')], ['type', L('ধরন ধরে', 'By kind')], ['bank', L('ব্যাংক ধরে', 'By bank')], ['month', L('মেয়াদের মাস ধরে', 'By maturity month')], ['amount', L('অঙ্ক বেশি → কম', 'By amount')]].map(([v, t]) => `<option value="${v}" ${(f.group || '') === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
+  const f = filt(), all = activeRows(), list = shown(), WH = whenOpts(), chips = [f.type && ['type', typeName(f.type)], f.bank && ['bank', f.bank], f.when && ['when', WH.find(w => w[0] === f.when)?.[1]], f.group && ['group', groupOpts().find(g => g[0] === f.group)?.[1]]].filter(Boolean), nAct = chips.length;
+  const body = `<div class="seg" style="margin-bottom:12px"><button class="on" data-act="go" data-to="accounts">${esc(L('চালু হিসাব', 'Active'))}</button><button class="" data-act="go" data-to="archive">${esc(L('বন্ধ হওয়া', 'Closed'))}</button></div><div class="tools"><div class="sr">${icon('search')}<input type="search" data-input="q" value="${esc(f.q || '')}" placeholder="${esc(L('খুঁজুন…', 'Search…'))}"></div><button class="btn soft fsb" data-act="fSheet" aria-label="${esc(L('ফিল্টার ও সাজান', 'Filter & sort'))}">${icon('sliders')}${nAct ? `<i class="fdot">${esc(fN(nAct, 0))}</i>` : ''}</button></div>
+    ${nAct ? `<div class="chips">${chips.map(([k, t]) => `<button class="chip on" data-act="fClear" data-k="${k}">${esc(t)} ✕</button>`).join('')}<button class="link sm" data-act="fClear" data-k="all">${esc(L('সব মুছুন', 'Clear all'))}</button></div>` : ''}
     <div id="accList">${listHTML(list, all.length)}</div>`;
   return { title: '', body };
 }
@@ -47,5 +48,18 @@ function listHTML(list, total) {
 }
 let tm;
 inputs.q = el => { setUi({ filter: { ...filt(), q: el.value } }); clearTimeout(tm); tm = setTimeout(() => { document.getElementById('accList').innerHTML = listHTML(shown(), activeRows().length); }, 150); };
-changes.fGroup = el => { setUi({ filter: { ...filt(), group: el.value } }); rerender(); };
-changes.fType = el => { setUi({ filter: { ...filt(), type: el.value } }); rerender(); };
+
+const whenOpts = () => [['', L('যেকোনো সময়', 'Any time')], ['30', L('৩০ দিনের মধ্যে শেষ', 'Ends within 30 days')], ['90', L('৩ মাসের মধ্যে শেষ', 'Within 3 months')], ['180', L('৬ মাসের মধ্যে শেষ', 'Within 6 months')], ['365', L('১ বছরের মধ্যে শেষ', 'Within a year')], ['none', L('মেয়াদ নেই (সঞ্চয়ী/ফান্ড)', 'No maturity')]];
+const groupOpts = () => [['', L('মেয়াদ অনুযায়ী', 'By maturity')], ['type', L('ধরন ধরে', 'By kind')], ['bank', L('ব্যাংক ধরে', 'By bank')], ['month', L('মেয়াদের মাস ধরে', 'By maturity month')], ['amount', L('অঙ্ক বেশি → কম', 'By amount')]];
+/* one sheet for every filter and the sort order */
+acts.fSheet = () => {
+  const f = filt(), all = activeRows(), types = [...new Set(all.map(x => x.a.type))], banks = [...new Set(all.map(x => bankShort(x.a.bank)).filter(Boolean))].sort(), sel = (n, list, cur) => `<select name="${n}">${list.map(([v, t]) => `<option value="${esc(v)}" ${(cur || '') === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  sheet(`<form data-submit="fApply"><h3>${esc(L('ফিল্টার ও সাজান', 'Filter & sort'))}</h3>
+  ${fld(L('ধরন', 'Kind'), sel('type', [['', L('সব ধরন', 'All kinds')], ...types.map(k => [k, typeName(k)])], f.type))}
+  ${fld(L('ব্যাংক / প্রতিষ্ঠান', 'Bank'), sel('bank', [['', L('সব ব্যাংক', 'All banks')], ...banks.map(b => [b, b])], f.bank))}
+  ${fld(L('মেয়াদ কখন শেষ', 'Ends'), sel('when', whenOpts(), f.when))}
+  ${fld(L('সাজান ও ভাগ করুন', 'Sort & group'), sel('group', groupOpts(), f.group))}
+  <div class="row2"><button class="btn block" type="submit">${esc(L('দেখান', 'Show'))}</button><button type="button" class="btn soft block" data-act="fClear" data-k="all">${esc(L('সব মুছুন', 'Clear'))}</button></div></form>`);
+};
+submits.fApply = f => { setUi({ filter: { ...filt(), type: f.type.value, bank: f.bank.value, when: f.when.value, group: f.group.value } }); closeSheet(); rerender(); };
+acts.fClear = el => { const k = el.dataset.k; setUi({ filter: k === 'all' ? { q: filt().q } : { ...filt(), [k]: '' } }); closeSheet(); rerender(); };
