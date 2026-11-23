@@ -1,7 +1,7 @@
 // Entry: boot, router, shell (header + tabs), delegated events, lock, updates.
 import { emo } from './faces.js';
 import { fixLogos, fixColors } from './translit.js';
-import { autoRules, initPull, dropMini } from './extras2.js';
+import { autoRules, autoHolidays, initPull, dropMini } from './extras2.js';
 import { refreshWeather } from './weather.js';
 import { S, ui, setUi, profiles, profileById, on, resume, flush, flushUi, hasAnyUser, settings, live, loadUi, put, newId } from './store.js';
 import { db, persist } from './db.js';
@@ -122,7 +122,7 @@ export function introOnce() {
 export function enterProfile(id) {
   const p = profileById(id); if (!p) return false;
   S.profileId = id; setUi({ profileId: id });
-  setLang(p.lang || 'bn'); applyLook(); try { fixLogos(); fixColors(); refreshWeather(); autoRules(); } catch (e) { console.error(e); }
+  setLang(p.lang || 'bn'); applyLook(); try { fixLogos(); fixColors(); refreshWeather(); autoRules(); autoHolidays(); } catch (e) { console.error(e); }
   setBrandOverrides(settings().bankColors, settings().bankLogos); setHolidays(settings().holidays);
   go('home', { replace: true }); return true;
 }

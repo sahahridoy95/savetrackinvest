@@ -41,9 +41,21 @@ export async function autoRules() {
     const r = await fetch('rules.json?x=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const rules = await r.json(); localStorage.setItem('sti_rules_day', day);
     const st = settings(); if (rules.version && rules.version === st.rulesVer) { if (Array.isArray(rules.occasions)) setOccasions(rules.occasions); return; }
     const patch = { rulesVer: rules.version }; if (rules.tax) patch.tax = { ...st.tax, ...rules.tax }; if (rules.slabs) patch.slabs = rules.slabs; if (rules.sanchaya) patch.sanchaya = rules.sanchaya; if (rules.prizeBond) patch.prizeBond = rules.prizeBond;
-    if (Array.isArray(rules.holidays)) { patch.holidays = rules.holidays; setHolidays(rules.holidays); } if (Array.isArray(rules.occasions)) setOccasions(rules.occasions);
+    if (Array.isArray(rules.holidays)) { patch.holidays = [...new Set([...rules.holidays, ...(st.holidaysAuto || [])])]; setHolidays(patch.holidays); } if (Array.isArray(rules.occasions)) setOccasions(rules.occasions);
     saveSettings(patch);
   } catch { /* stay as is */ }
+}
+
+/* ---- public holidays refreshed from a public calendar for this year and next, once a month (online only). Instalment dates that fall on them move to the next working day. ---- */
+export async function autoHolidays() {
+  try {
+    if (!navigator.onLine) return; const ym = todayISO().slice(0, 7); if (localStorage.getItem('sti_hol_month') === ym) return;
+    const y = Number(ym.slice(0, 4)), got = [];
+    for (const yr of [y, y + 1]) { const r = await fetch(`https://date.nager.at/api/v3/PublicHolidays/${yr}/BD`, { cache: 'no-store' }); if (!r.ok) return; const j = await r.json(); if (Array.isArray(j)) for (const h of j) if (/^\d{4}-\d\d-\d\d$/.test(h?.date || '')) got.push(h.date); }
+    localStorage.setItem('sti_hol_month', ym); if (!got.length) return;
+    const st = settings(), all = [...new Set([...(st.holidays || []).map(x => (typeof x === 'string' ? x : x.date)), ...got])].filter(Boolean).sort();
+    saveSettings({ holidays: all, holidaysAuto: [...new Set([...(st.holidaysAuto || []), ...got])].sort(), holidaysAt: todayISO() }); setHolidays(all);
+  } catch { /* offline or blocked: the built-in list still works */ }
 }
 
 /* ---- pull down at the top of a page to refresh weather and data ---- */
