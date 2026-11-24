@@ -82,8 +82,13 @@ function header() {
 }
 const tab = (to, ic, bn, en) => `<button class="t ${route.name === to ? 'on' : ''}" data-act="go" data-to="${to}">${icon(ic)}<span>${esc(L(bn, en))}</span></button>`;
 /* the + button stays fixed in the middle; the other tabs scroll sideways (same bar on phone and computer) */
-const dock = () => `<nav class="dock"><div class="dsc dl">${tab('home', 'home', 'ড্যাশবোর্ড', 'Dashboard')}${tab('accounts', 'wallet', 'হিসাব', 'Accounts')}${tab('funds', 'fund', 'ফান্ড', 'Funds')}</div><button class="plus" data-act="go" data-to="add" aria-label="${esc(L('নতুন যোগ করুন', 'Add new'))}">${icon('plus')}</button><div class="dsc dr">${tab('cards', 'card', 'কার্ড', 'Cards')}${tab('menu', 'grid', 'বিবিধ', 'Misc')}${tab('settings', 'sliders', 'সেটিংস', 'Settings')}</div></nav>`;
-const dockFocus = () => document.querySelectorAll('.dsc').forEach(sc => { const on = sc.querySelector('.t.on'); if (!on) { sc.scrollLeft = sc.scrollTop = 0; return; } const r = sc.getBoundingClientRect(), o = on.getBoundingClientRect(), v = sc.scrollHeight > sc.clientHeight + 4 && sc.scrollWidth <= sc.clientWidth + 4; if (v) sc.scrollTop += o.top - r.top - (r.height - o.height) / 2; else sc.scrollLeft += o.left - r.left - (r.width - o.width) / 2; });
+const dock = () => `<nav class="dock"><div class="dsc">${tab('home', 'home', 'ড্যাশবোর্ড', 'Dashboard')}${tab('accounts', 'wallet', 'হিসাব', 'Accounts')}<i class="gap"></i>${tab('funds', 'fund', 'ফান্ড', 'Funds')}${tab('cards', 'card', 'কার্ড', 'Cards')}${tab('menu', 'grid', 'বিবিধ', 'Misc')}${tab('settings', 'sliders', 'সেটিংস', 'Settings')}</div><button class="plus" data-act="go" data-to="add" aria-label="${esc(L('নতুন যোগ করুন', 'Add new'))}">${icon('plus')}</button></nav>`;
+/* five slots are visible; the active tab always stays in view (never under the fixed +); a gentle nudge every 5 minutes shows that the bar scrolls */
+const dockFocus = () => { const sc = document.querySelector('.dsc'); if (!sc) return; const kids = [...sc.children], i = kids.findIndex(k => k.classList.contains('on')), w = sc.clientWidth / 5, start = i >= 5 ? 2 : 0; sc.style.scrollSnapType = 'none'; sc.scrollLeft = start * w; sc.style.scrollSnapType = ''; };
+let nudgeAt = 0;
+const dockNudge = () => { const sc = document.querySelector('.dsc'); if (!sc || document.hidden || document.getElementById('sheet') || Date.now() - nudgeAt < 20000) return; const home = sc.scrollLeft, w = sc.clientWidth / 5, to = home > w * 1.5 ? 0 : w * 2; sc.style.scrollSnapType = 'none'; sc.scrollTo({ left: to, behavior: 'smooth' }); setTimeout(() => { sc.scrollTo({ left: home, behavior: 'smooth' }); setTimeout(() => { sc.style.scrollSnapType = ''; }, 600); }, 1100); };
+setInterval(dockNudge, 5 * 60 * 1000); setTimeout(dockNudge, 7000);
+document.addEventListener('touchstart', e => { if (e.target.closest?.('.dsc')) nudgeAt = Date.now(); }, { passive: true }); document.addEventListener('wheel', e => { if (e.target.closest?.('.dsc')) nudgeAt = Date.now(); }, { passive: true });
 function render() {
   route = parse();
   const root = $('#app');

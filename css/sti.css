@@ -448,7 +448,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:.84rem}.cmp th{text-alig
 .cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
 .cst{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px}.cst small{display:block;color:var(--mut);font-size:.74rem}.cst b{font-size:1.02rem;font-variant-numeric:tabular-nums}.cst.warn{border-color:var(--bad)}
 
-.fsb{position:relative;width:46px;flex:none;padding:0;display:grid;place-items:center}.fdot{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;background:var(--ac);color:#04251a;font-size:.7rem;font-style:normal;display:grid;place-items:center;padding:0 4px}
+.fsb{position:relative;width:46px;flex:none;padding:0;display:grid;place-items:center;overflow:visible!important}.fsb .ic{width:22px;height:22px}.fdot{position:absolute;top:-7px;right:-7px;z-index:2;box-shadow:0 0 0 2px var(--bg);min-width:18px;height:18px;border-radius:9px;background:var(--ac);color:#04251a;font-size:.7rem;font-style:normal;display:grid;place-items:center;padding:0 4px}
 
 /* amounts: aligned digits everywhere */
 .big,.am b,.mini b,.chv b,.cst b,.ifr b,.set b,.kv b,.hero b{font-variant-numeric:tabular-nums}
@@ -469,12 +469,12 @@ table.cmp{width:100%;border-collapse:collapse;font-size:.84rem}.cmp th{text-alig
 .cpeek{padding:4px 14px 14px}.cfbtn{display:block;width:100%;border:0;background:none;padding:0;cursor:pointer;color:inherit}
 
 /* dock v2: fixed + in the middle, two scrollers beside it */
-.dock{display:flex!important;grid-template-columns:none!important;padding:0 4px}
-.dock .dsc{flex:1 1 0;min-width:0;display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;height:100%}
+.dock{display:block!important;padding:0}
+.dock .dsc{position:absolute;inset:0;display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;border-radius:26px}
 .dock .dsc::-webkit-scrollbar{display:none}
-.dock .dsc .t{flex:0 0 50%;scroll-snap-align:center;font-size:.66rem;white-space:nowrap}
-.dock .plus{flex:none;margin:0 6px}
-
+.dock .dsc .t,.dock .dsc .gap{flex:0 0 20%;scroll-snap-align:start;min-width:0}
+.dock .dsc .t{font-size:.66rem;white-space:nowrap}
+.dock .plus{position:absolute;left:50%;top:-20px;transform:translateX(-50%);margin:0;z-index:2}.dock .plus:active{transform:translateX(-50%) scale(.9) rotate(90deg)}
 .ib.sm{width:34px;height:34px;flex:none;border-radius:12px}.ib.sm .ic{width:17px;height:17px}
 
 /* gold (default) theme: the hero card is gold-brown too (it used to keep the logo's blue-violet); the graph stays light so it is always visible */
@@ -487,3 +487,15 @@ body::before{content:"";position:fixed;inset:-20%;pointer-events:none;z-index:0;
 @keyframes ambmove{from{transform:translate(-4%,-3%) scale(1)}to{transform:translate(5%,4%) scale(1.12)}}
 [data-scheme=light] body::before{opacity:.55}
 @media (prefers-reduced-motion:reduce){body::after,body::before{animation:none}}
+
+/* gold (default) theme: its own pattern — a lattice of diamonds with a centre dot, clearly visible */
+[data-accent=gold]{--patD:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64' fill='none' stroke='%23f3c969' stroke-opacity='.2' stroke-width='1'%3E%3Cpath d='M32 2 62 32 32 62 2 32z'/%3E%3Cpath d='M32 16 48 32 32 48 16 32z'/%3E%3Ccircle cx='32' cy='32' r='2'/%3E%3C/svg%3E");--patL:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64' fill='none' stroke='%237a5200' stroke-opacity='.2' stroke-width='1'%3E%3Cpath d='M32 2 62 32 32 62 2 32z'/%3E%3Cpath d='M32 16 48 32 32 48 16 32z'/%3E%3Ccircle cx='32' cy='32' r='2'/%3E%3C/svg%3E")}
+/* card faces: six distinct patterns so same-bank, same-network cards never look alike */
+.cface .cfbg{filter:hue-rotate(var(--hr,0deg)) brightness(var(--br,1))}
+.cface .cfbg::after{content:"";position:absolute;inset:0;opacity:1}
+.cface.p0 .cfbg::after{background:repeating-linear-gradient(45deg,rgba(255,255,255,.11) 0 2px,transparent 2px 15px)}
+.cface.p1 .cfbg::after{background:repeating-radial-gradient(circle at 100% 0,rgba(255,255,255,.13) 0 2px,transparent 2px 17px)}
+.cface.p2 .cfbg::after{background:radial-gradient(rgba(255,255,255,.2) 1.6px,transparent 2.2px) 0 0/14px 14px}
+.cface.p3 .cfbg::after{background:repeating-linear-gradient(-28deg,rgba(255,255,255,.09) 0 24px,transparent 24px 48px)}
+.cface.p4 .cfbg::after{background:linear-gradient(rgba(255,255,255,.1) 1px,transparent 1px) 0 0/18px 18px,linear-gradient(90deg,rgba(255,255,255,.1) 1px,transparent 1px) 0 0/18px 18px}
+.cface.p5 .cfbg::after{background:repeating-radial-gradient(circle at 0 100%,rgba(255,255,255,.13) 0 2px,transparent 2px 17px)}

@@ -10,7 +10,7 @@ const pctOf = v => { const n = parseNum(normDigits(String(v ?? ''))); return Num
 /* form pieces: name 1 + share, name 2 (share = the rest) */
 export const nomFields = (a, label = L('নমিনি', 'Nominee')) => { const l = nomList(a), n1 = l[0], n2 = l[1];
   return `${fld(label + L(' ১', ' 1'), `<input name="nominee" value="${esc(n1?.n || '')}" list="dlPerson">`, L('পরিবারের কেউ আপনার অবর্তমানে যেন সহজে জানতে পারে', 'So your family can find it easily'))}
-  ${fld(L('নমিনি ২ (ঐচ্ছিক)', 'Second nominee (optional)'), `<input name="nominee2" value="${esc(n2?.n || '')}" list="dlPerson">`)}
+  ${fld(label + L(' ২ (ঐচ্ছিক)', ' 2 (optional)'), `<input name="nominee2" value="${esc(n2?.n || '')}" list="dlPerson">`)}
   ${fld(L('প্রথম জনের অংশ % (বাকিটা দ্বিতীয় জনের)', 'First one’s share % (rest goes to the second)'), `<input name="nomPct" inputmode="decimal" value="${esc(n2 ? n1.p : '')}" placeholder="${esc(L('দুজন হলে লিখুন, যেমন ৬০', 'If two, e.g. 60'))}">`)}`; };
 
 /* read the three fields → { noms, nominee, err } */
