@@ -5,7 +5,7 @@ import { L, fmtMoney, typeName } from '../i18n.js';
 import { esc } from '../util.js';
 import { icon, acts, inputs, changes, submits, sheet, closeSheet, fld } from '../ui.js';
 import { todayISO, addDays } from '../util.js';
-import { accRows as activeRows, nowOf, statusLine, progressOf, typeUI, accTitle, bankBadge, last4, holders, bankShort } from '../data.js';
+import { GROUPS, accRows as activeRows, nowOf, statusLine, progressOf, typeUI, accTitle, bankBadge, last4, holders, bankShort } from '../data.js';
 import { rerender } from '../main.js';
 import { ring } from '../ui.js';
 import { brandStyle } from '../brand.js';
@@ -23,11 +23,11 @@ const filt = () => ui.filter || {};
 function shown() {
   const f = filt(), q = (f.q || '').toLowerCase();
   const lim = f.when === 'none' ? null : f.when ? addDays(todayISO(), Number(f.when)) : '';
-  return activeRows().filter(x => (!f.type || x.a.type === f.type) && (!f.bank || bankShort(x.a.bank) === f.bank) && (!f.when || (f.when === 'none' ? !x.r.maturity : x.r.maturity && x.r.maturity <= lim)) && (!q || [x.a.bank, x.a.nick, x.a.accNo, x.a.holder1, x.a.holder2, x.a.org, typeName(x.a.type)].join(' ').toLowerCase().includes(q)))
+  return activeRows().filter(x => (!f.cat || GROUPS.find(g => g.id === f.cat)?.types.includes(x.a.type)) && (!f.type || x.a.type === f.type) && (!f.bank || bankShort(x.a.bank) === f.bank) && (!f.when || (f.when === 'none' ? !x.r.maturity : x.r.maturity && x.r.maturity <= lim)) && (!q || [x.a.bank, x.a.nick, x.a.accNo, x.a.holder1, x.a.holder2, x.a.org, typeName(x.a.type)].join(' ').toLowerCase().includes(q)))
     .sort((a, b) => (a.r.maturity || '9999').localeCompare(b.r.maturity || '9999'));
 }
 export function html() {
-  const f = filt(), all = activeRows(), list = shown(), WH = whenOpts(), chips = [f.type && ['type', typeName(f.type)], f.bank && ['bank', f.bank], f.when && ['when', WH.find(w => w[0] === f.when)?.[1]], f.group && ['group', groupOpts().find(g => g[0] === f.group)?.[1]]].filter(Boolean), nAct = chips.length;
+  const f = filt(), all = activeRows(), list = shown(), WH = whenOpts(), chips = [f.cat && ['cat', L(GROUPS.find(g => g.id === f.cat)?.bn, GROUPS.find(g => g.id === f.cat)?.en)], f.type && ['type', typeName(f.type)], f.bank && ['bank', f.bank], f.when && ['when', WH.find(w => w[0] === f.when)?.[1]], f.group && ['group', groupOpts().find(g => g[0] === f.group)?.[1]]].filter(Boolean), nAct = chips.length;
   const body = `<div class="seg" style="margin-bottom:12px"><button class="on" data-act="go" data-to="accounts">${esc(L('চালু হিসাব', 'Active'))}</button><button class="" data-act="go" data-to="archive">${esc(L('বন্ধ হওয়া', 'Closed'))}</button></div><div class="tools"><div class="sr">${icon('search')}<input type="search" data-input="q" value="${esc(f.q || '')}" placeholder="${esc(L('খুঁজুন…', 'Search…'))}"></div><button class="btn soft fsb" data-act="fSheet" aria-label="${esc(L('ফিল্টার ও সাজান', 'Filter & sort'))}">${icon('sliders')}${nAct ? `<i class="fdot">${esc(fN(nAct, 0))}</i>` : ''}</button></div>
     ${nAct ? `<div class="chips">${chips.map(([k, t]) => `<button class="chip on" data-act="fClear" data-k="${k}">${esc(t)} ✕</button>`).join('')}<button class="link sm" data-act="fClear" data-k="all">${esc(L('সব মুছুন', 'Clear all'))}</button></div>` : ''}
     <div id="accList">${listHTML(list, all.length)}</div>`;

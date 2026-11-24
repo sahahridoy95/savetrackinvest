@@ -26,8 +26,10 @@ import { addDemo, demoCount, removeDemo } from '../demo.js';
 
 /* ---------------- Menu ---------------- */
 const TILES = [
-  ['records', 'receipt', '#e8590c', ['রেকর্ড ও স্টেটমেন্ট', 'Records & statements'], ['আর্থিক তথ্যপত্র ও কর-বছর', 'Financial & tax record']],
-  ['need', 'coin', '#d9480f', ['টাকা লাগবে?', 'Need money?'], ['কোনটা ভাঙলে কম ক্ষতি', 'What to use first']],
+  ['records', 'receipt', '#e8590c', ['রেকর্ড ও স্টেটমেন্ট', 'Records & statements'], ['আর্থিক তথ্যপত্র ও কর-বছর', 'Financial & tax-year statements']],
+  ['backup', 'lock', '#1c7ed6', ['নিরাপত্তা ও তথ্য', 'Security & data'], ['অটো-ব্যাকআপ, পিন, আঙুলের ছাপ, ইমেইল রিকভারি', 'Backup, PIN, fingerprint, email recovery']],
+  ['settings', 'sliders', '#2f9e44', ['সেটিংস', 'Settings'], ['ভাষা, থিম, রং, কর-বছর ও নিয়ম', 'Language, theme, colour, tax year & rules']],
+  ['about', 'info', '#845ef7', ['অ্যাপ সম্পর্কে', 'About the app'], ['সংস্করণ, আপডেট, গোপনীয়তা', 'Version, update, privacy']],
 ];
 export const Menu = { html() {
   const tiles = TILES;
@@ -73,12 +75,11 @@ acts.doLogout = async () => { if (await confirmSheet({ title: L('লগআউট
 const ACC = { gold: 'linear-gradient(135deg,#f8e2a0,#c8921f)', emerald: 'linear-gradient(135deg,#9bf5d3,#0fa578)', sapphire: 'linear-gradient(135deg,#b4c6ff,#3d62e8)', rose: 'linear-gradient(135deg,#ffc0cf,#e0456f)', violet: 'linear-gradient(135deg,#d9ccff,#6d3fe0)', slate: 'linear-gradient(135deg,#e6eaf4,#6f7a94)' };
 export const Settings = { html() {
   const p = profile(), st = settings(), fm = st.fyStartMonth || 7, MN = L(['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'].join('|'), 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec').split('|');
-  return { title: '', body: `<div class="menu">${[['backup', 'lock', '#1c7ed6', L('নিরাপত্তা ও তথ্য', 'Security & data'), L('অটো-ব্যাকআপ, পিন, আঙুলের ছাপ, ইমেইল রিকভারি', 'Backup, PIN, fingerprint, email recovery')], ['about', 'info', '#845ef7', L('অ্যাপ সম্পর্কে', 'About the app'), L('সংস্করণ, আপডেট, গোপনীয়তা', 'Version, update, privacy')]].map(([to, ic, col, t, sm]) => `<button class="mt" data-act="go" data-to="${to}"><span class="tic" style="--c:${col}">${icon(ic)}</span><b>${esc(t)}</b><small>${esc(sm)}</small></button>`).join('')}</div><div class="sec"><h3>${esc(L('দেখতে', 'Look & feel'))}</h3></div><div class="card">
+  return { title: '', body: `<div class="sec"><h3>${esc(L('দেখতে', 'Look & feel'))}</h3></div><div class="card">
     <div class="set"><b>${esc(L('ভাষা', 'Language'))}</b><div class="seg" style="min-width:150px"><button data-act="setLang" data-v="bn" class="${getLang() === 'bn' ? 'on' : ''}">বাংলা</button><button data-act="setLang" data-v="en" class="${getLang() === 'en' ? 'on' : ''}">English</button></div></div>
     <div class="set"><b>${esc(L('থিম', 'Theme'))}</b><div class="seg" style="min-width:230px">${[['auto', L('অটো', 'Auto')], ['light', icon('sun')], ['dark', icon('moon')]].map(([v, t]) => `<button data-act="setMode" data-v="${v}" class="${(p?.mode || 'dark') === v ? 'on' : ''}">${v === 'auto' || v === 'black' ? esc(t) : t}</button>`).join('')}</div></div>
     <div class="set"><b>${esc(L('রং', 'Colour'))}</b><div class="row">${Object.entries(ACC).map(([k, c]) => `<button class="swatch ${(p?.theme || 'gold') === k ? 'on' : ''}" style="--g:${c}" data-act="setAccent" data-v="${k}" aria-label="${k}"></button>`).join('')}</div></div>
   </div>${installCard()}<div class="sec"><h3>${esc(L('কাজ ও নিয়ম', 'Work & rules'))}</h3></div><div class="card">
-    <div class="set"><div><b>${esc(L('ধনী-স্তরের কার্ড (হোম)', 'Wealth-level card (Home)'))}</b><small>${esc(L('হোমে "আপনি এখন কোন স্তরে" কার্ডটি দেখান', 'Show the “where you stand” card on Home'))}</small></div><button class="sw ${st.hideCls ? '' : 'on'}" data-act="setCls" aria-label="level card"></button></div>
     <div class="set"><div><b>${esc(L('পরিশোধ হয়েছে ধরে নিন', 'Assume payments are done'))}</b><small>${esc(L('লিংক করা হিসাবে তারিখ এলে নিজে নিশ্চিত হবে, ফেরত নেওয়া যাবে', 'On the due date, linked accounts update by themselves; undo is offered'))}</small></div><button class="sw ${st.autoFlow ? 'on' : ''}" data-act="setAuto" aria-label="auto"></button></div>
     <div class="set"><div><b>${esc(L('টিআইএন সার্টিফিকেট আছে', 'TIN certificate'))}</b><small>${esc(L('নতুন হিসাবে ডিফল্ট: কর ১০% / নেই হলে ১৫%', 'Default for new accounts: tax 10% / 15% if none'))}</small></div><button class="sw ${p?.hasTin !== false ? 'on' : ''}" data-act="setTin" aria-label="tin"></button></div>
     <div class="set"><div><b>${esc(L('কর-বছর শুরু', 'Tax year starts'))}</b><small>${esc(L('নিয়ম বদলালে এখানে মাস বদলে নিন (জুলাই–জুন বা এপ্রিল–মার্চ)', 'Change the month if the rule changes (Jul–Jun or Apr–Mar)'))}</small></div><select data-change="fyStart" style="min-width:96px">${MN.map((m, i) => `<option value="${i + 1}" ${fm === i + 1 ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></div></div>
@@ -93,7 +94,6 @@ acts.setLang = el => { const l = el.dataset.v; setLang(l); dev.set({ lang: l });
 acts.setMode = el => upd({ mode: el.dataset.v });
 acts.setAccent = el => upd({ theme: el.dataset.v });
 acts.setTin = () => upd({ hasTin: profile().hasTin === false });
-acts.setCls = () => { saveSettings({ hideCls: !settings().hideCls }); toast(settings().hideCls ? L('কার্ড বন্ধ', 'Card hidden') : L('কার্ড চালু ✓', 'Card shown ✓')); rerender(); };
 acts.setAuto = () => { saveSettings({ autoFlow: !settings().autoFlow }); toast(settings().autoFlow ? L('চালু ✓', 'On ✓') : L('বন্ধ', 'Off')); rerender(); };
 acts.demoOff = () => { removeDemo(profile().id); rerender(); };
 acts.rulesUpdate = async () => {

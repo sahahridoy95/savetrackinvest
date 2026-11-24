@@ -11,9 +11,9 @@ import { icon } from './ui.js';
 
 export const HIDDEN_TYPES = ['loan'];                                 // kept in the data, not shown for now
 export const GROUPS = [
-  { id: 'bank', bn: 'ব্যাংক ও আর্থিক প্রতিষ্ঠান', en: 'Banks & institutions', types: ['fdr', 'dps', 'mis', 'double', 'triple', 'nbfi'] },
-  { id: 'govt', bn: 'সরকারি সঞ্চয়', en: 'Government savings', types: ['sanchaya', 'postal'] },
-  { id: 'other', bn: 'হিসাব ও অন্যান্য', en: 'Accounts & others', types: ['savings', 'current', 'pension', 'insurance', 'other'] },
+  { id: 'bank', bn: 'ব্যাংক ও প্রতিষ্ঠান', en: 'Banks & institutions', types: ['savings', 'current', 'fdr', 'dps', 'mis', 'double', 'triple', 'sanchaya', 'lumpsum', 'sip', 'postal', 'nbfi', 'prizebond', 'other'] },
+  { id: 'scheme', bn: 'স্কিম', en: 'Schemes', types: ['pension', 'insurance'] },
+  { id: 'fund', bn: 'ফান্ড, শেয়ার ও বিল', en: 'Funds, shares & bills', types: ['mfund', 'share', 'tbill'] },
 ];
 export const TYPE_UI = {
   fdr: ['bank', '#5b7cff'], dps: ['repeat', '#ff8a3d'], sip: ['trend', '#19c7a0'], mis: ['drop', '#2fa8ff'], lumpsum: ['coin', '#e9b53a'], mfund: ['fund', '#8b6bff'], share: ['trend', '#19c7a0'],

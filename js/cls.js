@@ -58,7 +58,7 @@ const GREET = [  // one per band: [pose, [bn, en] headline, [bn, en] sub]
   ['rich', ['কোটিপতি! আপনি তো বিলিয়নিয়ার!', 'Crorepati! You’re a billionaire!'], ['অসাধারণ! নমিনি ও কাগজপত্র হালনাগাদ রাখুন।', 'Outstanding! Keep nominees and papers current.']],
 ];
 export function clsCard() {
-  if (settings().hideCls) return ''; const c = clsData(); if (!c.hasData) return '';
+  const c = clsData(); if (!c.hasData) return '';
   const bo = bandOf(c.overNow), bp = bandOf(c.overPrev), bf = bandOf(c.proj.over), g = GREET[bo];
   const head = L(g[1][0], g[1][1]), sub = L(g[2][0], g[2][1]);
   const past = c.overPrev > 0 ? (bp === bo ? L(`গত মাসেও আপনি ${bandName(bp)} ছিলেন`, `Last month you were “${bandName(bp)}” too`) : L(`গত মাসে আপনি ${bandName(bp)} ছিলেন`, `Last month you were “${bandName(bp)}”`)) : '';

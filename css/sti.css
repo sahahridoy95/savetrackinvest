@@ -469,12 +469,14 @@ table.cmp{width:100%;border-collapse:collapse;font-size:.84rem}.cmp th{text-alig
 .cpeek{padding:4px 14px 14px}.cfbtn{display:block;width:100%;border:0;background:none;padding:0;cursor:pointer;color:inherit}
 
 /* dock v2: fixed + in the middle, two scrollers beside it */
-.dock{display:block!important;padding:0}
-.dock .dsc{position:absolute;inset:0;display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;border-radius:26px}
-.dock .dsc::-webkit-scrollbar{display:none}
-.dock .dsc .t,.dock .dsc .gap{flex:0 0 20%;scroll-snap-align:start;min-width:0}
-.dock .dsc .t{font-size:.66rem;white-space:nowrap}
-.dock .plus{position:absolute;left:50%;top:-20px;transform:translateX(-50%);margin:0;z-index:2}.dock .plus:active{transform:translateX(-50%) scale(.9) rotate(90deg)}
+.dock{display:grid!important;grid-template-columns:1fr 1fr 78px 1fr 1fr;align-items:center;padding:0 4px}
+.dock .plus{position:relative;top:-20px;left:auto;transform:none;justify-self:center;margin:0}.dock .plus:active{transform:scale(.9) rotate(90deg)}
+.crumb{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:var(--ac);font-weight:700;font-size:.92rem;padding:2px 0 10px;cursor:pointer}.crumb .ic{width:16px;height:16px}
+.gcard{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1px solid var(--glass-bd);background:var(--glass);border-radius:22px;padding:16px;margin:0 0 12px;cursor:pointer;color:var(--ink);box-shadow:0 10px 24px -16px rgba(0,0,0,.6);transition:transform .18s,border-color .25s}
+.gcard:hover{border-color:var(--tc)}.gcard:active{transform:scale(.98)}
+.gcard .tic{flex:none;margin:0}.gcard .gm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.gcard .gm b{font-size:1.04rem}.gcard .gm small{color:var(--mut)}
+.gcard .gchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.gcard .gchips em{font-style:normal;font-size:.74rem;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,var(--tc) 16%,transparent);color:var(--ink)}
+.gcard .gv{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-variant-numeric:tabular-nums}.gcard .gv b{font-size:1.05rem}.gcard .gv i{color:var(--mut);display:grid}.gcard .gv .ic{width:16px;height:16px}
 .ib.sm{width:34px;height:34px;flex:none;border-radius:12px}.ib.sm .ic{width:17px;height:17px}
 
 /* gold (default) theme: the hero card is gold-brown too (it used to keep the logo's blue-violet); the graph stays light so it is always visible */
@@ -499,3 +501,4 @@ body::before{content:"";position:fixed;inset:-20%;pointer-events:none;z-index:0;
 .cface.p3 .cfbg::after{background:repeating-linear-gradient(-28deg,rgba(255,255,255,.09) 0 24px,transparent 24px 48px)}
 .cface.p4 .cfbg::after{background:linear-gradient(rgba(255,255,255,.1) 1px,transparent 1px) 0 0/18px 18px,linear-gradient(90deg,rgba(255,255,255,.1) 1px,transparent 1px) 0 0/18px 18px}
 .cface.p5 .cfbg::after{background:repeating-radial-gradient(circle at 0 100%,rgba(255,255,255,.13) 0 2px,transparent 2px 17px)}
+.big-h{font-size:1.15rem!important;letter-spacing:.02em}

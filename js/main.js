@@ -26,11 +26,14 @@ import * as Lock from './pages/lock.js';
 import * as Funds from './pages/funds.js';
 import * as Charts from './pages/charts.js';
 import * as Cards from './pages/cards.js';
+import * as Hub from './pages/hub.js';
 import { snapToday } from './snap.js';
 import { startCloud } from './cloud.js';
 import { initUpdates } from './update.js';
 
-const MAIN = ['home', 'accounts', 'funds', 'cards', 'menu', 'settings'];
+const MAIN = ['home', 'assets', 'liabs', 'accounts', 'funds', 'cards', 'menu', 'settings'];
+const TAB = { accounts: 'assets', funds: 'assets', cards: 'liabs', settings: 'menu' };            // which bottom tab stays lit on a sub-page
+const CRUMB = { accounts: ['assets', 'সম্পদ', 'Assets'], funds: ['assets', 'সম্পদ', 'Assets'], cards: ['liabs', 'দায়', 'Liabilities'] };
 const PEEK = {
   backup: ['shield', 'আপনার ডেটা আমি আগলে রাখি', 'I keep your data safe'], security: ['shield', 'লক ঠিক রাখুন, নিশ্চিন্তে থাকুন', 'Keep the lock on and relax'],
   settings: ['fix', 'নিজের মতো সাজিয়ে নিন', 'Make it yours'], tax: ['write', 'করের হিসাব আমি টুকে রাখছি', 'I am noting down your tax'],
@@ -40,7 +43,7 @@ const PEEK = {
 };
 const peek = n => { const k = PEEK[n]; return k ? `<div class="pg-peek">${emo(k[0], 56)}<p class="mut sm">${esc(L(k[1], k[2]))}</p></div>` : ''; };
 const PAGES = {
-  home: Home, accounts: Accounts, funds: Funds.Funds, navs: Funds.Navs, menu: More.Menu, add: Add, edit: Add, a: Detail, tax: Tax, nominee: Nominee, need: Need,
+  home: Home, assets: Hub.Assets, liabs: Hub.Liabs, accounts: Accounts, funds: Funds.Funds, navs: Funds.Navs, menu: More.Menu, add: Add, edit: Add, a: Detail, tax: Tax, nominee: Nominee, need: Need,
   archive: More.Archive, backup: More.Backup, security: More.Backup, settings: More.Settings, profiles: More.Profiles, records: More.Records, about: More.About, chart: Charts, cards: Cards.Cards, card: Cards.Card,
 };
 let route = { name: 'home', id: '' }, lastKey = '';
@@ -80,15 +83,10 @@ function header() {
   }
   return `<header class="top"><button class="ib" data-act="back" aria-label="${esc(L('পেছনে', 'Back'))}">${icon('back')}</button><div class="ttl" id="pgTitle"></div><button class="ib bare" data-act="homeRefresh" aria-label="${esc(L('হোমে যান', 'Go home'))}">${LOGO(28)}</button></header>`;
 }
-const tab = (to, ic, bn, en) => `<button class="t ${route.name === to ? 'on' : ''}" data-act="go" data-to="${to}">${icon(ic)}<span>${esc(L(bn, en))}</span></button>`;
-/* the + button stays fixed in the middle; the other tabs scroll sideways (same bar on phone and computer) */
-const dock = () => `<nav class="dock"><div class="dsc">${tab('home', 'home', 'ড্যাশবোর্ড', 'Dashboard')}${tab('accounts', 'wallet', 'হিসাব', 'Accounts')}<i class="gap"></i>${tab('funds', 'fund', 'ফান্ড', 'Funds')}${tab('cards', 'card', 'কার্ড', 'Cards')}${tab('menu', 'grid', 'বিবিধ', 'Misc')}${tab('settings', 'sliders', 'সেটিংস', 'Settings')}</div><button class="plus" data-act="go" data-to="add" aria-label="${esc(L('নতুন যোগ করুন', 'Add new'))}">${icon('plus')}</button></nav>`;
-/* five slots are visible; the active tab always stays in view (never under the fixed +); a gentle nudge every 5 minutes shows that the bar scrolls */
-const dockFocus = () => { const sc = document.querySelector('.dsc'); if (!sc) return; const kids = [...sc.children], i = kids.findIndex(k => k.classList.contains('on')), w = sc.clientWidth / 5, start = i >= 5 ? 2 : 0; sc.style.scrollSnapType = 'none'; sc.scrollLeft = start * w; sc.style.scrollSnapType = ''; };
-let nudgeAt = 0;
-const dockNudge = () => { const sc = document.querySelector('.dsc'); if (!sc || document.hidden || document.getElementById('sheet') || Date.now() - nudgeAt < 20000) return; const home = sc.scrollLeft, w = sc.clientWidth / 5, to = home > w * 1.5 ? 0 : w * 2; sc.style.scrollSnapType = 'none'; sc.scrollTo({ left: to, behavior: 'smooth' }); setTimeout(() => { sc.scrollTo({ left: home, behavior: 'smooth' }); setTimeout(() => { sc.style.scrollSnapType = ''; }, 600); }, 1100); };
-setInterval(dockNudge, 5 * 60 * 1000); setTimeout(dockNudge, 7000);
-document.addEventListener('touchstart', e => { if (e.target.closest?.('.dsc')) nudgeAt = Date.now(); }, { passive: true }); document.addEventListener('wheel', e => { if (e.target.closest?.('.dsc')) nudgeAt = Date.now(); }, { passive: true });
+const tab = (to, ic, bn, en) => `<button class="t ${(TAB[route.name] || route.name) === to ? 'on' : ''}" data-act="go" data-to="${to}">${icon(ic)}<span>${esc(L(bn, en))}</span></button>`;
+/* five fixed slots: Dashboard, Assets, +, Liabilities, Misc */
+const dock = () => `<nav class="dock">${tab('home', 'home', 'ড্যাশবোর্ড', 'Dashboard')}${tab('assets', 'wallet', 'সম্পদ', 'Assets')}<button class="plus" data-act="go" data-to="add" aria-label="${esc(L('নতুন যোগ করুন', 'Add new'))}">${icon('plus')}</button>${tab('liabs', 'card', 'দায়', 'Liabilities')}${tab('menu', 'grid', 'বিবিধ', 'Misc')}</nav>`;
+const crumb = () => { const c = CRUMB[route.name]; return c ? `<button class="crumb" data-act="go" data-to="${c[0]}">${icon('back')} ${esc(L(c[1], c[2]))}</button>` : ''; };
 function render() {
   route = parse();
   const root = $('#app');
@@ -97,11 +95,10 @@ function render() {
   hideAuth();
   const mod = PAGES[route.name]; if (route.name !== 'home') dropMini();
   const out = mod.html(route.id), key = route.name + '/' + route.id, fresh = key !== lastKey; lastKey = key;
-  root.innerHTML = header() + `<main class="page${fresh ? ' stg' : ''}" style="${fresh ? '' : 'animation:none'}">${peek(route.name)}${out.body}</main>`  + (MAIN.includes(route.name) ? dock() : '');
+  root.innerHTML = header() + `<main class="page${fresh ? ' stg' : ''}" style="${fresh ? '' : 'animation:none'}">${peek(route.name)}${crumb()}${out.body}</main>`  + (MAIN.includes(route.name) ? dock() : '');
   const t = $('#pgTitle'); if (t) t.textContent = out.title || '';
   document.title = (out.title ? out.title + ' · ' : '') + 'Save, Track, & Invest';
   out.after?.($('main'));
-  dockFocus();
   countUp(root, v => fmtMoney(Math.round(v)));
 }
 function hideAuth() { $('#authRoot').innerHTML = ''; }

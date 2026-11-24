@@ -47,8 +47,9 @@ export function html(id) {
   if (editing && !find(editing.id)) { draft = null; return { title: '', body: '' }; }
   const title = editing ? L('হিসাব সম্পাদনা', 'Edit account') : L('নতুন হিসাব', 'New account');
   if (step === 1) {
-    const grp = [...GROUPS, { bn: 'ফান্ড ও শেয়ার (BO হিসাবে)', en: 'Funds & shares (under a BO account)', types: ['mfund', 'share', 'tbill'] }].map(g => `<div class="sec"><h3>${esc(L(g.bn, g.en))}</h3></div><div class="kinds">${g.types.map(k => { const [ic, col] = typeUI(k); return `<button class="kind" data-act="pickKind" data-k="${k}"><span class="tic" style="--c:${col}">${icon(ic)}</span>${esc(typeName(k))}</button>`; }).join('')}</div>`).join('');
-    return { title, body: `<div class="steps"><i class="on"></i><i></i></div><h2>${esc(L('কী যোগ করবেন?', 'What are you adding?'))}</h2>${grp}<div class="sec"><h3>${esc(L('ক্রেডিট কার্ড (দেনা)', 'Credit cards (liability)'))}</h3></div><div class="kinds"><button class="kind" data-act="cardForm"><span class="tic" style="--c:#7048e8">${icon('card')}</span>${esc(L('ক্রেডিট কার্ড', 'Credit card'))}</button></div>${importCard()}` };
+    const sect = (t, big) => `<div class="sec"><h3${big ? ' class="big-h"' : ''}>${esc(t)}</h3></div>`, btn = k => { const [ic, col] = typeUI(k); return `<button class="kind" data-act="pickKind" data-k="${k}"><span class="tic" style="--c:${col}">${icon(ic)}</span>${esc(typeName(k))}</button>`; };
+    const grp = sect(L('সম্পদ', 'Assets'), true) + GROUPS.map(g => `${sect(L(g.bn, g.en))}<div class="kinds">${g.types.filter(k => k !== 'triple').map(btn).join('')}</div>`).join('') + sect(L('দায়', 'Liabilities'), true) + `${sect(L('কার্ড', 'Cards'))}<div class="kinds"><button class="kind" data-act="cardForm"><span class="tic" style="--c:#7048e8">${icon('card')}</span>${esc(L('ক্রেডিট কার্ড', 'Credit card'))}</button></div>`;
+    return { title, body: `<div class="steps"><i class="on"></i><i></i></div><h2>${esc(L('কী যোগ করবেন?', 'What are you adding?'))}</h2>${grp}${importCard()}` };
   }
   return { title, body: form(), after: () => { preview(); } };
 }
@@ -75,7 +76,7 @@ function form() {
    <section class="card">
     ${scheme}
     ${fld(lab(d.type, s), `<input name="principal" value="${esc(d.principal)}" inputmode="decimal" required data-input="addPrev" ${editing ? '' : 'autofocus'}>`)}
-    ${s.multi ? fld(L('মেয়াদ শেষে কত গুণ?', 'Times at maturity'), `<input name="mult" value="${esc(d.mult)}" inputmode="decimal" data-input="addPrev">`) : ''}
+    ${s.multi ? fld(L('মেয়াদ শেষে কত গুণ? (১.৫, ২, ৩ …)', 'Times at maturity (1.5, 2, 3 …)'), `<input name="mult" value="${esc(d.mult)}" inputmode="decimal" data-input="addPrev">`) : ''}
     ${s.rate && custom ? fld(L('সুদের হার (% বার্ষিক)', 'Interest rate (% a year)'), `<input name="rate" value="${esc(d.rate)}" inputmode="decimal" required data-input="addPrev">`) : ''}
     ${s.term && custom ? term : ''}
     ${fld(s.open ? L('ব্যালেন্সের তারিখ', 'Balance date') : s.inst ? L('প্রথম কিস্তির তারিখ', 'First instalment date') : L('শুরুর তারিখ', 'Start date'), `<input name="start" type="date" value="${esc(d.start)}" required data-input="addPrev"><div class="row" style="gap:6px;margin-top:6px"><button type="button" class="btn xs soft" data-act="dayQ" data-v="0">${esc(L('আজ', 'Today'))}</button><button type="button" class="btn xs soft" data-act="dayQ" data-v="-1">${esc(L('গতকাল', 'Yesterday'))}</button><button type="button" class="btn xs soft" data-act="dayQ" data-v="-30">${esc(L('১ মাস আগে', '1 month ago'))}</button></div>`)}

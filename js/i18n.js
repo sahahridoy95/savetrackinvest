@@ -38,7 +38,7 @@ export function fmtTerm(term = {}) {
 /* ---- account kinds offered in the app (loans / shares / funds are not shown for now; their saved data is kept) ---- */
 const TN = {
   fdr: ['এফডিআর', 'FDR'], dps: ['ডিপিএস', 'DPS'], sip: ['ব্যাংক এসআইপি', 'Bank SIP'], mis: ['মাসিক আয় (MIS)', 'Monthly income (MIS)'],
-  lumpsum: ['লাম্প সাম', 'Lump sum'], double: ['ডাবল বেনিফিট', 'Double benefit'], triple: ['ট্রিপল বেনিফিট', 'Triple benefit'],
+  lumpsum: ['লাম্প সাম', 'Lump sum'], double: ['টার্ম বেনিফিট স্কিম', 'Term benefit scheme'], triple: ['ট্রিপল বেনিফিট', 'Triple benefit'],
   sanchaya: ['সঞ্চয়পত্র', 'Savings certificate'], postal: ['ডাকঘর সঞ্চয়', 'Post office savings'], savings: ['সঞ্চয়ী হিসাব', 'Savings account'],
   current: ['চলতি হিসাব', 'Current account'], pension: ['পেনশন স্কিম', 'Pension scheme'], insurance: ['জীবন বীমা', 'Life insurance'],
   nbfi: ['নন-ব্যাংক জমা', 'Non-bank deposit'], tbill: ['ট্রেজারি বিল/বন্ড', 'Treasury bill/bond'], prizebond: ['প্রাইজ বন্ড', 'Prize bond'], other: ['অন্যান্য', 'Other'],
