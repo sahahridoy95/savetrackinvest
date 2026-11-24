@@ -27,10 +27,8 @@ import { addDemo, demoCount, removeDemo } from '../demo.js';
 /* ---------------- Menu ---------------- */
 const TILES = [
   ['records', 'receipt', '#e8590c', ['রেকর্ড ও স্টেটমেন্ট', 'Records & statements'], ['আর্থিক তথ্যপত্র ও কর-বছর', 'Financial & tax record']],
-  ['cards', 'card', '#7048e8', ['কার্ড', 'Cards'], ['ক্রেডিট কার্ডের বকেয়া ও EMI', 'Credit cards and EMI']],
   ['need', 'coin', '#d9480f', ['টাকা লাগবে?', 'Need money?'], ['কোনটা ভাঙলে কম ক্ষতি', 'What to use first']],
-  ['backup', 'lock', '#1c7ed6', ['নিরাপত্তা ও তথ্য', 'Security & data'], ['অটো-ব্যাকআপ, পিন, আঙুলের ছাপ', 'Data, PIN, fingerprint']],
-  ['settings', 'sliders', '#f08c00', ['সেটিংস', 'Settings'], ['ভাষা, রং, কর-বছর', 'Language, colour, tax year']],
+  ['archive', 'doc', '#868e96', ['আর্কাইভ', 'Archive'], ['বন্ধ বা শেষ হওয়া হিসাব', 'Closed or finished accounts']],
 ];
 export const Menu = { html() {
   const tiles = TILES;
@@ -76,7 +74,7 @@ acts.doLogout = async () => { if (await confirmSheet({ title: L('লগআউট
 const ACC = { gold: 'linear-gradient(135deg,#f8e2a0,#c8921f)', emerald: 'linear-gradient(135deg,#9bf5d3,#0fa578)', sapphire: 'linear-gradient(135deg,#b4c6ff,#3d62e8)', rose: 'linear-gradient(135deg,#ffc0cf,#e0456f)', violet: 'linear-gradient(135deg,#d9ccff,#6d3fe0)', slate: 'linear-gradient(135deg,#e6eaf4,#6f7a94)' };
 export const Settings = { html() {
   const p = profile(), st = settings(), fm = st.fyStartMonth || 7, MN = L(['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'].join('|'), 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec').split('|');
-  return { title: L('সেটিংস', 'Settings'), body: `<div class="sec"><h3>${esc(L('দেখতে', 'Look & feel'))}</h3></div><div class="card">
+  return { title: '', body: `<div class="menu">${[['backup', 'lock', '#1c7ed6', L('নিরাপত্তা ও তথ্য', 'Security & data'), L('অটো-ব্যাকআপ, পিন, আঙুলের ছাপ, ইমেইল রিকভারি', 'Backup, PIN, fingerprint, email recovery')], ['profiles', 'user', '#2f9e44', L('প্রোফাইল', 'Profiles'), L('কার প্রোফাইলে আছেন', 'Who you are using')], ['about', 'info', '#845ef7', L('অ্যাপ সম্পর্কে', 'About the app'), L('সংস্করণ, আপডেট, গোপনীয়তা', 'Version, update, privacy')]].map(([to, ic, col, t, sm]) => `<button class="mt" data-act="go" data-to="${to}"><span class="tic" style="--c:${col}">${icon(ic)}</span><b>${esc(t)}</b><small>${esc(sm)}</small></button>`).join('')}</div><div class="sec"><h3>${esc(L('দেখতে', 'Look & feel'))}</h3></div><div class="card">
     <div class="set"><b>${esc(L('ভাষা', 'Language'))}</b><div class="seg" style="min-width:150px"><button data-act="setLang" data-v="bn" class="${getLang() === 'bn' ? 'on' : ''}">বাংলা</button><button data-act="setLang" data-v="en" class="${getLang() === 'en' ? 'on' : ''}">English</button></div></div>
     <div class="set"><b>${esc(L('থিম', 'Theme'))}</b><div class="seg" style="min-width:230px">${[['auto', L('অটো', 'Auto')], ['light', icon('sun')], ['dark', icon('moon')]].map(([v, t]) => `<button data-act="setMode" data-v="${v}" class="${(p?.mode || 'dark') === v ? 'on' : ''}">${v === 'auto' || v === 'black' ? esc(t) : t}</button>`).join('')}</div></div>
     <div class="set"><b>${esc(L('রং', 'Colour'))}</b><div class="row">${Object.entries(ACC).map(([k, c]) => `<button class="swatch ${(p?.theme || 'gold') === k ? 'on' : ''}" style="--g:${c}" data-act="setAccent" data-v="${k}" aria-label="${k}"></button>`).join('')}</div></div>
@@ -84,7 +82,8 @@ export const Settings = { html() {
     <div class="set"><div><b>${esc(L('পরিশোধ হয়েছে ধরে নিন', 'Assume payments are done'))}</b><small>${esc(L('লিংক করা হিসাবে তারিখ এলে নিজে নিশ্চিত হবে, ফেরত নেওয়া যাবে', 'On the due date, linked accounts update by themselves; undo is offered'))}</small></div><button class="sw ${st.autoFlow ? 'on' : ''}" data-act="setAuto" aria-label="auto"></button></div>
     <div class="set"><div><b>${esc(L('টিআইএন সার্টিফিকেট আছে', 'TIN certificate'))}</b><small>${esc(L('নতুন হিসাবে ডিফল্ট: কর ১০% / নেই হলে ১৫%', 'Default for new accounts: tax 10% / 15% if none'))}</small></div><button class="sw ${p?.hasTin !== false ? 'on' : ''}" data-act="setTin" aria-label="tin"></button></div>
     <div class="set"><div><b>${esc(L('কর-বছর শুরু', 'Tax year starts'))}</b><small>${esc(L('নিয়ম বদলালে এখানে মাস বদলে নিন (জুলাই–জুন বা এপ্রিল–মার্চ)', 'Change the month if the rule changes (Jul–Jun or Apr–Mar)'))}</small></div><select data-change="fyStart" style="min-width:96px">${MN.map((m, i) => `<option value="${i + 1}" ${fm === i + 1 ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></div></div>
-  <div class="card"><div class="set"><div><b>${esc(L('অ্যাপ সম্পর্কে', 'About the app'))}</b><small>${esc(L('সংস্করণ, আপডেট, গোপনীয়তা', 'Version, update, privacy'))}</small></div><button class="btn xs soft" data-act="go" data-to="about">${icon('info')}</button></div>
+  <div class="card">
+    <div class="set"><div><b>${esc(L('মনে রাখা নামের তালিকা', 'Remembered names'))}</b><small>${esc(L('ভুল বা এলোমেলো নাম সাজেশন থেকে বাদ দিন', 'Remove wrong or random names from suggestions'))}</small></div><button class="btn xs soft" data-act="suggSheet">${esc(L('দেখুন', 'Manage'))}</button></div>
     ${demoCount(p?.id) ? `<div class="set"><div><b>${esc(L('ডেমো হিসাব', 'Demo accounts'))}</b></div><button class="btn xs soft" data-act="demoOff">${esc(L('মুছুন', 'Remove'))}</button></div>` : ''}</div>`
   };
 } };
@@ -115,8 +114,8 @@ export const Profiles = { html() {
   const list = profiles(), cur = S.profileId, me = profileById(cur) || list[0], others = list.filter(p => p.id !== me?.id), st = settings();
   const cnt = id => live('accounts').filter(a => a.profileId === id && a.status !== 'closed').length;
   const detail = me ? `<div class="pdet">${kv(L('জন্মতারিখ', 'Date of birth'), me.dob ? esc(fmtDate(me.dob)) : '—')}${kv(L('লিঙ্গ', 'Gender'), esc(SEXL()[me.sex || ''] || '—'))}${kv(L('সরকারি পেনশনভোগী', 'Government pensioner'), esc(me.pen ? L('হ্যাঁ', 'Yes') : L('না', 'No')))}${kv(L('ই-মেইল', 'Email'), st.email ? esc(st.email) : `<span style="color:var(--bad)">${esc(L('দেওয়া হয়নি', 'Not added'))}</span>`)}
-      <div class="row2" style="margin-top:12px"><button class="btn soft block" data-act="profEdit" data-id="${esc(me.id)}">${icon('edit')} ${esc(L('সম্পাদনা', 'Edit'))}</button></div></div>` : '';
-  return { title: L('কার হিসাব?', 'Whose accounts?'), body: `${me ? `<section class="acc pmain" style="--tc:var(--ok)"><button class="phd" data-act="profToggle" aria-expanded="${profOpen}">${avatarHtml(me, 'avatar big')}<span class="nm"><b>${esc(me.name)}</b><small>${esc(L(`${fmtNum(cnt(me.id))}টি হিসাব`, `${cnt(me.id)} accounts`))}</small></span><span class="badge ok">${esc(L('চালু', 'Active'))}</span><span class="chv2 ${profOpen ? 'up' : ''}">${icon('next')}</span></button>${profOpen ? detail : ''}</section>` : ''}
+      </div>` : '';
+  return { title: L('কার হিসাব?', 'Whose accounts?'), body: `${me ? `<section class="acc pmain" style="--tc:var(--ok)"><div class="phd" role="button" tabindex="0" data-act="profToggle" aria-expanded="${profOpen}">${avatarHtml(me, 'avatar big')}<span class="nm"><b>${esc(me.name)}</b><small>${esc(L(`${fmtNum(cnt(me.id))}টি হিসাব`, `${cnt(me.id)} accounts`))}</small></span><span class="badge ok">${esc(L('চালু', 'Active'))}</span><button class="ib sm" data-act="profEdit" data-id="${esc(me.id)}" aria-label="${esc(L('সম্পাদনা', 'Edit'))}">${icon('edit')}</button><span class="chv2 ${profOpen ? 'up' : ''}">${icon('next')}</span></div>${profOpen ? detail : ''}</section>` : ''}
     ${others.length ? `<div class="sec"><h3>${esc(L('অন্যান্য প্রোফাইল', 'Other profiles'))}</h3></div><div class="card plist">${others.map(p => `<button class="prow" data-act="enterProf2" data-id="${esc(p.id)}">${avatarHtml(p)}<span class="nm"><b>${esc(p.name)}</b><small>${esc(L(`${fmtNum(cnt(p.id))}টি হিসাব`, `${cnt(p.id)} accounts`))}</small></span><span class="go">${icon('next')}</span></button>`).join('')}</div>` : ''}
     <button class="btn block" data-act="profNew">${icon('plus')} ${esc(L('নতুন প্রোফাইল', 'New profile'))}</button>` };
 } };
@@ -173,3 +172,11 @@ const allBox = () => `<div class="card"><p class="mut sm" style="margin:0 0 10px
 changes.asOfSet = el => { if (el.value) asOf = el.value; };
 acts.asOfPick = el => { const t = todayISO(), sm = settings().fyStartMonth || 7; if (el.dataset.v === 'today') asOf = t; else { const y = +t.slice(0, 4), m = +t.slice(5, 7); const ey = m >= sm ? y : y - 1; const d = new Date(Date.UTC(ey, sm - 1, 0)); asOf = d.toISOString().slice(0, 10); } rerender(); };
 acts.allPrint = () => { const f = document.querySelector('[name=asof]'); if (f?.value) asOf = f.value; printDoc(() => allPaper(asOf), L('সব হিসাবের বিবরণী', 'Portfolio statement')); };
+
+/* ---------- remembered names (the suggestion lists): remove wrong / random ones ---------- */
+const SK_ = () => ({ bank: L('ব্যাংক / প্রতিষ্ঠান', 'Banks / institutions'), amc: L('অ্যাসেট ম্যানেজার', 'Asset managers'), person: L('ব্যক্তি (ধারী / নমিনি)', 'People'), org: L('কোম্পানি', 'Companies') });
+const suggBody = () => { const SK = SK_(), all = live('sugg'); if (!all.length) return `<p class="mut sm">${esc(L('কোনো নাম জমা নেই।', 'Nothing remembered.'))}</p>`;
+  return Object.keys(SK).concat([...new Set(all.map(x => x.kind))].filter(k => !SK[k])).map(k => { const l = all.filter(x => x.kind === k).sort((a, b) => a.name.localeCompare(b.name)); return l.length ? `<div class="sec"><h3 style="font-size:.9rem">${esc(SK[k] || k)}</h3></div><div class="chips">${l.map(x => `<button class="chip" data-act="suggDel" data-id="${esc(x.id)}">${esc(x.name)} ✕</button>`).join('')}</div>` : ''; }).join(''); };
+acts.suggSheet = () => sheet(`<h3>${esc(L('মনে রাখা নাম', 'Remembered names'))}</h3><p class="mut sm" style="margin:6px 0 10px">${esc(L('নামে চাপ দিলে সাজেশন থেকে মুছে যাবে। হিসাবের তথ্য বদলায় না।', 'Tap a name to drop it from suggestions. Your accounts are not changed.'))}</p><div id="suggBox">${suggBody()}</div><button class="btn soft block" style="margin-top:12px" data-act="suggClear">${icon('trash')} ${esc(L('সব মুছুন', 'Clear all'))}</button>`);
+acts.suggDel = el => { remove('sugg', el.dataset.id); const b = document.getElementById('suggBox'); if (b) b.innerHTML = suggBody(); };
+acts.suggClear = async () => { if (!await confirmSheet({ title: L('সব সাজেশন মুছবেন?', 'Clear all suggestions?'), text: L('আবার লিখলে নাম আবার জমা হবে।', 'Names are remembered again when you type them.'), ok: L('মুছুন', 'Clear') })) return; for (const x of live('sugg')) remove('sugg', x.id); const b = document.getElementById('suggBox'); if (b) b.innerHTML = suggBody(); };

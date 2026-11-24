@@ -139,11 +139,13 @@ export function statusLine({ a, r }) {
 export const progressOf = ({ r }) => (r.prog ? r.prog.pct : null);
 export const last4 = a => { const s = String(a.accNo || '').replace(/\s/g, ''); return s ? '•••• ' + s.slice(-4) : ''; };
 export function bankBadge(a, cls = '') {
-  const b = brandOf(a.bank), lg = (settings().bankLogos || {})[b.key], img = a.pic || lg;
+  const b = brandOf(instOf(a)), lg = (settings().bankLogos || {})[b.key], img = lg || a.pic;
   if (img) return `<span class="bk ${cls}" style="--b1:${b.a};--b2:${b.b}"><img src="${img}" alt=""></span>`;
-  if (['mfund', 'share', 'tbill'].includes(a.type)) return `<span class="bk ${cls} fi" style="--b1:#8b6cff;--b2:#4b34c9">${icon(a.type === 'share' ? 'trend' : a.type === 'tbill' ? 'doc' : 'fund')}</span>`;
+  if (['mfund', 'share', 'tbill'].includes(a.type) && !(settings().bankColors || {})[b.key]) return `<span class="bk ${cls} fi" style="--b1:#8b6cff;--b2:#4b34c9">${icon(a.type === 'share' ? 'trend' : a.type === 'tbill' ? 'doc' : 'fund')}</span>`;
   return `<span class="bk ${cls}" style="--b1:${b.a};--b2:${b.b}">${b.mono}</span>`;
 }
+/** the institution an account sits under: a fund/share sits under its brokerage (the BO holder), anything else under its bank */
+export const instOf = a => (['mfund', 'share', 'tbill'].includes(a?.type) ? (a.broker || a.bank) : a?.bank) || '';
 export const bankShort = name => { const p = String(name || '').split('/').map(s => s.trim()).filter(Boolean); return (getLang() === 'bn' ? p[0] : p[p.length - 1]) || ''; };
 export const daysTo = iso => diffDays(todayISO(), iso);
 

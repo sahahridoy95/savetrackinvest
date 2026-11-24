@@ -4,15 +4,18 @@ import { esc, todayISO } from './util.js';
 import { LOGO } from './ui.js';
 import { settings } from './store.js';
 import { ledgerOf, eventsRealized } from './ledger.js';
-import { brandStyle } from './brand.js';
+import { brandStyle, brandOf } from './brand.js';
 import { balanceOf, isWallet } from './flow.js';
-import { profile, holders, nowOf, nowAt, activeRows, bankShort, isFund } from './data.js';
+import { live } from './store.js';
+import { outstanding, emiOwed, available } from './cardcalc.js';
+import { profile, holders, nowOf, nowAt, activeRows, bankShort, isFund, instOf } from './data.js';
 
 const sd = iso => (iso ? fmtDate(iso) : '');
 const m2 = n => fmtMoney(Math.round((Number(n) || 0) * 100) / 100);
 const t2 = n => m2(n).replace('৳', '');
 const sdS = iso => (iso ? fmtDate(iso).replace(/[0-9০-৯]{2}([0-9০-৯]{2})$/, '$1') : '');
-export const lh = sub => `<div class="lh"><div class="lhl">${LOGO(40)}<div><b>Save, Track, &amp; Invest</b><small>${esc(sub)}</small></div></div><div class="lhr"><b>${esc(L('গোপনীয়', 'CONFIDENTIAL'))}</b><small>${esc(fmtDate(todayISO()))}</small></div></div>`;
+const instLogo = name => { if (!name) return ''; const b = brandOf(name), lg = (settings().bankLogos || {})[b.key]; return `<span class="bk" style="--b1:${b.a};--b2:${b.b};width:40px;height:40px;margin-left:8px">${lg ? `<img src="${lg}" alt="">` : esc(b.mono)}</span>`; };
+export const lh = (sub, inst) => `<div class="lh"><div class="lhl">${LOGO(40)}<div><b>Save, Track, &amp; Invest</b><small>${esc(sub)}</small></div></div><div class="lhr" style="display:flex;align-items:center;gap:6px"><div><b>${esc(L('গোপনীয়', 'CONFIDENTIAL'))}</b><small>${esc(fmtDate(todayISO()))}</small></div>${instLogo(inst)}</div></div>`;
 const kindLbl = (e) => ({ inst: L('কিস্তি জমা', 'Instalment paid'), emi: L('কিস্তি পরিশোধ', 'Loan instalment'), interest: L('সুদ জমা (গ্রস)', 'Interest (gross)'), tax: L('উৎসে কর (TDS)', 'Tax deducted (TDS)'), excise: L('আবগারি শুল্ক', 'Excise duty'), matured: L('মেয়াদ শেষ', 'Matured'), closed: L('হিসাব বন্ধ', 'Closed'), renewed: L('নবায়ন', 'Renewed'), buy: L('ইউনিট ক্রয়', 'Units bought'), sell: L('ইউনিট বিক্রি', 'Units sold') }[e.kind] || e.note || L('লেনদেন', 'Transaction')) + (e.no ? ` #${fmtNum(e.no)}` : '');
 
 /** statement lines oldest → newest with a running balance */
@@ -43,9 +46,9 @@ export function stmtPaper(row) {
   const inv = Number(n.invested) || 0, earned = Math.max(0, (Number(n.value) || 0) - inv), gross = gi > 0 ? gi : earned + tx + ex;
   const brk = [[L('আসল জমা (মোট)', 'Principal deposited'), inv, ''], [L('সুদ আজ পর্যন্ত (গ্রস)', 'Interest to date (gross)'), gross, '+'], [L('উৎসে কর (TDS) কাটা', 'Tax deducted (TDS)'), tx, '−'], [L('আবগারি শুল্ক কাটা', 'Excise duty deducted'), ex, '−'], [L('সুদ তুলে নেওয়া (নিট)', 'Interest taken out (net)'), tk, '−'], [closedNow ? L('শেষ ব্যালেন্স (সব কাটাকুটির পর)', 'Closing balance (after all deductions)') : L('আজকের ব্যালেন্স (সব কাটাকুটির পর)', 'Balance today (after all deductions)'), endBal, '=']].filter(x => x[1] > 0 || x[2] === '=');
   const sumT = `<table class="stm brk"><thead><tr><th>${esc(L('খাত', 'Item'))}</th><th class="n">${esc(L('টাকা', 'Amount'))}</th></tr></thead><tbody>${brk.map(([k, v, sg]) => `<tr${sg === '=' ? ' class="tt"' : ''}><td>${esc(k)}</td><td class="n">${sg && sg !== '=' ? sg + ' ' : ''}${esc(m2(v))}</td></tr>`).join('')}</tbody></table>`;
-  return `<article class="paper" style="${brandStyle(a.bank)}">${lh(L('হিসাব বিবরণী', 'Account statement'))}
+  return `<article class="paper" style="${brandStyle(instOf(a))}">${lh(L('হিসাব বিবরণী', 'Account statement'), instOf(a))}
     <h2>${esc(L('হিসাব বিবরণী', 'Account statement'))}</h2><div class="meta">${esc(L('মালিক: ', 'Owner: '))}<b>${esc(p?.name || '')}</b></div>
-    <div class="g stmeta">${info(L('প্রতিষ্ঠান', 'Institution'), a.bank)}${info(L('শাখা', 'Branch'), a.branch)}${isFund(a) ? info(L('কেনার মাধ্যম', 'Bought via'), a.via && a.viaApp ? a.viaApp + (a.broker ? ' → ' + a.broker : '') : (a.broker ? L('সরাসরি — ', 'Direct — ') + a.broker : '')) + info(L('ব্রোকারেজ শাখা', 'Brokerage branch'), a.boBranch) + info(a.idType || 'BO ID', a.bo) : ''}${info(L('হিসাবের ধরন', 'Type'), typeName(a.type) + (a.nick ? ' — ' + a.nick : ''))}${info(L('হিসাব নম্বর', 'Account no.'), a.accNo)}${info(L('হিসাবধারী', 'Holder'), holders(a))}${info(L('নমিনি', 'Nominee'), a.nominee)}${info(L('সুদের হার', 'Rate'), (!isFund(a) && r.rate) ? fmtPct(r.rate) : '')}${info(L('শুরু', 'Start'), a.start ? fmtDate(a.start) : '')}${info(L('মেয়াদ শেষ', 'Maturity'), r.maturity ? fmtDate(r.maturity) : '')}</div>
+    <div class="g stmeta">${info(L('প্রতিষ্ঠান', 'Institution'), instOf(a))}${info(L('শাখা', 'Branch'), a.branch)}${isFund(a) ? info(L('কেনার মাধ্যম', 'Bought via'), a.via && a.viaApp ? a.viaApp + (a.broker ? ' → ' + a.broker : '') : (a.broker ? L('সরাসরি — ', 'Direct — ') + a.broker : '')) + info(L('ব্রোকারেজ শাখা', 'Brokerage branch'), a.boBranch) + info(a.idType || 'BO ID', a.bo) : ''}${info(L('হিসাবের ধরন', 'Type'), typeName(a.type) + (a.nick ? ' — ' + a.nick : ''))}${info(L('হিসাব নম্বর', 'Account no.'), a.accNo)}${info(L('হিসাবধারী', 'Holder'), holders(a))}${info(L('নমিনি', 'Nominee'), a.nominee)}${info(L('সুদের হার', 'Rate'), (!isFund(a) && r.rate) ? fmtPct(r.rate) : '')}${info(L('শুরু', 'Start'), a.start ? fmtDate(a.start) : '')}${info(L('মেয়াদ শেষ', 'Maturity'), r.maturity ? fmtDate(r.maturity) : '')}</div>
     <h3 class="sh3">${esc(L('হিসাবের সারাংশ', 'Summary'))}</h3><div class="tw">${sumT}</div><h3 class="sh3">${esc(L('লেনদেনের তালিকা', 'Transactions'))}</h3><div class="tw"><table class="stm"><thead><tr><th>${esc(L('তারিখ', 'Date'))}</th><th>${esc(L('বিবরণ', 'Details'))}</th><th class="n">${esc(L('জমা ৳', 'In ৳'))}</th><th class="n">${esc(L('কাটা/তোলা ৳', 'Out ৳'))}</th><th class="n">${esc(L('ব্যালেন্স ৳', 'Balance ৳'))}</th></tr></thead><tbody>${rows}</tbody>
     <tfoot><tr><td colspan="2">${esc(L('মোট', 'Total'))}</td><td class="n">${esc(t2(dep))}</td><td class="n">${esc(t2(wd))}</td><td class="n">${esc(t2(endBal))}</td></tr></tfoot></table></div>
     <p class="mut" style="font-size:.78rem;margin:8px 0 14px">${esc(closedNow ? L('শেষ ব্যালেন্স = সব জমা ও সুদ যোগ, কর-শুল্ক-তোলা বাদ দিয়ে হাতে থাকা/পাওনা অঙ্ক। চূড়ান্ত অঙ্ক ব্যাংকের।', 'Closing balance = everything added, minus tax, duty and what was taken out. The bank’s figure is final.') : L('শেষ ঘরটি আজকের আনুমানিক মূল্য। চূড়ান্ত অঙ্ক ব্যাংকের।', 'The last cell is today’s estimated value. The bank’s figure is final.'))}</p></article>`;
@@ -63,6 +66,10 @@ export function taxPaper(rep, label) {
 }
 
 /** every active account, grouped by institution, with principal and value ON a chosen date (also usable for a past tax-year end) */
+/** credit cards are liabilities: listed under the portfolio statement but never counted in wealth or tax figures */
+const cardsLiab = asOf => { const cs = live('cards').filter(c => c.status !== 'closed' && c.profileId === profile()?.id); if (!cs.length) return '';
+  const rows = cs.map(c => { const tx = (c.tx || []).filter(x => String(x.d) <= asOf), o = tx.reduce((t, x) => t + (Number(x.amt) || 0), 0); return `<tr><td>${esc([c.bank, c.ctype || c.name].filter(Boolean).join(' · '))}${c.last4 ? ' ••' + esc(c.last4) : ''}</td><td class="n">${esc(m2(c.limit))}</td><td class="n">${esc(m2(Math.max(0, o)))}</td></tr>`; }).join('');
+  return `<div class="tw" style="margin-top:12px"><table class="stm"><thead><tr><th>${esc(L('ক্রেডিট কার্ড (দেনা — মোট সঞ্চয়ে ধরা হয়নি)', 'Credit cards (liability — not in the total)'))}</th><th class="n">${esc(L('লিমিট', 'Limit'))}</th><th class="n">${esc(L('বকেয়া', 'Owed'))}</th></tr></thead><tbody>${rows}</tbody></table></div>`; };
 export function allPaper(asOf) {
   const list = activeRows().filter(x => (x.a.start || '9999') <= asOf), g = new Map();
   for (const x of list) { const k = bankShort(x.a.bank) || '—'; let n; try { n = nowAt(x, asOf); } catch { continue; } (g.get(k) || g.set(k, []).get(k)).push({ x, n }); }
@@ -72,7 +79,7 @@ export function allPaper(asOf) {
   const p = profile();
   return `<article class="paper">${lh(L('সব হিসাবের বিবরণী', 'Portfolio statement'))}<h2>${esc(L('সব হিসাবের বিবরণী', 'Portfolio statement'))}</h2>
     <div class="meta"><div><small>${esc(L('মালিক', 'Owner'))}</small><b>${esc(p?.name || '')}</b></div><div><small>${esc(L('তারিখ পর্যন্ত', 'As of'))}</small><b>${esc(fmtDate(asOf))}</b></div><div><small>${esc(L('বিবরণী আইডি', 'Statement ID'))}</small><b>${esc(sid)}</b></div></div>
-    <div class="tw"><table class="stm"><thead><tr><th>${esc(L('হিসাব', 'Account'))}</th><th class="n">${esc(L('আসল', 'Principal'))}</th><th class="n">${esc(L('মূল্য', 'Value'))}</th></tr></thead><tbody>${rows}<tr class="tt"><td>${esc(L('সর্বমোট', 'Grand total'))}</td><td class="n">${esc(m2(gi))}</td><td class="n">${esc(m2(gv))}</td></tr></tbody></table></div>
+    <div class="tw"><table class="stm"><thead><tr><th>${esc(L('হিসাব', 'Account'))}</th><th class="n">${esc(L('আসল', 'Principal'))}</th><th class="n">${esc(L('মূল্য', 'Value'))}</th></tr></thead><tbody>${rows}<tr class="tt"><td>${esc(L('সর্বমোট', 'Grand total'))}</td><td class="n">${esc(m2(gi))}</td><td class="n">${esc(m2(gv))}</td></tr></tbody></table></div>${cardsLiab(asOf)}
     <p class="note">${esc(L('মূল্য = ওই তারিখে অ্যাপের হিসাব অনুযায়ী আনুমানিক। ব্যাংকের চূড়ান্ত অঙ্কই সঠিক।', 'Values are the app’s estimate for that date. The bank’s figure is final.'))}</p></article>`;
 }
 
@@ -80,4 +87,17 @@ export function allPaper(asOf) {
 export function taxData(rep) {
   const D = rep.list.map(x => { const d = x.events.filter(e => e.status === 'done'); if (!d.length) return null; const s0 = d.reduce((o, e) => ({ i: o.i + e.interest, t: o.t + e.tax, x: o.x + e.excise }), { i: 0, t: 0, x: 0 }); if (!(s0.i > 0 || s0.t > 0 || s0.x > 0)) return null; const n = nowOf({ a: x.a, r: x.r }); return { a: x.a, ...s0, net: s0.i - s0.t - s0.x, end: x.r.matured || x.a.status === 'closed' ? 0 : n.value }; }).filter(Boolean);
   return { D, T: D.reduce((o, x) => ({ i: o.i + x.i, t: o.t + x.t, x: o.x + x.x, net: o.net + x.net }), { i: 0, t: 0, x: 0, net: 0 }) };
+}
+
+/** statement of one credit card: limit, owed, available, EMI plans and every entry with a running balance */
+export function cardPaper(c) {
+  const today = todayISO(), p = profile(), tx = (c.tx || []).slice().sort((a, b) => String(a.d).localeCompare(String(b.d))); let bal = 0;
+  const rows = tx.map(x => { bal += Number(x.amt) || 0; return `<tr><td class="dt">${esc(sdS(x.d))}</td><td>${esc(x.note || (x.amt < 0 ? L('পেমেন্ট', 'Payment') : L('খরচ', 'Spend')))}</td><td class="n">${x.amt > 0 ? esc(t2(x.amt)) : ''}</td><td class="n">${x.amt < 0 ? esc(t2(-x.amt)) : ''}</td><td class="n">${esc(t2(bal))}</td></tr>`; }).join('') || `<tr><td colspan="5" class="mut">${esc(L('এখনো কোনো এন্ট্রি নেই।', 'No entries yet.'))}</td></tr>`;
+  const o = outstanding(c), emi = emiOwed(c, today), av = available(c, today), lim = Number(c.limit) || 0;
+  const g = (k, v) => `<div><span>${esc(k)}</span><b>${v}</b></div>`;
+  return `<article class="paper" style="${brandStyle(c.bank)}">${lh(L('ক্রেডিট কার্ড বিবরণী', 'Credit card statement'), c.bank)}
+    <h2>${esc(L('ক্রেডিট কার্ড বিবরণী', 'Credit card statement'))}</h2><div class="meta">${esc(L('কার্ডধারী: ', 'Cardholder: '))}<b>${esc(c.holder || p?.name || '')}</b></div>
+    <div class="g stmeta">${g(L('ইস্যুকারী', 'Issuer'), esc(c.bank || ''))}${g(L('কার্ড', 'Card'), esc([c.network, c.ctype || c.name].filter(Boolean).join(' ') + (c.last4 ? ' •••• ' + c.last4 : '')))}${g(L('লিমিট', 'Limit'), esc(m2(lim)))}${g(L('এখন বকেয়া', 'Owed now'), esc(m2(Math.max(0, o))))}${g(L('EMI-তে বাকি আসল', 'EMI principal left'), esc(m2(emi)))}${g(L('ব্যবহারযোগ্য', 'Available'), esc(m2(av)))}${c.guarantor ? g(L('গ্যারান্টর', 'Guarantor'), esc(c.guarantor)) : ''}</div>
+    <div class="tw"><table class="stm"><thead><tr><th>${esc(L('তারিখ', 'Date'))}</th><th>${esc(L('বিবরণ', 'Details'))}</th><th class="n">${esc(L('খরচ', 'Spend'))}</th><th class="n">${esc(L('পেমেন্ট', 'Payment'))}</th><th class="n">${esc(L('বকেয়া', 'Owed'))}</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="note">${esc(L('অ্যাপের হিসাব অনুযায়ী আনুমানিক; ব্যাংকের স্টেটমেন্টই চূড়ান্ত। এটি কর-বছরের হিসাবে ধরা হয় না।', 'The app’s estimate; the issuer’s statement is final. Not part of tax-year figures.'))}</p></article>`;
 }

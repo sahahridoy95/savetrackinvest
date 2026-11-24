@@ -2,7 +2,7 @@
 import { L, fmtMoney, fmtDate, fmtNum, typeName } from '../i18n.js';
 import { esc, todayISO } from '../util.js';
 import { icon, acts, changes, LOGO } from '../ui.js';
-import { activeRows, nowOf, profile, holders, bankShort } from '../data.js';
+import { activeRows, nowOf, profile, holders, bankShort, instOf } from '../data.js';
 import { brandOf } from '../brand.js';
 import { settings } from '../store.js';
 import { rerender } from '../main.js';
@@ -16,8 +16,8 @@ const g = (k, v) => `<div><span>${esc(k)}</span><b>${v}</b></div>`;
 function groups(list) {
   const m = new Map();
   list.forEach(x => {
-    const a = x.a, f = isFund(a), key = f ? 'bo|' + (a.bo || '-') + '|' + (a.broker || '') : 'bk|' + (a.bank || '-') + '|' + (a.branch || '');
-    if (!m.has(key)) m.set(key, { key, fund: f, name: f ? (a.broker || L('মিউচুয়াল ফান্ড / শেয়ার', 'Mutual funds / shares')) : (bankShort(a.bank) || '—'), branch: f ? (a.bo ? 'BO ' + a.bo : '') : (a.branch || ''), a, rows: [] });
+    const a = x.a, f = isFund(a), key = f ? 'bo|' + (a.bo || '-') + '|' + (instOf(a) || '') : 'bk|' + (a.bank || '-') + '|' + (a.branch || '');
+    if (!m.has(key)) m.set(key, { key, fund: f, name: f ? (instOf(a) || L('মিউচুয়াল ফান্ড / শেয়ার', 'Mutual funds / shares')) : (bankShort(a.bank) || '—'), branch: f ? (a.bo ? 'BO ' + a.bo : '') : (a.branch || ''), a, rows: [] });
     m.get(key).rows.push(x);
   });
   return [...m.values()].sort((p, q) => p.name.localeCompare(q.name) || p.branch.localeCompare(q.branch));
@@ -39,7 +39,7 @@ const ent = x => {
 };
 
 const section = (G, i, pb) => {
-  const b = brandOf(G.fund ? G.name : (G.a.bank || G.name)), lg = (settings().bankLogos || {})[b.key], col = G.fund ? ['#8b6cff', '#4b34c9'] : [b.a, b.b];
+  const b = brandOf(G.fund ? G.name : (G.a.bank || G.name)), lg = (settings().bankLogos || {})[b.key], col = [b.a, b.b];
   const badge = lg ? `<img src="${lg}" alt="">` : esc(G.fund ? 'BO' : b.mono);
   return `<section class="fsec${pb && i ? ' pb' : ''}" style="--b1:${col[0]};--b2:${col[1]}"><header class="fsh"><span class="ib2">${badge}</span><div><h3>${esc(G.name)}</h3><small>${esc([G.branch, L(`${fmtNum(G.rows.length)}টি হিসাব`, `${fmtNum(G.rows.length)} account(s)`)].filter(Boolean).join(' · '))}</small></div><b class="fst">${esc(fmtMoney(Math.round(total(G.rows))))}</b></header>${G.rows.map(ent).join('')}</section>`;
 };

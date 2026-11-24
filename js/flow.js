@@ -32,7 +32,8 @@ export function eventsOf(rows, settings, today) {
       if (p?.items && (p.type === 'inst' || p.type === 'loan')) for (const x of p.items) if (upto(x.date)) add(a.payFrom, { key: `${pre}:i${x.no}`, date: x.date, amt: -r2(x.amt), srcId: a.id, name, kind: p.type === 'loan' ? 'emi' : 'inst' });
     }
     if (a.payTo) {
-      if (p?.type === 'payout') for (const x of p.items) if (upto(x.date)) add(a.payTo, { key: `${pre}:p${x.no}`, date: x.date, amt: r2(x.amt * (1 - (r.taxRate || 0) / 100)), gross: r2(x.amt), tax: r2(x.amt * (r.taxRate || 0) / 100), srcId: a.id, name, kind: 'pay' });
+      const whatP = a.matPay || 'both', lastNo = p?.items?.length ? p.items[p.items.length - 1].no : null;
+      if (p?.type === 'payout') for (const x of p.items) if (upto(x.date) && !(whatP === 'both' && !early && x.no === lastNo && x.date === r.maturity)) add(a.payTo, { key: `${pre}:p${x.no}`, date: x.date, amt: r2(x.amt * (1 - (r.taxRate || 0) / 100)), gross: r2(x.amt), tax: r2(x.amt * (r.taxRate || 0) / 100), srcId: a.id, name, kind: 'pay' });
       const what = a.matPay || 'both', endDate = early ? cAt : r.maturity;
       if (endDate && r.kind !== 'loan' && r.kind !== 'open' && r.kind !== 'market' && what !== 'none' && (!closed || cAt)) {
         const prin = r.kind === 'inst' ? (early && p ? p.paidAmt : r.deposit) : r.principal, pays = p?.type === 'payout';
@@ -43,7 +44,8 @@ export function eventsOf(rows, settings, today) {
         }
         if (pays && !early) excise = r2(r.excise);
         const netInt = Math.max(0, interest - tax - excise);
-        const amt = what === 'principal' ? prin - (pays ? excise : 0) : what === 'interest' ? netInt : (pays ? prin - excise : prin + netInt);
+        const lastX = pays && !early && what === 'both' ? p.items.find(x => x.no === lastNo && x.date === r.maturity) : null, lastNet = lastX ? r2(lastX.amt * (1 - (r.taxRate || 0) / 100)) : 0;   // payout types: principal + only the last unpaid interest, in one credit
+        const amt = what === 'principal' ? prin - (pays ? excise : 0) : what === 'interest' ? netInt : (pays ? prin - excise + lastNet : prin + netInt);
         if (amt > 0) add(a.payTo, { key: `${pre}:m${endDate}`, date: endDate, amt: r2(amt), gross: interest, tax: r2(tax + excise), srcId: a.id, name, kind: early ? 'close' : 'mat' });
       }
     }

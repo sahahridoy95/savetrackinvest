@@ -3,7 +3,7 @@ import { S, live, put, remove, settings, saveSettings } from '../store.js';
 import { L, fmtMoney, fmtDate, fmtNum, fmtPct, typeName } from '../i18n.js';
 import { esc, todayISO, parseNum, normDigits } from '../util.js';
 import { $, acts, inputs, changes, submits, icon, fld, sheet, closeSheet, confirmSheet, toast } from '../ui.js';
-import { activeRows, find, nowOf, accTitle, bankShort, profile, rows, bankBadge } from '../data.js';
+import { activeRows, find, nowOf, accTitle, bankShort, profile, rows, bankBadge, instOf } from '../data.js';
 import { isWallet, balanceOf } from '../flow.js';
 import { earlyCalc } from './detail.js';
 import { snapNow } from '../snap.js';
@@ -32,7 +32,13 @@ function plan(need) {
   if (left > 0) {                                       // still short: break as little as possible, stop once covered
     const br = c.filter(i => i.kind === 'break'), one = br.filter(i => i.get >= left).sort((p, q) => p.loss - q.loss || p.get - q.get)[0];
     if (one) add(one, one.get);
-    else for (const i of br.sort((p, q) => (p.loss / p.get) - (q.loss / q.get))) { if (left <= 0) break; add(i, i.get); }
+    else {
+      const ch = []; let s = 0;
+      for (const i of br.sort((p, q) => (p.loss / p.get) - (q.loss / q.get))) { if (s >= left) break; ch.push(i); s += i.get; }
+      /* drop any account that is not really needed: try removing the costliest first while the rest still covers the need */
+      for (const i of ch.slice().sort((p, q) => q.loss - p.loss)) { if (s - i.get >= left) { ch.splice(ch.indexOf(i), 1); s -= i.get; } }
+      for (const i of ch) add(i, i.get);
+    }
   }
   /* an FDR can only be broken whole, so it may cover more than needed: give the surplus back to cash/funds taken earlier (funds first), so nothing is touched beyond the need */
   let extra = got - need;
@@ -98,7 +104,6 @@ changes.logoFile = async el => {
   const f = el.files[0], bank = el.dataset.bank, id = el.dataset.id; el.value = ''; if (!f || (!bank && !id)) return;
   try {
     const small = await readSmall(f);
-    if (id) { const x = find(id); if (!x) return; put('accounts', { ...x.a, pic: small }); closeSheet(); toast(L('ছবি বসেছে ✓', 'Picture set ✓')); rerender(); return; }
     const col = await colorsFromImage(small), key = bankKey(bank), st = settings();
     saveSettings({ bankLogos: { ...(st.bankLogos || {}), [key]: small }, bankColors: col ? { ...(st.bankColors || {}), [key]: col } : (st.bankColors || {}) });
     setBrandOverrides(settings().bankColors, settings().bankLogos); closeSheet(); toast(L('লোগো বসেছে ✓', 'Logo set ✓')); rerender();
@@ -106,16 +111,16 @@ changes.logoFile = async el => {
 };
 const pickBtn = (label, attr) => `<label class="btn soft block" style="margin-bottom:8px;cursor:pointer">${icon('upload')} ${esc(label)}<input type="file" accept="image/*" hidden data-change="logoFile" ${attr}></label>`;
 acts.logoSheet = el => {
-  const x = find(el.dataset.id); if (!x) return; const a = x.a, fund = ['mfund', 'share', 'tbill'].includes(a.type);
-  sheet(`<h3>${esc(L('লোগো / ছবি', 'Logo / picture'))}</h3><p class="mut sm" style="margin:6px 0 12px">${esc(L('না দিলে নিজে থেকে একটি আইকন দেখাবে। ছবি শুধু আপনার ফোনেই থাকে।', 'If you add none, a default icon is shown. Pictures stay on your device.'))}</p>
-    ${pickBtn(fund ? L('এই ফান্ডের ছবি', 'Picture for this fund') : L('এই হিসাবের ছবি', 'Picture for this account'), `data-id="${esc(a.id)}"`)}
-    ${a.bank ? pickBtn((fund ? L('কোম্পানি/অ্যাপের লোগো: ', 'Company / app logo: ') : L('ব্যাংকের লোগো: ', 'Bank logo: ')) + bankShort(a.bank) + L(' (সব হিসাবে)', ' (all accounts)'), `data-bank="${esc(a.bank)}"`) : ''}
-    ${a.broker ? pickBtn(L('ব্রোকার/হ্যান্ডলারের লোগো: ', 'Broker / handler logo: ') + a.broker, `data-bank="${esc(a.broker)}"`) : ''}
+  const x = find(el.dataset.id); if (!x) return; const a = x.a, fund = ['mfund', 'share', 'tbill'].includes(a.type), inst = instOf(a);
+  /* one logo per institution NAME: saved once, reused by every account / statement / card with that name, and its main colour drives the card colour */
+  sheet(`<h3>${esc(L('লোগো', 'Logo'))}</h3><p class="mut sm" style="margin:6px 0 12px">${esc(L('এই নামের প্রতিষ্ঠানের লোগো একবার দিলেই মনে থাকবে — একই নামে পরে যা-ই যোগ করুন নিজে বসে যাবে, আর লোগোর প্রধান রং কার্ডে আসবে। ছবি শুধু আপনার ফোনে থাকে।', 'Add a logo once for an institution name and it is remembered — anything added later with the same name gets it automatically, and the logo’s main colour colours the card. Pictures stay on your device.'))}</p>
+    ${inst ? pickBtn((fund ? L('ব্রোকারেজ/প্রতিষ্ঠান: ', 'Brokerage / institution: ') : L('ব্যাংক/প্রতিষ্ঠান: ', 'Bank / institution: ')) + bankShort(inst), `data-bank="${esc(inst)}"`) : ''}
+    ${fund && a.bank && a.bank !== inst ? pickBtn(L('অ্যাসেট ম্যানেজার: ', 'Asset manager: ') + bankShort(a.bank), `data-bank="${esc(a.bank)}"`) : ''}
     <button class="btn soft block" data-act="logoClear" data-id="${esc(a.id)}">${icon('trash')} ${esc(L('মুছে ডিফল্টে ফিরুন', 'Remove and use default'))}</button>`);
 };
 acts.logoClear = el => {
   const x = find(el.dataset.id); if (!x) return; const a = x.a, st = settings(), L1 = { ...(st.bankLogos || {}) }, C1 = { ...(st.bankColors || {}) };
-  [a.bank, a.broker].filter(Boolean).forEach(n => { const k = bankKey(n); delete L1[k]; delete C1[k]; });
+  [a.bank, a.broker, instOf(a)].filter(Boolean).forEach(n => { const k = bankKey(n); delete L1[k]; delete C1[k]; });
   saveSettings({ bankLogos: L1, bankColors: C1 }); setBrandOverrides(C1, L1);
   const { pic, ...rest } = a; put('accounts', rest); closeSheet(); toast(L('ডিফল্ট আইকন ✓', 'Default icon ✓')); rerender();
 };
