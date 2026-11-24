@@ -474,12 +474,7 @@ table.cmp{width:100%;border-collapse:collapse;font-size:.84rem}.cmp th{text-alig
 .dock .dsc::-webkit-scrollbar{display:none}
 .dock .dsc .t{flex:0 0 50%;scroll-snap-align:center;font-size:.66rem;white-space:nowrap}
 .dock .plus{flex:none;margin:0 6px}
-@media (min-width:900px) and (hover:hover){
-  .dock{left:max(14px,calc((100vw - var(--maxw, 760px)) / 2 - 104px));bottom:auto;top:50%;transform:translateY(-50%);width:84px;height:min(560px,calc(100dvh - 40px));flex-direction:column;padding:4px 0}
-  .dock .dsc{flex-direction:column;overflow-x:hidden;overflow-y:auto;scroll-snap-type:y proximity;width:100%;height:auto}
-  .dock .dsc .t{flex:0 0 33.33%;width:100%}
-  .dock .plus{top:0;margin:24px 0}
-}
+
 .ib.sm{width:34px;height:34px;flex:none;border-radius:12px}.ib.sm .ic{width:17px;height:17px}
 
 /* gold (default) theme: the hero card is gold-brown too (it used to keep the logo's blue-violet); the graph stays light so it is always visible */

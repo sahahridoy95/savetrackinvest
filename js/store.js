@@ -55,7 +55,9 @@ export function mergeVaults(a, b) {
     const ids = new Set([...Object.keys(a[c] || {}), ...Object.keys(b[c] || {})]);
     for (const id of ids) out[c][id] = pick(a[c]?.[id], b[c]?.[id]);
   }
-  out.meta.settings = pick(a.meta?.settings, b.meta?.settings);
+  /* settings: the newer one wins, but things that only add up (logos, colours, fetched holidays) are kept from both devices */
+  const sa = a.meta?.settings, sb = b.meta?.settings, sn = pick(sa, sb), so = sn === sa ? sb : sa;
+  out.meta.settings = sn && so ? { ...sn, bankLogos: { ...(so.bankLogos || {}), ...(sn.bankLogos || {}) }, bankColors: { ...(so.bankColors || {}), ...(sn.bankColors || {}) }, holidaysAuto: [...new Set([...(so.holidaysAuto || []), ...(sn.holidaysAuto || [])])].sort() } : sn;
   return normalizeVault(out);
 }
 function purgeOldTombstones(v) {
@@ -107,9 +109,17 @@ export const flushUi = () => writeUi.flush();
 
 /* ---------- records ---------- */
 export const live = coll => Object.values(S.vault[coll]).filter(r => !r.del);
+/* A change must always beat everything this device has already seen (also what came from the other device), even if this phone's or computer's clock is a few minutes behind — otherwise the other device's older-looking edit silently loses the merge and has to be typed again. */
+let hlcVault = null, hlcMax = 0;
+function nextU(prev) {
+  if (hlcVault !== S.vault) { hlcVault = S.vault; hlcMax = 0; }
+  for (const c of ['profiles', 'accounts', 'sugg', 'cards']) for (const r of Object.values(S.vault[c] || {})) if ((r.u || 0) > hlcMax) hlcMax = r.u;
+  hlcMax = Math.max(hlcMax, S.vault.meta?.settings?.u || 0);
+  const n = Math.max(Date.now(), hlcMax + 1, (prev?.u || 0) + 1); hlcMax = n; return n;
+}
 export function put(coll, rec) {
   const prev = S.vault[coll][rec.id];
-  rec.u = Math.max(Date.now(), (prev?.u || 0) + 1);
+  rec.u = nextU(prev);
   S.vault[coll][rec.id] = rec;
   changed();
   return rec;
@@ -126,10 +136,10 @@ export function remove(coll, id) {
   const prev = S.vault[coll][id];
   lastRemoved = [[coll, id, prev]];
   if (coll === 'profiles') for (const c of ['accounts', 'cards']) for (const r of live(c)) if (r.profileId === id) lastRemoved.push([c, r.id, r]);
-  S.vault[coll][id] = { id, del: true, u: Math.max(Date.now(), (prev?.u || 0) + 1) };
+  S.vault[coll][id] = { id, del: true, u: nextU(prev) };
   if (coll === 'profiles') {
-    for (const a of live('accounts')) if (a.profileId === id) S.vault.accounts[a.id] = { id: a.id, del: true, u: Date.now() + 1 };
-    for (const g of live('cards')) if (g.profileId === id) S.vault.cards[g.id] = { id: g.id, del: true, u: Date.now() + 1 };
+    for (const a of live('accounts')) if (a.profileId === id) S.vault.accounts[a.id] = { id: a.id, del: true, u: nextU(prev) + 1 };
+    for (const g of live('cards')) if (g.profileId === id) S.vault.cards[g.id] = { id: g.id, del: true, u: nextU(prev) + 1 };
   }
   changed();
 }

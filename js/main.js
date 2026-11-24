@@ -81,7 +81,7 @@ function header() {
   return `<header class="top"><button class="ib" data-act="back" aria-label="${esc(L('পেছনে', 'Back'))}">${icon('back')}</button><div class="ttl" id="pgTitle"></div><button class="ib bare" data-act="homeRefresh" aria-label="${esc(L('হোমে যান', 'Go home'))}">${LOGO(28)}</button></header>`;
 }
 const tab = (to, ic, bn, en) => `<button class="t ${route.name === to ? 'on' : ''}" data-act="go" data-to="${to}">${icon(ic)}<span>${esc(L(bn, en))}</span></button>`;
-/* the + button stays fixed in the middle; the other tabs scroll sideways on a phone (up/down on a computer) */
+/* the + button stays fixed in the middle; the other tabs scroll sideways (same bar on phone and computer) */
 const dock = () => `<nav class="dock"><div class="dsc dl">${tab('home', 'home', 'ড্যাশবোর্ড', 'Dashboard')}${tab('accounts', 'wallet', 'হিসাব', 'Accounts')}${tab('funds', 'fund', 'ফান্ড', 'Funds')}</div><button class="plus" data-act="go" data-to="add" aria-label="${esc(L('নতুন যোগ করুন', 'Add new'))}">${icon('plus')}</button><div class="dsc dr">${tab('cards', 'card', 'কার্ড', 'Cards')}${tab('menu', 'grid', 'বিবিধ', 'Misc')}${tab('settings', 'sliders', 'সেটিংস', 'Settings')}</div></nav>`;
 const dockFocus = () => document.querySelectorAll('.dsc').forEach(sc => { const on = sc.querySelector('.t.on'); if (!on) { sc.scrollLeft = sc.scrollTop = 0; return; } const r = sc.getBoundingClientRect(), o = on.getBoundingClientRect(), v = sc.scrollHeight > sc.clientHeight + 4 && sc.scrollWidth <= sc.clientWidth + 4; if (v) sc.scrollTop += o.top - r.top - (r.height - o.height) / 2; else sc.scrollLeft += o.left - r.left - (r.width - o.width) / 2; });
 function render() {

@@ -109,7 +109,7 @@ export async function cloudDeleteAll() { const a = await getAuth(); if (a) await
 
 /* ---------- automatic behaviour ---------- */
 export function startCloud() {
-  const soon = debounce(() => syncNow(), 5000);
+  const soon = debounce(() => syncNow(), 1500);
   on(async (ev, d) => {
     if (ev === 'saved' && cloudOn()) { dirty = true; lsSet({ dirty: 1 }); soon(); }
     if (ev === 'login') setTimeout(async () => {
@@ -126,14 +126,15 @@ export function startCloud() {
     }
     if (ev === 'logout') set('off');
   });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && cloudOn()) syncNow(); });
+  document.addEventListener('visibilitychange', () => { if (!cloudOn()) return; if (document.hidden) { if (dirty || lsGet().dirty) syncNow({ force: true }); } else syncNow(); });
+  window.addEventListener('pagehide', () => { if (cloudOn() && (dirty || lsGet().dirty)) syncNow({ force: true }); });
   window.addEventListener('online', () => { if (cloudOn()) syncNow(); });
   /* every few seconds while the app is open: ask the server only "what is the newest save's time?" (a tiny reply); fetch everything only when it is newer than ours */
   const peek = async () => {
     if (document.hidden || !cloudOn() || busy || !navigator.onLine) return;
     try { const a = await getAuth(); if (!a?.key || !a.reg) return; const at = await rpc('cloud_stamp', { p_user: nameOf(), p_auth: a.key }); if (at && at > (lsGet().at || 0)) syncNow(); } catch { /* quiet: the normal sync reports problems */ }
   };
-  setInterval(peek, 12000);
+  setInterval(peek, 6000);
   window.addEventListener('focus', peek);
   setInterval(() => { if (!document.hidden && cloudOn()) syncNow(); }, 4 * 60000);
 }
