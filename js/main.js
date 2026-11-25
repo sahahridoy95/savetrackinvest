@@ -33,7 +33,7 @@ import { startCloud } from './cloud.js';
 import { initUpdates } from './update.js';
 
 const MAIN = ['home', 'assets', 'liabs', 'accounts', 'funds', 'cards', 'loans', 'lends', 'borrows', 'menu', 'settings'];
-const TAB = { accounts: 'assets', funds: 'assets', lends: 'assets', cards: 'liabs', loans: 'liabs', borrows: 'liabs', settings: 'menu' };            // which bottom tab stays lit on a sub-page
+const TAB = { dev: 'menu', accounts: 'assets', funds: 'assets', lends: 'assets', cards: 'liabs', loans: 'liabs', borrows: 'liabs', settings: 'menu' };            // which bottom tab stays lit on a sub-page
 const CRUMB = { accounts: ['assets', 'সম্পদ', 'Assets'], funds: ['assets', 'সম্পদ', 'Assets'], cards: ['liabs', 'দায়', 'Liabilities'], loans: ['liabs', 'দায়', 'Liabilities'], borrows: ['liabs', 'দায়', 'Liabilities'], lends: ['assets', 'সম্পদ', 'Assets'] };
 const PEEK = {
   backup: ['shield', 'আপনার ডেটা আমি আগলে রাখি', 'I keep your data safe'], security: ['shield', 'লক ঠিক রাখুন, নিশ্চিন্তে থাকুন', 'Keep the lock on and relax'],
@@ -45,7 +45,7 @@ const PEEK = {
 const peek = n => { const k = PEEK[n]; return k ? `<div class="pg-peek">${emo(k[0], 56)}<p class="mut sm">${esc(L(k[1], k[2]))}</p></div>` : ''; };
 const PAGES = {
   home: Home, assets: Hub.Assets, liabs: Hub.Liabs, loans: Hub.Loans, lends: People.Lends, borrows: People.Borrows, person: People.Person, accounts: Accounts, funds: Funds.Funds, navs: Funds.Navs, menu: More.Menu, add: Add, edit: Add, a: Detail, tax: Tax, nominee: Nominee, need: Need,
-  archive: More.Archive, backup: More.Backup, security: More.Backup, settings: More.Settings, profiles: More.Profiles, records: More.Records, about: More.About, chart: Charts, cards: Cards.Cards, card: Cards.Card,
+  archive: More.Archive, backup: More.Backup, security: More.Backup, settings: More.Settings, profiles: More.Profiles, records: More.Records, about: More.About, dev: More.Dev, chart: Charts, cards: Cards.Cards, card: Cards.Card,
 };
 let route = { name: 'home', id: '' }, lastKey = '';
 
@@ -64,14 +64,15 @@ export function applyLook() {
 
 /* ---------- router ---------- */
 const parse = () => { const [n = 'home', id = ''] = location.hash.replace(/^#\/?/, '').split('/'); return { name: PAGES[n] ? n : 'home', id: decodeURIComponent(id) }; };
-export const go = (path, { replace = false } = {}) => { const [pn, pid] = path.split('/'); PAGES[pn]?.enter?.(pn, decodeURIComponent(pid || '')); const h = '#/' + path; if (replace) history.replaceState(null, '', h); else if (location.hash !== h) history.pushState(null, '', h); render(); window.scrollTo(0, 0); };
-export const back = () => (history.length > 1 ? history.back() : go('home', { replace: true }));
+let depth = history.state?.n || 0; // in-app steps taken, so Back can return to where the user came from
+export const go = (path, { replace = false } = {}) => { const [pn, pid] = path.split('/'); PAGES[pn]?.enter?.(pn, decodeURIComponent(pid || '')); const h = '#/' + path; if (replace) history.replaceState({ n: depth }, '', h); else if (location.hash !== h) history.pushState({ n: ++depth }, '', h); render(); window.scrollTo(0, 0); };
+export const back = (to) => (depth > 0 ? history.back() : go(to || 'home', { replace: true }));
 export const rerender = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
-window.addEventListener('popstate', () => { if ($('#sheet')) closeSheet(); render(); });
+window.addEventListener('popstate', e => { depth = e.state?.n || 0; if ($('#sheet')) closeSheet(); render(); });
 window.addEventListener('stiwx', () => { if (!$('#sheet') && (location.hash === '' || location.hash === '#/' || location.hash.startsWith('#/home'))) rerender(); });
 acts.go = el => go(el.dataset.to);
 acts.homeRefresh = () => { closeSheet(); go('home'); refreshWeather(true); import('./cloud.js').then(m => m.syncNow()).catch(() => {}); };
-acts.back = () => back();
+acts.back = el => back(el?.dataset?.to);
 
 /* ---------- shell ---------- */
 function header() {
@@ -87,7 +88,7 @@ function header() {
 const tab = (to, ic, bn, en) => `<button class="t ${(TAB[route.name] || route.name) === to ? 'on' : ''}" data-act="go" data-to="${to}">${icon(ic)}<span>${esc(L(bn, en))}</span></button>`;
 /* five fixed slots: Dashboard, Assets, +, Liabilities, Misc */
 const dock = () => `<nav class="dock">${tab('home', 'home', 'ড্যাশবোর্ড', 'Dashboard')}${tab('assets', 'wallet', 'সম্পদ', 'Assets')}<button class="plus" data-act="go" data-to="add" aria-label="${esc(L('নতুন যোগ করুন', 'Add new'))}">${icon('plus')}</button>${tab('liabs', 'card', 'দায়', 'Liabilities')}${tab('menu', 'grid', 'বিবিধ', 'Misc')}</nav>`;
-const crumb = () => { const c = CRUMB[route.name]; return c ? `<button class="crumb" data-act="go" data-to="${c[0]}">${icon('back')} ${esc(L(c[1], c[2]))}</button>` : ''; };
+const crumb = () => { const c = CRUMB[route.name]; return c ? `<button class="crumb" data-act="back" data-to="${c[0]}">${icon('back')} ${esc(depth > 0 ? L('পেছনে', 'Back') : L(c[1], c[2]))}</button>` : ''; };
 function render() {
   route = parse();
   const root = $('#app');
@@ -113,7 +114,10 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => { const el = e.target.closest('[data-input]'); if (el) inputs[el.dataset.input]?.(el, e); });
 document.addEventListener('change', e => { const el = e.target.closest('[data-change]'); if (el) changes[el.dataset.change]?.(el, e); });
-document.addEventListener('submit', e => { const f = e.target.closest('[data-submit]'); if (!f) return; e.preventDefault(); Promise.resolve().then(() => submits[f.dataset.submit]?.(f, e)).catch(err => { console.error(err); toast(L('কিছু একটা ভুল হয়েছে', 'Something went wrong')); }); });
+document.addEventListener('submit', e => { const f = e.target.closest('[data-submit]'); if (!f) return; e.preventDefault();
+  if (Date.now() - (f._t || 0) < 900) return; f._t = Date.now();                       // a double tap must not save twice
+  for (const n of ['amt', 'amount', 'pay']) { const el = f.elements?.[n]; if (el && /^\s*[-−]/.test(el.value || '')) { toast(L('টাকার অঙ্ক ঋণাত্মক হতে পারে না', 'The amount cannot be negative')); return; } }
+  const sb = f.querySelector('button[type=submit]'); if (sb) { sb.disabled = true; setTimeout(() => { sb.disabled = false; }, 900); } Promise.resolve().then(() => submits[f.dataset.submit]?.(f, e)).catch(err => { console.error(err); toast(L('কিছু একটা ভুল হয়েছে', 'Something went wrong')); }); });
 acts.toggleHide = () => { setHide(!isHidden()); rerender(); };
 
 /* ---------- session / profile ---------- */

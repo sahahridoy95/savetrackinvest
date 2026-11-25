@@ -31,8 +31,10 @@ const TILES = [
   ['settings', 'sliders', '#2f9e44', ['সেটিংস', 'Settings'], ['ভাষা, থিম, রং, কর-বছর ও নিয়ম', 'Language, theme, colour, tax year & rules']],
   ['about', 'info', '#845ef7', ['অ্যাপ সম্পর্কে', 'About the app'], ['সংস্করণ, আপডেট, গোপনীয়তা', 'Version, update, privacy']],
 ];
+export const isDev = () => S.user?.id === 'sahahridoy95';
+const DEVTILE = ['dev', 'fix', '#e03131', ['ডেভেলপার', 'Developer'], ['সংস্করণ, আকার, ডেমো ডেটা, সিঙ্ক', 'Version, size, demo data, sync']];
 export const Menu = { html() {
-  const tiles = TILES;
+  const tiles = isDev() ? [...TILES, DEVTILE] : TILES;
   return { title: '', body: `<div class="menu">${tiles.map(([to, ic, col, t, s]) => `<button class="mt" data-act="go" data-to="${to}"><span class="tic" style="--c:${col}">${icon(ic)}</span><b>${esc(L(...t))}</b><small>${esc(L(...s))}</small></button>`).join('')}</div>` };
 } };
 
@@ -84,8 +86,7 @@ export const Settings = { html() {
     <div class="set"><div><b>${esc(L('টিআইএন সার্টিফিকেট আছে', 'TIN certificate'))}</b><small>${esc(L('নতুন হিসাবে ডিফল্ট: কর ১০% / নেই হলে ১৫%', 'Default for new accounts: tax 10% / 15% if none'))}</small></div><button class="sw ${p?.hasTin !== false ? 'on' : ''}" data-act="setTin" aria-label="tin"></button></div>
     <div class="set"><div><b>${esc(L('কর-বছর শুরু', 'Tax year starts'))}</b><small>${esc(L('নিয়ম বদলালে এখানে মাস বদলে নিন (জুলাই–জুন বা এপ্রিল–মার্চ)', 'Change the month if the rule changes (Jul–Jun or Apr–Mar)'))}</small></div><select data-change="fyStart" style="min-width:96px">${MN.map((m, i) => `<option value="${i + 1}" ${fm === i + 1 ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></div></div>
   <div class="card">
-    <div class="set"><div><b>${esc(L('মনে রাখা নামের তালিকা', 'Remembered names'))}</b><small>${esc(L('ভুল বা এলোমেলো নাম সাজেশন থেকে বাদ দিন', 'Remove wrong or random names from suggestions'))}</small></div><button class="btn xs soft" data-act="suggSheet">${esc(L('দেখুন', 'Manage'))}</button></div>
-    ${demoCount(p?.id) ? `<div class="set"><div><b>${esc(L('ডেমো হিসাব', 'Demo accounts'))}</b></div><button class="btn xs soft" data-act="demoOff">${esc(L('মুছুন', 'Remove'))}</button></div>` : ''}</div>`
+    <div class="set"><div><b>${esc(L('মনে রাখা নামের তালিকা', 'Remembered names'))}</b><small>${esc(L('ভুল বা এলোমেলো নাম সাজেশন থেকে বাদ দিন', 'Remove wrong or random names from suggestions'))}</small></div><button class="btn xs soft" data-act="suggSheet">${esc(L('দেখুন', 'Manage'))}</button></div></div>`
   };
 } };
 changes.fyStart = el => { TaxP.resetFy(); saveSettings({ fyStartMonth: Number(el.value) || 7 }); toast(L('কর-বছর বদলেছে ✓', 'Tax year updated ✓')); };
@@ -95,7 +96,6 @@ acts.setMode = el => upd({ mode: el.dataset.v });
 acts.setAccent = el => upd({ theme: el.dataset.v });
 acts.setTin = () => upd({ hasTin: profile().hasTin === false });
 acts.setAuto = () => { saveSettings({ autoFlow: !settings().autoFlow }); toast(settings().autoFlow ? L('চালু ✓', 'On ✓') : L('বন্ধ', 'Off')); rerender(); };
-acts.demoOff = () => { removeDemo(profile().id); rerender(); };
 acts.rulesUpdate = async () => {
   if (!navigator.onLine) return toast(L('ইন্টারনেট নেই', 'You are offline'));
   let rules; try { const r = await fetch('rules.json?x=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; rules = await r.json(); } catch { return toast(L('আনা যায়নি', 'Could not fetch')); }
@@ -136,7 +136,7 @@ acts.profDel = async el => {
 /* ---------------- About ---------------- */
 export const About = { html() {
   return { title: L('অ্যাপ সম্পর্কে', 'About'), body: `<div class="card" style="text-align:center">${LOGO(84)}<h2 style="margin-top:12px">Save, Track, &amp; Invest</h2><p class="mut">${esc(L('সংস্করণ ', 'Version '))}${esc(localDigits(APP_VERSION))}</p></div>
-    <div class="card">${kv(L('ডেভেলপড বাই', 'Developed by'), 'theagency95')}${kv(L('ডেভেলপড উইথ', 'Developed with'), 'Claude · GitHub · Supabase')}</div>
+    <div class="card">${kv(L('ডেভেলপড বাই', 'Developed by'), 'theagency95')}${kv(L('ডেভেলপড উইথ', 'Developed with'), 'Claude · Vercel')}</div>
     ${shareHtml()}
     <div class="card"><p class="mut sm">${esc(L('গোপনীয়তা: আপনার তথ্য ফোনেই পাসওয়ার্ড দিয়ে এনক্রিপ্ট হয়, তারপর নিরাপদ ক্লাউডে ব্যাকআপ হয় — পাসওয়ার্ড ছাড়া কেউ পড়তে পারে না। ছবি ও PDF এই ডিভাইসেই পড়া হয়।', 'Privacy: your data is encrypted on the phone with your password, then backed up to a secure cloud — nobody can read it without the password. Photos and PDFs are read on the device.'))}</p><a class="btn soft block" style="margin-top:10px" href="mailto:sahahridoy95@gmail.com?subject=${encodeURIComponent('Save, Track, & Invest — ' + APP_VERSION)}">${icon('mail')} ${esc(L('সমস্যা জানান', 'Report a problem'))}</a></div>
     <p class="mut sm" style="text-align:center">${esc(L('এই অ্যাপের হিসাব আনুমানিক। ব্যাংকের আসল কর্তনের সাথে মিলিয়ে নিন। এটি আর্থিক বা কর পরামর্শ নয়।', 'Figures are estimates. Check with your bank. Not financial or tax advice.'))}</p>` };
@@ -181,3 +181,13 @@ const suggBody = () => { const SK = SK_(), all = live('sugg'); if (!all.length) 
 acts.suggSheet = () => sheet(`<h3>${esc(L('মনে রাখা নাম', 'Remembered names'))}</h3><p class="mut sm" style="margin:6px 0 10px">${esc(L('নামে চাপ দিলে সাজেশন থেকে মুছে যাবে। হিসাবের তথ্য বদলায় না।', 'Tap a name to drop it from suggestions. Your accounts are not changed.'))}</p><div id="suggBox">${suggBody()}</div><button class="btn soft block" style="margin-top:12px" data-act="suggClear">${icon('trash')} ${esc(L('সব মুছুন', 'Clear all'))}</button>`);
 acts.suggDel = el => { remove('sugg', el.dataset.id); const b = document.getElementById('suggBox'); if (b) b.innerHTML = suggBody(); };
 acts.suggClear = async () => { if (!await confirmSheet({ title: L('সব সাজেশন মুছবেন?', 'Clear all suggestions?'), text: L('আবার লিখলে নাম আবার জমা হবে।', 'Names are remembered again when you type them.'), ok: L('মুছুন', 'Clear') })) return; for (const x of live('sugg')) remove('sugg', x.id); const b = document.getElementById('suggBox'); if (b) b.innerHTML = suggBody(); };
+
+/* ---------------- Developer (only the sahahridoy95 account) ---------------- */
+export const Dev = { html() {
+  if (!isDev()) return { title: '', body: '' };
+  const p = profile(), n = live('accounts').length, sz = (() => { try { return new Blob([JSON.stringify(S.vault)]).size; } catch { return 0; } })();
+  return { title: L('ডেভেলপার', 'Developer'), body: `<div class="card">${kv(L('সংস্করণ', 'Version'), esc(APP_VERSION))}${kv(L('ভল্টের আকার', 'Vault size'), esc((sz / 1024).toFixed(0) + ' KB'))}${kv(L('হিসাব', 'Accounts'), esc(fmtNum(n)))}${kv(L('ভাষা', 'Language'), esc(getLang()))}</div>
+    <div class="card"><div class="set"><div><b>${esc(L('ডেমো হিসাব', 'Demo accounts'))}</b><small>${esc(L('শুধু পরীক্ষার জন্য; ব্যাজ অর্জনে গোনা হবে না', 'For testing only; never counts for badges'))}</small></div><span style="display:flex;gap:6px"><button class="btn xs" data-act="demoOn2">${esc(L('যোগ', 'Add'))}</button>${demoCount(p?.id) ? `<button class="btn xs soft" data-act="demoOff2">${esc(L('মুছুন', 'Remove'))}</button>` : ''}</span></div></div>` };
+} };
+acts.demoOn2 = () => { addDemo(profile().id); toast(L('ডেমো যোগ হয়েছে', 'Demo added')); rerender(); };
+acts.demoOff2 = () => { removeDemo(profile().id); rerender(); };

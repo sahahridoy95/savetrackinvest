@@ -27,7 +27,7 @@ export function enter(name, id) {
   else { editing = null; draft = null; step = 1; try { const q = JSON.parse(localStorage.getItem('sti_draft') || 'null'); if (q?.draft?.type && Date.now() - q.t < 864e5) { draft = q.draft; step = q.step || 2; } } catch { /* no draft */ } }
 }
 const toDraft = a => ({ type: a.type, bank: a.bank || '', branch: a.branch || '', accType: a.accType || 'single', holder1: a.holder1 || '', holder2: a.holder2 || '', org: a.org || '', nick: a.nick || '', accNo: a.accNo || '', nominee: nomList(a)[0]?.n || '', nominee2: nomList(a)[1]?.n || '', nomPct: nomList(a)[1] ? nomList(a)[0].p : '', noms: a.noms,
-  principal: a.principal ?? '', rate: a.rate ?? '', mult: a.mult ?? '', start: a.start || todayISO(), ty: a.term?.y || '', tm: a.term?.m || '', td: a.term?.d || '', dueDay: a.dueDay || '', freq: a.freq || '', payout: !!a.payout, scheme: a.scheme || '', tin: a.tin !== false, payFrom: a.payFrom || '', payTo: a.payTo || '', matPay: a.matPay || 'both' });
+  principal: a.principal ?? '', rate: a.rate ?? '', mult: a.mult ?? '', start: a.start || todayISO(), ty: a.term?.y || '', tm: a.term?.m || '', td: a.term?.d || '', dueDay: a.dueDay || '', freq: a.freq || '', payout: !!a.payout, scheme: a.scheme || '', tin: a.tin !== false, payFrom: a.payFrom || '', payTo: a.payTo || '', matPay: a.matPay || 'both', bondNos: a.bondNos || '', bo: a.bo || '', broker: a.broker || '', idType: a.idType || '', boWallet: a.boWallet || '', boBank: a.boBank || '', boBankNo: a.boBankNo || '' });
 
 function fresh(type) {
   const T = TYPES[type] || TYPES.other, prev = live('accounts').filter(a => a.profileId === S.profileId).sort((x, y) => (y.u || 0) - (x.u || 0))[0], p = profile(), t0 = TERM0[type] || {};

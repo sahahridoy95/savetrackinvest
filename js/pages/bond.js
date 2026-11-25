@@ -16,7 +16,7 @@ const rate = () => { const r = (settings().prizeBond) || { taxPct: 25, excisePct
 
 export function bondDetail(x) {
   const { a, r } = x, p = r.prog || {}, n = nowOf(x), prizes = (a.prizes || []).slice().sort((u, v) => String(v.d).localeCompare(String(u.d)));
-  const head = `<div class="dhead">${headBadge(a)}<div style="min-width:0"><h2>${esc(accTitle(a))}</h2><div class="ac">${esc(typeName(a.type))}${a.holder1 ? ' · ' + esc(holders(a)) : ''}</div></div></div>`;
+  const head = `<div class="dhead">${headBadge(a)}<div style="min-width:0"><h2>${esc(accTitle(a))}</h2><div class="ac">${esc(a.bank || typeName(a.type))}</div></div></div>`;
   const today = `<section class="today"><div class="lab">${esc(L('কেনা (মোট)', 'Bought (total)'))}</div><div class="big">${esc(fmtMoney(Math.round(n.invested)))}</div><p class="mut sm" style="margin:6px 0 0">${esc(prizes.length ? L('বন্ডে বছর বছর সুদ বা কর কাটে না; শুধু জিতলে কর-শুল্ক কাটে।', 'A bond pays no yearly interest; tax and duty apply only to a prize.') : L('এখনো কিছু জেতেননি। বন্ডে বছর বছর সুদ, কর বা শুল্ক কাটে না।', 'No prize yet. A bond pays no yearly interest, tax or duty.'))}</p></section>`;
   const bs = parseBonds(a.bondNos), td = todayISO(), dd = drawDates(td), draws = settings().prizeDraws || [], lastRes = drawFor(draws, dd.last);
   const nos = `<section class="card"><div class="kv"><span>${esc(L('বন্ড', 'Bonds'))}</span><b>${esc(fmtNum(bs.length))} × ${esc(fmtMoney(BOND_VALUE))}</b></div>${bs.length ? `<div class="chips" style="margin-top:8px">${bs.map(q => `<span class="chip">${esc((q.ser ? q.ser + ' ' : '') + q.no)}</span>`).join('')}</div>` : ''}
