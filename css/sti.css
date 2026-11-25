@@ -472,10 +472,6 @@ table.cmp{width:100%;border-collapse:collapse;font-size:.84rem}.cmp th{text-alig
 .dock{display:grid!important;grid-template-columns:1fr 1fr 78px 1fr 1fr;align-items:center;padding:0 4px}
 .dock .plus{position:relative;top:-20px;left:auto;transform:none;justify-self:center;margin:0}.dock .plus:active{transform:scale(.9) rotate(90deg)}
 .crumb{display:inline-flex;align-items:center;gap:4px;border:0;background:none;color:var(--ac);font-weight:700;font-size:.92rem;padding:2px 0 10px;cursor:pointer}.crumb .ic{width:16px;height:16px}
-.gcard{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1px solid var(--glass-bd);background:var(--glass);border-radius:22px;padding:16px;margin:0 0 12px;cursor:pointer;color:var(--ink);box-shadow:0 10px 24px -16px rgba(0,0,0,.6);transition:transform .18s,border-color .25s}
-.gcard:hover{border-color:var(--tc)}.gcard:active{transform:scale(.98)}
-.gcard .tic{flex:none;margin:0}.gcard .gm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.gcard .gm b{font-size:1.04rem}.gcard .gm small{color:var(--mut)}
-.gcard .gchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.gcard .gchips em{font-style:normal;font-size:.74rem;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,var(--tc) 16%,transparent);color:var(--ink)}
 .gcard .gv{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-variant-numeric:tabular-nums}.gcard .gv b{font-size:1.05rem}.gcard .gv i{color:var(--mut);display:grid}.gcard .gv .ic{width:16px;height:16px}
 .ib.sm{width:34px;height:34px;flex:none;border-radius:12px}.ib.sm .ic{width:17px;height:17px}
 
@@ -502,3 +498,26 @@ body::before{content:"";position:fixed;inset:-20%;pointer-events:none;z-index:0;
 .cface.p4 .cfbg::after{background:linear-gradient(rgba(255,255,255,.1) 1px,transparent 1px) 0 0/18px 18px,linear-gradient(90deg,rgba(255,255,255,.1) 1px,transparent 1px) 0 0/18px 18px}
 .cface.p5 .cfbg::after{background:repeating-radial-gradient(circle at 0 100%,rgba(255,255,255,.13) 0 2px,transparent 2px 17px)}
 .big-h{font-size:1.15rem!important;letter-spacing:.02em}
+.acts3{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px;margin:14px 0}.acts3 .act{display:flex;flex-direction:column;align-items:center;gap:6px}
+.trow{display:grid;grid-template-columns:78px 1fr auto;gap:8px;align-items:center;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:10px 2px;border-bottom:1px solid var(--glass-bd);font:inherit;cursor:pointer}.trow:last-child{border-bottom:0}.trow .mut{font-size:.8rem}
+
+/* Assets / Liabilities group cards: icon, title, count, big total and a composition bar — no type names */
+.grp{position:relative;overflow:hidden;display:block;width:100%;text-align:left;border:1px solid var(--glass-bd);border-radius:24px;padding:16px 16px 14px;margin:0 0 14px;cursor:pointer;color:var(--ink);font:inherit;
+ background:radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--tc) 30%,transparent),transparent 62%),linear-gradient(135deg,color-mix(in srgb,var(--tc) 10%,var(--glass)),var(--glass));box-shadow:0 14px 28px -18px color-mix(in srgb,var(--tc) 70%,#000);transition:transform .18s,border-color .25s}
+.grp::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--tc) 14%,transparent) 0 1px,transparent 1px 14px);-webkit-mask-image:linear-gradient(110deg,transparent 35%,#000);mask-image:linear-gradient(110deg,transparent 35%,#000)}
+.grp:hover{border-color:var(--tc)}.grp:active{transform:scale(.985)}
+.grp .gtop{position:relative;display:flex;align-items:center;gap:12px}.grp .tic{flex:none;margin:0}
+.grp .gm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.grp .gm b{font-size:1.02rem}.grp .gm small{color:var(--mut)}
+.grp .gnx{color:var(--mut);display:grid}.grp .gnx .ic{width:18px;height:18px}
+.grp .gv{position:relative;margin-top:12px;font-size:1.65rem;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.1}
+.grp .gbar{position:relative;display:flex;gap:3px;height:8px;margin-top:12px;border-radius:99px;overflow:hidden}.grp .gbar i{display:block;height:100%;border-radius:99px;min-width:6px;animation:grow .7s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}
+.grp .gnote{position:relative;margin-top:8px;font-size:.78rem;color:var(--mut)}
+/* millionaire card: sparkles and a soft ring */
+.gcard::before,.gcard::after{content:"✦";position:absolute;color:var(--ac,#e9c46a);opacity:.55;font-size:1rem;pointer-events:none;animation:twk 3.2s ease-in-out infinite}
+.gcard::before{top:14px;left:18px}.gcard::after{top:46px;right:22px;font-size:.8rem;animation-delay:1.4s}
+@keyframes twk{0%,100%{opacity:.15;transform:scale(.7) rotate(0)}50%{opacity:.8;transform:scale(1.15) rotate(20deg)}}
+.gcard{box-shadow:0 18px 36px -22px var(--ac,#e9c46a),inset 0 0 0 1px color-mix(in srgb,var(--ac,#e9c46a) 22%,transparent)}
+.gcard .gh{background:linear-gradient(90deg,var(--ac,#e9c46a),var(--ink));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.gcard .gl{flex-direction:column;align-items:stretch}.gcard .gl span{text-align:left}
+@media print{body::before,body::after{display:none!important}}
+html.pdoc-on body::before,html.pdoc-on body::after{display:none!important}

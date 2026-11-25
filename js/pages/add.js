@@ -2,6 +2,7 @@
 import { S, put, live, newId, addSugg, suggestions, settings, profileById } from '../store.js';
 import { importCard } from '../csvimport.js';
 import '../pages/cards.js';
+import { BOND_VALUE, bondCount } from '../bondcalc.js';
 import { nomFields, readNoms, nomList } from '../noms.js';
 import { analyze, assignSanchayaRates } from '../calc.js';
 import { TYPES, FREQS } from '../config.js';
@@ -40,7 +41,7 @@ const spec = type => {
   const T = TYPES[type] || TYPES.other, k = T.kind;
   return { inst: k === 'inst', multi: k === 'multiple', open: k === 'open', sanch: type === 'sanchaya', bond: type === 'prizebond', rate: k !== 'multiple' && k !== 'bond', term: k !== 'open' && k !== 'bond', payout: k === 'lump' && T.compound !== false && type !== 'postal' && type !== 'tbill', freqPay: type === 'mis' };
 };
-const lab = (type, s) => (s.inst ? L('মাসিক কিস্তি (৳)', 'Monthly instalment (৳)') : s.open ? L('বর্তমান ব্যালেন্স (৳)', 'Current balance (৳)') : L('জমার পরিমাণ (৳)', 'Amount (৳)'));
+const lab = (type, s) => (type === 'loan' ? L('ঋণের পরিমাণ (৳)', 'Loan amount (৳)') : s.inst ? L('মাসিক কিস্তি (৳)', 'Monthly instalment (৳)') : s.open ? L('বর্তমান ব্যালেন্স (৳)', 'Current balance (৳)') : L('জমার পরিমাণ (৳)', 'Amount (৳)'));
 
 export function html(id) {
   if (!draft) enter(id ? 'edit' : 'add', id);
@@ -48,7 +49,7 @@ export function html(id) {
   const title = editing ? L('হিসাব সম্পাদনা', 'Edit account') : L('নতুন হিসাব', 'New account');
   if (step === 1) {
     const sect = (t, big) => `<div class="sec"><h3${big ? ' class="big-h"' : ''}>${esc(t)}</h3></div>`, btn = k => { const [ic, col] = typeUI(k); return `<button class="kind" data-act="pickKind" data-k="${k}"><span class="tic" style="--c:${col}">${icon(ic)}</span>${esc(typeName(k))}</button>`; };
-    const grp = sect(L('সম্পদ', 'Assets'), true) + GROUPS.map(g => `${sect(L(g.bn, g.en))}<div class="kinds">${g.types.filter(k => k !== 'triple').map(btn).join('')}</div>`).join('') + sect(L('দায়', 'Liabilities'), true) + `${sect(L('কার্ড', 'Cards'))}<div class="kinds"><button class="kind" data-act="cardForm"><span class="tic" style="--c:#7048e8">${icon('card')}</span>${esc(L('ক্রেডিট কার্ড', 'Credit card'))}</button></div>`;
+    const grp = sect(L('সম্পদ', 'Assets'), true) + GROUPS.map(g => `${sect(L(g.bn, g.en))}<div class="kinds">${g.types.filter(k => !['triple', 'lumpsum', 'sip', 'nbfi'].includes(k)).map(btn).join('')}${g.id === 'bank' ? `<button class="kind" data-act="lendForm" data-dir="lend"><span class="tic" style="--c:#12b886">${icon('user')}</span>${esc(L('ব্যক্তিকে ধার দেওয়া', 'Lent to a person'))}</button>` : ''}</div>`).join('') + sect(L('দায়', 'Liabilities'), true) + `${sect(L('কার্ড', 'Cards'))}<div class="kinds"><button class="kind" data-act="cardForm"><span class="tic" style="--c:#7048e8">${icon('card')}</span>${esc(L('ক্রেডিট কার্ড', 'Credit card'))}</button></div>${sect(L('ঋণ', 'Loan'))}<div class="kinds"><button class="kind" data-act="pickKind" data-k="loan"><span class="tic" style="--c:#e8590c">${icon('coin')}</span>${esc(L('ব্যাংক ও প্রতিষ্ঠান থেকে', 'From bank & institution'))}</button><button class="kind" data-act="lendForm" data-dir="borrow"><span class="tic" style="--c:#f08c00">${icon('user')}</span>${esc(L('ব্যক্তির কাছ থেকে', 'From a person'))}</button></div>`;
     return { title, body: `<div class="steps"><i class="on"></i><i></i></div><h2>${esc(L('কী যোগ করবেন?', 'What are you adding?'))}</h2>${grp}${importCard()}` };
   }
   return { title, body: form(), after: () => { preview(); } };
@@ -66,32 +67,32 @@ function form() {
   <div class="row" style="margin-bottom:14px"><span class="tcard" style="width:auto;display:flex;gap:10px;align-items:center;cursor:default;box-shadow:none;padding:8px 14px 8px 8px"><span class="tic" style="--c:${col};margin:0;width:34px;height:34px">${icon(ic)}</span><b>${esc(typeName(d.type))}</b></span>${editing ? '' : `<button class="link" data-act="changeKind">${esc(L('বদলান', 'Change'))}</button>`}</div>
   <form id="addForm" data-submit="addSave" autocomplete="off" novalidate>
    <section class="card">
-    ${fld(L('ব্যাংক / প্রতিষ্ঠান', 'Bank / institution'), `<input name="bank" value="${esc(d.bank)}" list="dlBank" required data-input="addPrev" data-change="bankPredict">`)}
-    <div class="fld"><span class="lb">${esc(L('হিসাবের মালিকানা', 'Ownership'))}</span><div class="seg">${[['single', L('একক', 'Single')], ['joint', L('যৌথ', 'Joint')], ['corporate', L('কর্পোরেট', 'Company')]].map(([v, t]) => `<button type="button" data-act="setOwn" data-v="${v}" class="${d.accType === v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div><input type="hidden" name="accType" value="${esc(d.accType)}"></div>
-    <div data-own="single joint">${fld(L('হিসাবধারীর নাম', 'Account holder'), `<input name="holder1" value="${esc(d.holder1)}" list="dlPerson">`)}</div>
+    ${fld(s.bond ? L('কোথা থেকে কেনা (ব্যাংক/শাখা)', 'Bought from (bank/branch)') : L('ব্যাংক / প্রতিষ্ঠান', 'Bank / institution'), `<input name="bank" value="${esc(d.bank)}" list="dlBank" required data-input="addPrev" data-change="bankPredict">`)}
+    ${s.bond ? '' : `<div class="fld"><span class="lb">${esc(L('হিসাবের মালিকানা', 'Ownership'))}</span><div class="seg">${[['single', L('একক', 'Single')], ['joint', L('যৌথ', 'Joint')], ['corporate', L('কর্পোরেট', 'Company')]].map(([v, t]) => `<button type="button" data-act="setOwn" data-v="${v}" class="${d.accType === v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div><input type="hidden" name="accType" value="${esc(d.accType)}"></div>`}
+    <div data-own="single joint" ${s.bond ? 'hidden' : ''}>${fld(L('হিসাবধারীর নাম', 'Account holder'), `<input name="holder1" value="${esc(d.holder1)}" list="dlPerson">`)}</div>
     <div data-own="joint">${fld(L('দ্বিতীয় হিসাবধারী', 'Second holder'), `<input name="holder2" value="${esc(d.holder2)}" list="dlPerson">`)}</div>
     <div data-own="corporate">${fld(L('প্রতিষ্ঠানের নাম', 'Organisation'), `<input name="org" value="${esc(d.org)}">`)}</div>
-    ${nomFields({ noms: d.nominee2 ? [{ n: d.nominee, p: d.nomPct }, { n: d.nominee2, p: 0 }] : d.nominee ? [{ n: d.nominee, p: 100 }] : [] })}
+    ${s.bond ? '' : nomFields({ noms: d.nominee2 ? [{ n: d.nominee, p: d.nomPct }, { n: d.nominee2, p: 0 }] : d.nominee ? [{ n: d.nominee, p: 100 }] : [] })}
    </section>
    <section class="card">
     ${scheme}
-    ${fld(lab(d.type, s), `<input name="principal" value="${esc(d.principal)}" inputmode="decimal" required data-input="addPrev" ${editing ? '' : 'autofocus'}>`)}
+    ${s.bond ? '' : fld(lab(d.type, s), `<input name="principal" value="${esc(d.principal)}" inputmode="decimal" required data-input="addPrev" ${editing ? '' : 'autofocus'}>`)}
     ${s.multi ? fld(L('মেয়াদ শেষে কত গুণ? (১.৫, ২, ৩ …)', 'Times at maturity (1.5, 2, 3 …)'), `<input name="mult" value="${esc(d.mult)}" inputmode="decimal" data-input="addPrev">`) : ''}
-    ${s.rate && custom ? fld(L('সুদের হার (% বার্ষিক)', 'Interest rate (% a year)'), `<input name="rate" value="${esc(d.rate)}" inputmode="decimal" required data-input="addPrev">`) : ''}
+    ${s.rate && custom ? fld(L('সুদের হার (% বার্ষিক)', 'Interest rate (% a year)') + (d.type === 'mfs' ? L(' — ঐচ্ছিক', ' — optional') : ''), `<input name="rate" value="${esc(d.rate)}" inputmode="decimal" ${d.type === 'mfs' ? '' : 'required'} data-input="addPrev">`) : ''}
     ${s.term && custom ? term : ''}
     ${fld(s.open ? L('ব্যালেন্সের তারিখ', 'Balance date') : s.inst ? L('প্রথম কিস্তির তারিখ', 'First instalment date') : L('শুরুর তারিখ', 'Start date'), `<input name="start" type="date" value="${esc(d.start)}" required data-input="addPrev"><div class="row" style="gap:6px;margin-top:6px"><button type="button" class="btn xs soft" data-act="dayQ" data-v="0">${esc(L('আজ', 'Today'))}</button><button type="button" class="btn xs soft" data-act="dayQ" data-v="-1">${esc(L('গতকাল', 'Yesterday'))}</button><button type="button" class="btn xs soft" data-act="dayQ" data-v="-30">${esc(L('১ মাস আগে', '1 month ago'))}</button></div>`)}
-   ${s.bond ? fld(L('বন্ডের সিরিজ ও নম্বর', 'Series and numbers'), `<textarea name="bondNos" rows="2" placeholder="${esc(L('যেমন: ঘ ০৩৪৫৬৭৮, চ ১২৩৪৫৬৭', 'e.g. A 0345678, B 1234567'))}">${esc(d.bondNos || '')}</textarea>`) : ''}
+   ${s.bond ? fld(L('বন্ডের সিরিজ ও নম্বর (প্রতি লাইনে একটি)', 'Bond series & number (one per line)'), `<textarea name="bondNos" rows="4" required data-input="addPrev" placeholder="${esc(L('যেমন:\nঘ ০৩৪৫৬৭৮\nচ ১২৩৪৫৬৭', 'e.g.\nA 0345678\nB 1234567'))}">${esc(d.bondNos || '')}</textarea>`, L('প্রতিটি ১০০ টাকা; কারো নামে নয়, নমিনি/সুদ/মেয়াদ নেই', 'Each ৳100; no name, nominee, interest or term')) : ''}
    </section>
    <div class="prev" id="prev"></div>
-   <details class="card"><summary>${esc(L('আরও তথ্য (ঐচ্ছিক)', 'More details (optional)'))}</summary><div style="margin-top:12px">
+   ${s.bond ? '' : `<details class="card"><summary>${esc(L('আরও তথ্য (ঐচ্ছিক)', 'More details (optional)'))}</summary><div style="margin-top:12px">
     ${s.bond ? '' : fld(L('হিসাব নম্বর', 'Account number'), `<input name="accNo" value="${esc(d.accNo)}" inputmode="numeric">`)}
     ${fld(L('শাখা', 'Branch'), `<input name="branch" value="${esc(d.branch)}">`)}
     ${fld(L('নোট / উদ্দেশ্য (ঐচ্ছিক)', 'Note / purpose (optional)'), `<input name="nick" value="${esc(d.nick)}" placeholder="${esc(L('যেমন: ছেলের পড়া', 'e.g. Son’s studies'))}">`)}
     ${s.inst ? fld(L('প্রতি মাসের কিস্তির তারিখ', 'Instalment day of month'), `<input name="dueDay" value="${esc(d.dueDay)}" inputmode="numeric" placeholder="${esc(L('প্রথম কিস্তির দিনই ধরা হবে', 'defaults to the start day'))}">`) : ''}
     ${!s.sanch || d.scheme === '' ? fld(s.freqPay ? L('সুদ কত পরপর তোলেন', 'Interest paid') : L('সুদ যোগ হয়', 'Interest added'), `<select name="freq" data-change="freqPick">${FREQS.map(f => `<option value="${f}" ${d.freq === f ? 'selected' : ''}>${esc(L(...FREQ_L[f]))}</option>`).join('')}</select>`) : ''}
     ${s.payout && (!s.sanch || d.scheme === '') ? `<label class="set" id="payBox" ${(d.freq || 'maturity') === 'maturity' ? 'hidden' : ''} style="cursor:pointer"><div><b>${esc(L('সুদ জমা না রেখে তুলে নিই', 'Withdraw each interest instead of keeping it'))}</b><small>${esc(L('না দিলে সুদ আসলের সাথে যোগ হয়ে বাড়ে', 'Unticked: interest is added to the deposit and grows'))}</small></div><input type="checkbox" name="payout" ${d.payout ? 'checked' : ''} data-input="addPrev"></label>` : ''}
-    <label class="set" style="cursor:pointer"><div><b>${esc(L('টিআইএন সার্টিফিকেট আছে', 'I have a TIN certificate'))}</b><small>${esc(L('কর ১০% (নেই হলে ১৫%)', 'Tax 10% (15% without)'))}</small></div><input type="checkbox" name="tin" ${d.tin ? 'checked' : ''} data-input="addPrev"></label></div></details>
-   ${!s.open ? `<details class="card" ${d.payFrom || d.payTo || walletRows().length ? 'open' : ''}><summary>${esc(L('সেভিংস/চলতি হিসাবের সাথে যুক্ত করুন (ঐচ্ছিক)', 'Link a savings/current account (optional)'))}</summary><div style="margin-top:12px">
+    <label class="set" style="cursor:pointer"><div><b>${esc(L('টিআইএন সার্টিফিকেট আছে', 'I have a TIN certificate'))}</b><small>${esc(L('কর ১০% (নেই হলে ১৫%)', 'Tax 10% (15% without)'))}</small></div><input type="checkbox" name="tin" ${d.tin ? 'checked' : ''} data-input="addPrev"></label></div></details>`}
+   ${!s.open && !s.bond ? `<details class="card" ${d.payFrom || d.payTo || walletRows().length ? 'open' : ''}><summary>${esc(L('সেভিংস/চলতি হিসাবের সাথে যুক্ত করুন (ঐচ্ছিক)', 'Link a savings/current account (optional)'))}</summary><div style="margin-top:12px">
     ${!walletRows().length ? `<p class="mut sm">${esc(L('আগে একটি সেভিংস বা চলতি হিসাব যোগ করুন — তারপর এখানে তালিকা থেকে বেছে নিতে পারবেন। (হিসাব যোগ ফর্মের ওপরে সেভিংস/চলতি বেছে নিন)', 'Add a savings or current account first — then pick it here from the list.'))}</p>` : ''}
     ${true ? fld(s.inst ? L('কিস্তি কোন হিসাব থেকে কাটে?', 'Instalments paid from') : L('শুরুর টাকা কোন হিসাব থেকে গেছে?', 'Opening amount paid from'), `<select name="payFrom">${walletOptions(d.payFrom)}</select>`) : ''}
     ${fld(L('সুদ/মেয়াদের টাকা কোন হিসাবে আসবে?', 'Interest / maturity goes into'), `<select name="payTo">${walletOptions(d.payTo)}</select>`)}
@@ -116,12 +117,12 @@ function build() {
   read(); const d = draft, s = spec(d.type), errs = [], num = v => parseNum(normDigits(String(v ?? '')));
   const clean = x => String(x || '').trim();
   const acc = { type: d.type, accType: d.accType, bank: clean(d.bank), branch: clean(d.branch), holder1: clean(d.holder1), holder2: d.accType === 'joint' ? clean(d.holder2) : '', org: d.accType === 'corporate' ? clean(d.org) : '', nick: clean(d.nick), accNo: clean(d.accNo), nominee: clean(d.nominee), tin: !!d.tin };
-  { const r = readNoms(d.nominee, d.nominee2, d.nomPct); if (r.err) errs.push('nominee'); else { acc.nominee = r.nominee; acc.noms = r.noms; } }
-  const P = num(d.principal); if (!(P > 0)) errs.push('principal'); acc.principal = P;
+  if (!s.bond) { const r = readNoms(d.nominee, d.nominee2, d.nomPct); if (r.err) errs.push('nominee'); else { acc.nominee = r.nominee; acc.noms = r.noms; } }
+  const P = s.bond ? BOND_VALUE * bondCount({ bondNos: d.bondNos }) : num(d.principal); if (!(P > 0)) errs.push('principal'); acc.principal = P;
   if (!isISO(d.start)) errs.push('start'); acc.start = d.start;
   if (!acc.bank) errs.push('bank');
   const custom = !s.sanch || d.scheme === '';
-  if (s.rate && custom) { const r = num(d.rate); if (!Number.isFinite(r) || r < 0 || d.rate === '') errs.push('rate'); acc.rate = r; }
+  if (s.rate && custom) { const r = num(d.rate); if (d.type === 'mfs' && d.rate === '') acc.rate = 0; else { if (!Number.isFinite(r) || r < 0 || d.rate === '') errs.push('rate'); acc.rate = r; } }
   if (s.multi) { const m = num(d.mult); if (!(m > 1)) errs.push('mult'); acc.mult = m; acc.rate = 0; }
   if (s.term && custom) { const n0 = v => { const q = num(v); return Number.isFinite(q) ? q : 0; }; acc.term = { y: n0(d.ty), m: n0(d.tm), d: n0(d.td) }; if (acc.term.y + acc.term.m + acc.term.d <= 0) errs.push('term'); }
   if (s.sanch && d.scheme) acc.scheme = d.scheme; else acc.scheme = undefined;
@@ -129,7 +130,7 @@ function build() {
   if (s.inst) { const dd = num(d.dueDay); acc.dueDay = dd >= 1 && dd <= 31 ? Math.round(dd) : undefined; }
   if (s.payout && custom) acc.payout = d.payout ? true : undefined; else if (s.sanch) acc.payout = undefined;
   if (s.open) acc.balance = P;
-  if (s.bond) acc.bondNos = clean(d.bondNos) || undefined;
+  if (s.bond) { acc.bondNos = clean(d.bondNos) || undefined; acc.holder1 = ''; acc.nominee = ''; acc.noms = undefined; acc.tin = false; }
   if (d.type === 'tbill') Object.assign(acc, { bo: (d.bo || '').trim(), idType: d.idType || 'BO ID', broker: (d.broker || '').trim(), ...(() => { const w = d.boWallet && d.boWallet !== '_x' ? walletRows().find(x => x.a.id === d.boWallet)?.a : null; return w ? { boWallet: w.id, boBank: w.bank || '', boBankNo: w.accNo || '' } : { boWallet: undefined, boBank: d.boWallet === '_x' ? (d.boBank || '').trim() : '', boBankNo: d.boWallet === '_x' ? (d.boBankNo || '').trim() : '' }; })() });
   acc.payFrom = !s.open && d.payFrom ? d.payFrom : undefined; acc.payTo = !s.open && d.payTo ? d.payTo : undefined; acc.matPay = acc.payTo ? (['both', 'interest', 'principal'].includes(d.matPay) ? d.matPay : 'both') : undefined;
   return { acc, errs };

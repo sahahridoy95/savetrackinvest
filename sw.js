@@ -1,5 +1,5 @@
 /* Service worker: offline support. VERSION and FILES are filled in by `node tools/stamp.mjs`. */
-const VERSION = '7a315fd1cf';
+const VERSION = 'cad68d0f36';
 const FILES = [
   "./",
   "./rules.json",
@@ -13,6 +13,7 @@ const FILES = [
   "./icons/icon-maskable-512.png",
   "./index.html",
   "./js/banks.js",
+  "./js/bondcalc.js",
   "./js/brand.js",
   "./js/build.js",
   "./js/calc.js",
@@ -34,6 +35,7 @@ const FILES = [
   "./js/i18n.js",
   "./js/ledger.js",
   "./js/linkpick.js",
+  "./js/loancalc.js",
   "./js/main.js",
   "./js/mile.js",
   "./js/noms.js",
@@ -52,6 +54,7 @@ const FILES = [
   "./js/pages/lock.js",
   "./js/pages/more.js",
   "./js/pages/nominee.js",
+  "./js/pages/people.js",
   "./js/pages/tax.js",
   "./js/pages/wallet.js",
   "./js/paper.js",

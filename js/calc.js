@@ -132,7 +132,7 @@ export function analyze(acc0, ctx) {
   const out = { id: acc.id, kind, type: acc.type, start, freq, rate, principal: P };
 
   if (kind === 'bond') {                          // prize bond: no yearly interest; only prizes (with tax / excise taken off) matter
-    const prizes = (acc.prizes || []).filter(q => isISO(q.d) && q.d <= ctx.today), sum = k => prizes.reduce((t, q) => t + num(q[k]), 0), win = sum('amt'), tax = sum('tax'), exc = sum('excise');
+    const prizes = (acc.prizes || []).filter(q => isISO(q.d) && q.d <= ctx.today && q.got !== false), sum = k => prizes.reduce((t, q) => t + num(q[k]), 0), win = sum('amt'), tax = sum('tax'), exc = sum('excise');
     return { ...out, kind: 'bond', rate: 0, deposit: P, gross: P, interest: 0, tax: 0, excise: 0, net: P, maturity: null, matured: false, daysLeft: null, taxRate: 0, prog: { type: 'bond', prizes, win, tax, exc, net: Math.round((win - tax - exc) * 100) / 100 } };
   }
   if (kind === 'market') return analyzeMarket(acc, ctx, out, P, start);

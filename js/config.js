@@ -53,10 +53,12 @@ export const TYPES = {
   share:    { kind: 'market',   tax: 'none',     excise: false, freq: 'maturity', compound: true },
   nbfi:     { kind: 'lump',     tax: 'bank',     excise: true,  freq: 'maturity', compound: true },
   current:  { kind: 'open',     tax: 'bank',     excise: true,  freq: 'halfyearly', compound: true },
+  mfs:      { kind: 'open',     tax: 'none',     excise: false, freq: 'yearly',   compound: false },
+  pf:       { kind: 'inst',     tax: 'none',     excise: false, freq: 'yearly',   compound: true },
   loan:     { kind: 'loan',     tax: 'none',     excise: false, freq: 'monthly',  compound: true },
   other:    { kind: 'lump',     tax: 'bank',     excise: true,  freq: 'maturity', compound: true },
 };
-export const TYPE_ORDER = ['fdr', 'lumpsum', 'mis', 'double', 'triple', 'dps', 'sip', 'mfund', 'share', 'sanchaya', 'postal', 'savings', 'current', 'tbill', 'prizebond', 'nbfi', 'insurance', 'pension', 'loan', 'other'];
+export const TYPE_ORDER = ['fdr', 'lumpsum', 'mis', 'double', 'triple', 'dps', 'sip', 'mfund', 'share', 'sanchaya', 'postal', 'savings', 'current', 'tbill', 'prizebond', 'nbfi', 'insurance', 'pension', 'pf', 'mfs', 'loan', 'other'];
 
 // Excise duty on bank/FI account balance (highest balance during the year).
 // FY 2026-27, effective 1 July 2026 (verified against the revised-rate summary

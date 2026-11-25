@@ -8,6 +8,7 @@ import { brandStyle, brandOf } from './brand.js';
 import { balanceOf, isWallet } from './flow.js';
 import { live } from './store.js';
 import { outstanding, emiOwed, available } from './cardcalc.js';
+import { balance as pBal, given as pGiven, back as pBack, off as pOff, interest as pInt, entries as pEntries } from './loancalc.js';
 import { profile, holders, nowOf, nowAt, activeRows, bankShort, isFund, instOf } from './data.js';
 
 const sd = iso => (iso ? fmtDate(iso) : '');
@@ -70,8 +71,29 @@ export function taxPaper(rep, label) {
 const cardsLiab = asOf => { const cs = live('cards').filter(c => c.status !== 'closed' && c.profileId === profile()?.id); if (!cs.length) return '';
   const rows = cs.map(c => { const tx = (c.tx || []).filter(x => String(x.d) <= asOf), o = tx.reduce((t, x) => t + (Number(x.amt) || 0), 0); return `<tr><td>${esc([c.bank, c.ctype || c.name].filter(Boolean).join(' · '))}${c.last4 ? ' ••' + esc(c.last4) : ''}</td><td class="n">${esc(m2(c.limit))}</td><td class="n">${esc(m2(Math.max(0, o)))}</td></tr>`; }).join('');
   return `<div class="tw" style="margin-top:12px"><table class="stm"><thead><tr><th>${esc(L('ক্রেডিট কার্ড (দেনা — মোট সঞ্চয়ে ধরা হয়নি)', 'Credit cards (liability — not in the total)'))}</th><th class="n">${esc(L('লিমিট', 'Limit'))}</th><th class="n">${esc(L('বকেয়া', 'Owed'))}</th></tr></thead><tbody>${rows}</tbody></table></div>`; };
+/* bank / institution loans and money borrowed from people: liabilities, shown apart from the asset total */
+const loansLiab = asOf => { const ls = activeRows().filter(x => x.a.type === 'loan'), bs = live('loans').filter(l => l.profileId === profile()?.id && l.dir === 'borrow' && l.status !== 'closed' && l.date <= asOf);
+  if (!ls.length && !bs.length) return '';
+  const r1 = ls.map(x => `<tr><td>${esc([bankShort(x.a.bank), x.a.nick].filter(Boolean).join(' · ') || L('ঋণ', 'Loan'))}</td><td class="n">${esc(m2(x.a.principal))}</td><td class="n">${esc(m2(x.r.prog?.outstanding ?? 0))}</td></tr>`).join(''),
+    r2 = bs.map(l => `<tr><td>${esc(L('ধার: ', 'Borrowed: '))}${esc(l.person)}</td><td class="n">${esc(m2(pGiven(l)))}</td><td class="n">${esc(m2(pBal(l, asOf)))}</td></tr>`).join('');
+  return `<div class="tw" style="margin-top:12px"><table class="stm"><thead><tr><th>${esc(L('ঋণ ও ধার (দেনা — মোট সঞ্চয়ে ধরা হয়নি)', 'Loans & borrowings (liability — not in the total)'))}</th><th class="n">${esc(L('নেওয়া', 'Taken'))}</th><th class="n">${esc(L('বাকি', 'Outstanding'))}</th></tr></thead><tbody>${r1}${r2}</tbody></table></div>`; };
+const peopleSec = asOf => { const ls = live('loans').filter(l => l.profileId === profile()?.id && l.dir === 'lend' && l.status !== 'closed' && l.date <= asOf); if (!ls.length) return '';
+  return `<div class="tw" style="margin-top:12px"><table class="stm"><thead><tr><th>${esc(L('ব্যক্তিকে ধার (পাওনা — আদায় অনিশ্চিত, মোটে ধরা হয়নি)', 'Lent to people (receivable — not in the total)'))}</th><th class="n">${esc(L('দেওয়া', 'Lent'))}</th><th class="n">${esc(L('পাওনা', 'Owed to you'))}</th></tr></thead><tbody>${ls.map(l => `<tr><td>${esc(l.person)}</td><td class="n">${esc(m2(pGiven(l)))}</td><td class="n">${esc(m2(pBal(l, asOf)))}</td></tr>`).join('')}</tbody></table></div>`; };
+export function personPaper(l) {
+  const td = todayISO(), p = profile(), lend = l.dir === 'lend'; let bal = 0;
+  const rows = pEntries(l).map(x => { const st = x.k === 'start', up = st || x.k === 'more'; bal += up ? Math.abs(x.amt) : -Math.abs(x.amt);
+    const lab = st ? (lend ? L('ধার দেওয়া', 'Lent') : L('ধার নেওয়া', 'Borrowed')) : x.k === 'more' ? (lend ? L('আরও দিলাম', 'Lent more') : L('আরও নিলাম', 'Borrowed more')) : x.k === 'off' ? L('ছেড়ে দিলাম', 'Written off') : (lend ? L('ফেরত পেলাম', 'Received back') : L('শোধ করলাম', 'Paid back'));
+    return `<tr><td class="dt">${esc(sdS(x.d))}</td><td>${esc(lab)}${x.note ? ' · ' + esc(x.note) : ''}</td><td class="n">${up ? esc(t2(Math.abs(x.amt))) : ''}</td><td class="n">${up ? '' : esc(t2(Math.abs(x.amt)))}</td><td class="n">${esc(t2(Math.max(0, bal)))}</td></tr>`; }).join('');
+  const g = (k, v) => `<div><span>${esc(k)}</span><b>${v}</b></div>`;
+  const it = pInt(l, td);
+  return `<article class="paper">${lh(L('ধারের বিবরণী', 'Loan between people statement'))}<h2>${esc(lend ? L('ব্যক্তিকে ধারের বিবরণী', 'Money lent — statement') : L('ব্যক্তির কাছ থেকে ধারের বিবরণী', 'Money borrowed — statement'))}</h2>
+    <div class="meta">${esc(L('হিসাবধারী: ', 'Owner: '))}<b>${esc(p?.name || '')}</b> · ${esc(lend ? L('গ্রহীতা: ', 'Borrower: ') : L('ঋণদাতা: ', 'Lender: '))}<b>${esc(l.person)}</b></div>
+    <div class="g stmeta">${g(L('মোট দেওয়া', 'Total given'), esc(m2(pGiven(l))))}${g(lend ? L('ফেরত', 'Received back') : L('শোধ', 'Paid back'), esc(m2(pBack(l))))}${pOff(l) ? g(L('ছাড়', 'Written off'), esc(m2(pOff(l)))) : ''}${g(L('এখনো বাকি', 'Outstanding'), esc(m2(pBal(l))))}${Number(l.rate) > 0 ? g(L('সরল সুদ (জমেছে)', 'Simple interest (accrued)'), esc(m2(it))) : ''}${l.due ? g(L('ফেরতের তারিখ', 'Due'), esc(sd(l.due))) : ''}</div>
+    <div class="tw"><table class="stm"><thead><tr><th>${esc(L('তারিখ', 'Date'))}</th><th>${esc(L('বিবরণ', 'Details'))}</th><th class="n">${esc(L('দেওয়া/নেওয়া', 'Given'))}</th><th class="n">${esc(L('ফেরত/শোধ', 'Returned'))}</th><th class="n">${esc(L('বাকি', 'Balance'))}</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="note">${esc(L('এটি ব্যক্তিগত রেকর্ড; ব্যাংকিং লেনদেন নয়, কর-বছরের হিসাবেও ধরা হয় না।', 'A personal record, not a bank transaction; not part of the tax-year sheet.'))}</p></article>`;
+}
 export function allPaper(asOf) {
-  const list = activeRows().filter(x => (x.a.start || '9999') <= asOf), g = new Map();
+  const list = activeRows().filter(x => x.a.type !== 'loan' && (x.a.start || '9999') <= asOf), g = new Map();
   for (const x of list) { const k = bankShort(x.a.bank) || '—'; let n; try { n = nowAt(x, asOf); } catch { continue; } (g.get(k) || g.set(k, []).get(k)).push({ x, n }); }
   let gi = 0, gv = 0; const sid = 'ST-' + asOf.replace(/-/g, '') + '-' + (list.length * 7919 + Math.round(list.reduce((s, x) => s + (Number(x.a.principal) || 0), 0)) % 99991).toString(36).toUpperCase();
   const rows = [...g.entries()].map(([k, a]) => { const si = a.reduce((s, y) => s + y.n.invested, 0), sv = a.reduce((s, y) => s + y.n.value, 0); gi += si; gv += sv;
@@ -79,7 +101,7 @@ export function allPaper(asOf) {
   const p = profile();
   return `<article class="paper">${lh(L('সব হিসাবের বিবরণী', 'Portfolio statement'))}<h2>${esc(L('সব হিসাবের বিবরণী', 'Portfolio statement'))}</h2>
     <div class="meta"><div><small>${esc(L('মালিক', 'Owner'))}</small><b>${esc(p?.name || '')}</b></div><div><small>${esc(L('তারিখ পর্যন্ত', 'As of'))}</small><b>${esc(fmtDate(asOf))}</b></div><div><small>${esc(L('বিবরণী আইডি', 'Statement ID'))}</small><b>${esc(sid)}</b></div></div>
-    <div class="tw"><table class="stm"><thead><tr><th>${esc(L('হিসাব', 'Account'))}</th><th class="n">${esc(L('আসল', 'Principal'))}</th><th class="n">${esc(L('মূল্য', 'Value'))}</th></tr></thead><tbody>${rows}<tr class="tt"><td>${esc(L('সর্বমোট', 'Grand total'))}</td><td class="n">${esc(m2(gi))}</td><td class="n">${esc(m2(gv))}</td></tr></tbody></table></div>${cardsLiab(asOf)}
+    <div class="tw"><table class="stm"><thead><tr><th>${esc(L('হিসাব', 'Account'))}</th><th class="n">${esc(L('আসল', 'Principal'))}</th><th class="n">${esc(L('মূল্য', 'Value'))}</th></tr></thead><tbody>${rows}<tr class="tt"><td>${esc(L('সর্বমোট', 'Grand total'))}</td><td class="n">${esc(m2(gi))}</td><td class="n">${esc(m2(gv))}</td></tr></tbody></table></div>${cardsLiab(asOf)}${loansLiab(asOf)}${peopleSec(asOf)}
     <p class="note">${esc(L('মূল্য = ওই তারিখে অ্যাপের হিসাব অনুযায়ী আনুমানিক। ব্যাংকের চূড়ান্ত অঙ্কই সঠিক।', 'Values are the app’s estimate for that date. The bank’s figure is final.'))}</p></article>`;
 }
 

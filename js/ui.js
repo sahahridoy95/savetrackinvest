@@ -53,6 +53,8 @@ const P = {
   drop: '<path d="M12 3.5s6 6.3 6 10.5a6 6 0 0 1-12 0C6 9.800 12 3.500 12 3.500z"/>',
   layers: '<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5" transform="translate(0 -1)"/>',
   leaf: '<path d="M5 19C5 9 11 4 20 4c0 9-5 15-15 15zM5 19c3-5 6-8 10-10"/>',
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  safe: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5v1M12 14.5v1M8.5 12h1M14.5 12h1"/>',
   mail: '<rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M4 8l8 6 8-6"/>',
   piggy: '<path d="M5 12a7 6 0 0 1 12-3.500l3 .5v4l-2 1.500v2.500h-3v-1.500H10V18H7v-2.500A6 6 0 0 1 5 12zM15.500 11.500h.01M3 11v2"/>',
   card: '<rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h3"/>',

@@ -9,15 +9,16 @@ import { isWallet, eventsOf, walletView } from './flow.js';
 import { snapNow } from './snap.js';
 import { icon } from './ui.js';
 
-export const HIDDEN_TYPES = ['loan'];                                 // kept in the data, not shown for now
+export const HIDDEN_TYPES = [];                                       // (loans are now shown, under Liabilities)
+export const LIAB_TYPES = ['loan'];
 export const GROUPS = [
-  { id: 'bank', bn: 'ব্যাংক ও প্রতিষ্ঠান', en: 'Banks & institutions', types: ['savings', 'current', 'fdr', 'dps', 'mis', 'double', 'triple', 'sanchaya', 'lumpsum', 'sip', 'postal', 'nbfi', 'prizebond', 'other'] },
-  { id: 'scheme', bn: 'স্কিম', en: 'Schemes', types: ['pension', 'insurance'] },
+  { id: 'bank', bn: 'ব্যাংক ও প্রতিষ্ঠান', en: 'Banks & institutions', types: ['savings', 'current', 'fdr', 'dps', 'mis', 'double', 'triple', 'sanchaya', 'lumpsum', 'sip', 'postal', 'nbfi', 'prizebond', 'mfs', 'other'] },
+  { id: 'scheme', bn: 'স্কিম', en: 'Schemes', types: ['pension', 'pf', 'insurance'] },
   { id: 'fund', bn: 'ফান্ড, শেয়ার ও বিল', en: 'Funds, shares & bills', types: ['mfund', 'share', 'tbill'] },
 ];
 export const TYPE_UI = {
   fdr: ['bank', '#5b7cff'], dps: ['repeat', '#ff8a3d'], sip: ['trend', '#19c7a0'], mis: ['drop', '#2fa8ff'], lumpsum: ['coin', '#e9b53a'], mfund: ['fund', '#8b6bff'], share: ['trend', '#19c7a0'],
-  double: ['layers', '#b66bff'], triple: ['layers', '#ff5f9e'], sanchaya: ['leaf', '#39d98a'], postal: ['mail', '#ff6b6b'], tbill: ['doc', '#8fa3c7'], prizebond: ['coin', '#f2a93b'],
+  loan: ['coin', '#e8590c'], mfs: ['phone', '#e2136e'], pf: ['safe', '#12b886'], double: ['layers', '#b66bff'], triple: ['layers', '#ff5f9e'], sanchaya: ['leaf', '#39d98a'], postal: ['mail', '#ff6b6b'], tbill: ['doc', '#8fa3c7'], prizebond: ['coin', '#f2a93b'],
   savings: ['piggy', '#ffb020'], current: ['card', '#4d9bff'], pension: ['umbrella', '#18c0d6'], insurance: ['heart', '#ff6fa5'], nbfi: ['building', '#8f7bff'], other: ['dots', '#9aa6c4'],
 };
 export const typeUI = k => TYPE_UI[k] || TYPE_UI.other;
@@ -49,7 +50,8 @@ export const BO_TYPES = ['mfund', 'share', 'tbill'];
 export const isFund = a => BO_TYPES.includes(a.type);
 export const isMarket = a => a.type === 'mfund' || a.type === 'share';
 export const activeRows = () => rows().filter(x => x.a.status !== 'closed');
-export const accRows = () => activeRows().filter(x => !isFund(x.a));
+export const accRows = () => activeRows().filter(x => !isFund(x.a) && !LIAB_TYPES.includes(x.a.type));
+export const loanRows = () => activeRows().filter(x => x.a.type === 'loan');
 export const fundRows = () => activeRows().filter(x => isFund(x.a));
 /** Funds grouped by BO account (the BO is linked to a bank account; the funds sit under asset managers). */
 export const ID_TYPES = ['BO ID', 'BP ID', 'Client ID'];
@@ -79,6 +81,7 @@ export function nowOf({ a, r }) {
   return { invested: P, earned: 0, value: P };
 }
 export function totals(list = activeRows()) {
+  list = list.filter(x => !LIAB_TYPES.includes(x.a.type)); // loans are a liability, never part of wealth
   const t = { invested: 0, earned: 0, value: 0, count: list.length, byType: {} };
   for (const x of list) {
     const n = nowOf(x); t.invested += n.invested; t.earned += n.earned; t.value += n.value;

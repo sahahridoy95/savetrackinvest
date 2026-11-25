@@ -7,17 +7,24 @@ import { acts, submits, icon, fld, sheet, closeSheet, toast, kv } from '../ui.js
 import { find, nowOf, accTitle, holders } from '../data.js';
 import { headBadge } from './extras.js';
 import { rerender } from '../main.js';
+import { saveSettings } from '../store.js';
+import { parseBonds, bondCount, drawDates, drawFor, parseResult, newPrizes, BOND_VALUE, PRIZES } from '../bondcalc.js';
+import { live } from '../store.js';
 
 const n$ = v => { const x = parseNum(normDigits(String(v ?? ''))); return Number.isFinite(x) ? x : NaN; };
-const rate = () => { const r = (settings().prizeBond) || { taxPct: 20, excisePct: 0 }; return { tax: Number(r.taxPct ?? 20), exc: Number(r.excisePct ?? 0) }; };
+const rate = () => { const r = (settings().prizeBond) || { taxPct: 25, excisePct: 0 }; return { tax: Number(r.taxPct ?? 25), exc: Number(r.excisePct ?? 0) }; };
 
 export function bondDetail(x) {
   const { a, r } = x, p = r.prog || {}, n = nowOf(x), prizes = (a.prizes || []).slice().sort((u, v) => String(v.d).localeCompare(String(u.d)));
   const head = `<div class="dhead">${headBadge(a)}<div style="min-width:0"><h2>${esc(accTitle(a))}</h2><div class="ac">${esc(typeName(a.type))}${a.holder1 ? ' · ' + esc(holders(a)) : ''}</div></div></div>`;
   const today = `<section class="today"><div class="lab">${esc(L('কেনা (মোট)', 'Bought (total)'))}</div><div class="big">${esc(fmtMoney(Math.round(n.invested)))}</div><p class="mut sm" style="margin:6px 0 0">${esc(prizes.length ? L('বন্ডে বছর বছর সুদ বা কর কাটে না; শুধু জিতলে কর-শুল্ক কাটে।', 'A bond pays no yearly interest; tax and duty apply only to a prize.') : L('এখনো কিছু জেতেননি। বন্ডে বছর বছর সুদ, কর বা শুল্ক কাটে না।', 'No prize yet. A bond pays no yearly interest, tax or duty.'))}</p></section>`;
-  const nos = a.bondNos ? `<section class="card"><div class="kv"><span>${esc(L('সিরিজ ও নম্বর', 'Series and numbers'))}</span><b style="white-space:pre-line;text-align:right">${esc(a.bondNos)}</b></div></section>` : '';
+  const bs = parseBonds(a.bondNos), td = todayISO(), dd = drawDates(td), draws = settings().prizeDraws || [], lastRes = drawFor(draws, dd.last);
+  const nos = `<section class="card"><div class="kv"><span>${esc(L('বন্ড', 'Bonds'))}</span><b>${esc(fmtNum(bs.length))} × ${esc(fmtMoney(BOND_VALUE))}</b></div>${bs.length ? `<div class="chips" style="margin-top:8px">${bs.map(q => `<span class="chip">${esc((q.ser ? q.ser + ' ' : '') + q.no)}</span>`).join('')}</div>` : ''}
+    <div class="kv" style="margin-top:8px"><span>${esc(L('পরের ড্র', 'Next draw'))}</span><b>${esc(fmtDate(dd.next))}</b></div>
+    ${lastRes ? '' : `<div class="kv"><span>${esc(L('সর্বশেষ ড্র (', 'Last draw ('))}${esc(fmtDate(dd.last))})</span><button class="btn xs" data-act="drawSheet" data-d="${esc(dd.last)}">${esc(L('ফলাফল দিন', 'Add result'))}</button></div>`}
+    <p class="mut sm" style="margin:8px 0 0">${esc(L('১০০ টাকার বন্ড কারো নামে ইস্যু হয় না; সুদ ও মেয়াদ নেই। ড্রের অন্তত ৬০ দিন আগে কেনা বন্ড ড্রে অংশ নেয়; জিতলে সেই বন্ড আর ড্রে থাকে না। বন্ডের মূল্য সবসময় ১০০ টাকাই।', 'A ৳100 bond is issued to no one; no interest or term. A bond bought 60+ days before a draw takes part; a winner leaves later draws. The bond itself is always worth ৳100.'))}</p></section>`;
   const win = prizes.length ? `<section class="card"><div class="kv"><span>${esc(L('মোট পুরস্কার', 'Total prizes'))}</span><b>${esc(fmtMoney(Math.round(p.win || 0)))}</b></div>${p.tax ? kv(L('আয়কর কাটা', 'Income tax deducted'), '− ' + esc(fmtMoney(Math.round(p.tax)))) : ''}${p.exc ? kv(L('আবগারি শুল্ক কাটা', 'Excise duty deducted'), '− ' + esc(fmtMoney(Math.round(p.exc)))) : ''}<div class="kv" style="border-top:1px solid var(--line);margin-top:6px;padding-top:6px"><span><b>${esc(L('হাতে পেয়েছেন (নিট)', 'Received (net)'))}</b></span><b style="color:var(--ok)">${esc(fmtMoney(Math.round(p.net || 0)))}</b></div></section>
-    <details class="card" open><summary>${esc(L('পুরস্কারের তালিকা', 'Prizes'))}<span class="badge" style="margin-left:8px">${esc(fmtNum(prizes.length))}</span></summary><div style="margin-top:8px">${prizes.map((q, i) => `<div class="kv"><span>${esc(fmtDate(q.d))}${q.no ? ' · ' + esc(q.no) : ''}<small class="mut" style="display:block">${esc(L('কর ', 'tax ') + fmtMoney(Math.round(Number(q.tax) || 0)) + (Number(q.excise) ? L(' · শুল্ক ', ' · duty ') + fmtMoney(Math.round(Number(q.excise))) : ''))}</small></span><span style="display:flex;gap:8px;align-items:center"><b>${esc(fmtMoney(Math.round((Number(q.amt) || 0) - (Number(q.tax) || 0) - (Number(q.excise) || 0))))}</b><button class="btn xs soft" data-act="bondWinDel" data-id="${esc(a.id)}" data-i="${(a.prizes || []).indexOf(q)}" aria-label="delete">${icon('trash')}</button></span></div>`).join('')}</div></details>` : '';
+    <details class="card" open><summary>${esc(L('পুরস্কারের তালিকা', 'Prizes'))}<span class="badge" style="margin-left:8px">${esc(fmtNum(prizes.length))}</span></summary><div style="margin-top:8px">${prizes.map((q, i) => `<div class="kv"><span>${esc(fmtDate(q.d))}${q.no ? ' · ' + esc(q.no) : ''}<small class="mut" style="display:block">${q.auto && q.got === false ? esc(q.by < td ? L('⚠ তোলার সময় পেরিয়েছে — ', '⚠ collection window over — ') : L('তুলতে হবে ', 'collect by ') + fmtDate(q.by) + ' — ') : ''}${esc(L('কর ', 'tax ') + fmtMoney(Math.round(Number(q.tax) || 0)) + (Number(q.excise) ? L(' · শুল্ক ', ' · duty ') + fmtMoney(Math.round(Number(q.excise))) : ''))}</small></span><span style="display:flex;gap:8px;align-items:center">${q.auto && q.got === false && q.by >= td ? `<button class="btn xs" data-act="bondGot" data-id="${esc(a.id)}" data-i="${(a.prizes || []).indexOf(q)}">${esc(L('পেয়েছি', 'Got it'))}</button>` : ''}<b>${esc(fmtMoney(Math.round((Number(q.amt) || 0) - (Number(q.tax) || 0) - (Number(q.excise) || 0))))}</b><button class="btn xs soft" data-act="bondWinDel" data-id="${esc(a.id)}" data-i="${(a.prizes || []).indexOf(q)}" aria-label="delete">${icon('trash')}</button></span></div>`).join('')}</div></details>` : '';
   const ac = `<div class="acts" style="grid-template-columns:repeat(3,1fr)"><button class="act" data-act="bondWin" data-id="${esc(a.id)}">${icon('plus')}${esc(L('জিতেছে', 'A prize'))}</button><button class="act" data-act="go" data-to="edit/${esc(a.id)}">${icon('edit')}${esc(L('সম্পাদনা', 'Edit'))}</button><button class="act bad" data-act="delAcc" data-id="${esc(a.id)}">${icon('trash')}${esc(L('মুছুন', 'Delete'))}</button></div>`;
   return { title: '', body: head + today + nos + win + ac };
 }
@@ -43,3 +50,19 @@ submits.bondWinSave = f => {
   closeSheet(); toast(L('পুরস্কার যোগ হয়েছে ✓', 'Prize added ✓')); rerender();
 };
 acts.bondWinDel = el => { const x = find(el.dataset.id); if (!x) return; const i = Number(el.dataset.i); put('accounts', { ...x.a, prizes: (x.a.prizes || []).filter((_, k) => k !== i) }); toast(L('মুছেছে', 'Removed')); rerender(); };
+
+acts.bondGot = el => { const x = find(el.dataset.id), i = Number(el.dataset.i); if (!x) return; put('accounts', { ...x.a, prizes: (x.a.prizes || []).map((q, k) => k === i ? { ...q, got: true } : q) }); toast(L('সংগ্রহ হয়েছে ✓', 'Collected ✓')); rerender(); };
+/* a draw result: paste the official list; every prize bond (all profiles) is matched at once */
+acts.drawSheet = el => {
+  const d = el?.dataset?.d || drawDates(todayISO()).last;
+  sheet(`<form data-submit="drawSave"><h3>${esc(L('ড্রের ফলাফল', 'Draw result'))}</h3>
+    ${fld(L('ড্রের তারিখ', 'Draw date'), `<input type="date" name="date" value="${esc(d)}" required>`)}
+    ${fld(L('ফলাফলের লেখা পেস্ট করুন', 'Paste the result text'), `<textarea name="txt" rows="7" required data-input="drawPrev" placeholder="${esc(L('বাংলাদেশ ব্যাংকের ফলাফলের নোটিশ থেকে কপি করে এখানে দিন', 'Copy from the Bangladesh Bank / National Savings result notice'))}"></textarea>`, L('১ম থেকে ৫ম পুরস্কারের ৭ সংখ্যার নম্বর নিজে খুঁজে নেবে', 'The 7-digit numbers of the 1st–5th prizes are picked out for you'))}
+    <p class="mut sm" id="drawPv"></p><button class="btn block" type="submit">${esc(L('সংরক্ষণ ও মিলিয়ে দেখুন', 'Save & match my bonds'))}</button></form>`); };
+const count = w => PRIZES.map(([c]) => (w[c] || []).length);
+inputs.drawPrev = el => { const w = parseResult(el.value), n = count(w), tot = n.reduce((a, b) => a + b, 0), b = document.getElementById('drawPv'); if (b) b.textContent = tot ? L(`পাওয়া গেছে: ১ম ${n[0]}, ২য় ${n[1]}, ৩য় ${n[2]}, ৪র্থ ${n[3]}, ৫ম ${n[4]} (মোট ${tot})`, `Found: 1st ${n[0]}, 2nd ${n[1]}, 3rd ${n[2]}, 4th ${n[3]}, 5th ${n[4]} (total ${tot})`) : L('কোনো নম্বর পাওয়া যায়নি', 'No numbers found'); };
+submits.drawSave = f => { const w = parseResult(f.txt.value), tot = count(w).reduce((a, b) => a + b, 0), date = f.date.value; if (!tot || !isISO(date)) return toast(L('তারিখ ও ফলাফল ঠিক করুন', 'Check the date and the result'));
+  const draws = [...(settings().prizeDraws || []).filter(x => x.date !== date), { id: 'd' + date, date, win: w }].sort((a, b) => a.date.localeCompare(b.date));
+  saveSettings({ prizeDraws: draws }); let hits = 0;
+  for (const a of live('accounts')) if (a.type === 'prizebond') { const np = newPrizes(a, draws, rate().tax); if (np.length) { hits += np.length; put('accounts', { ...a, prizes: [...(a.prizes || []), ...np] }); } }
+  closeSheet(); toast(hits ? L(`🎉 ${fmtNum(hits)}টি বন্ড জিতেছে!`, `🎉 ${hits} bond(s) won!`) : L('ফলাফল সংরক্ষিত; আপনার কোনো বন্ড মেলেনি', 'Result saved; none of your bonds matched')); rerender(); };

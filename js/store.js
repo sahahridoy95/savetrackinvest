@@ -32,6 +32,7 @@ export function normalizeVault(v) {
     accounts: { ...(v?.accounts || {}) },
     sugg: { ...(v?.sugg || {}) },
     cards: { ...(v?.cards || {}) },
+    loans: { ...(v?.loans || {}) },
     meta: {
       settings: {
         ...clone(DEFAULT_SETTINGS), ...s,
@@ -50,19 +51,19 @@ function pick(x, y) {
   return canon(x) >= canon(y) ? x : y;
 }
 export function mergeVaults(a, b) {
-  const out = { v: 1, profiles: {}, accounts: {}, sugg: {}, cards: {}, meta: {} };
-  for (const c of ['profiles', 'accounts', 'sugg', 'cards']) {
+  const out = { v: 1, profiles: {}, accounts: {}, sugg: {}, cards: {}, loans: {}, meta: {} };
+  for (const c of ['profiles', 'accounts', 'sugg', 'cards', 'loans']) {
     const ids = new Set([...Object.keys(a[c] || {}), ...Object.keys(b[c] || {})]);
     for (const id of ids) out[c][id] = pick(a[c]?.[id], b[c]?.[id]);
   }
   /* settings: the newer one wins, but things that only add up (logos, colours, fetched holidays) are kept from both devices */
   const sa = a.meta?.settings, sb = b.meta?.settings, sn = pick(sa, sb), so = sn === sa ? sb : sa;
-  out.meta.settings = sn && so ? { ...sn, bankLogos: { ...(so.bankLogos || {}), ...(sn.bankLogos || {}) }, bankColors: { ...(so.bankColors || {}), ...(sn.bankColors || {}) }, holidaysAuto: [...new Set([...(so.holidaysAuto || []), ...(sn.holidaysAuto || [])])].sort() } : sn;
+  out.meta.settings = sn && so ? { ...sn, bankLogos: { ...(so.bankLogos || {}), ...(sn.bankLogos || {}) }, bankColors: { ...(so.bankColors || {}), ...(sn.bankColors || {}) }, holidaysAuto: [...new Set([...(so.holidaysAuto || []), ...(sn.holidaysAuto || [])])].sort(), prizeDraws: Object.values(Object.fromEntries([...(so.prizeDraws || []), ...(sn.prizeDraws || [])].map(x => [x.date, x]))).sort((a, b) => a.date.localeCompare(b.date)) } : sn;
   return normalizeVault(out);
 }
 function purgeOldTombstones(v) {
   const cut = Date.now() - 180 * 864e5;
-  for (const c of ['profiles', 'accounts', 'sugg', 'cards'])
+  for (const c of ['profiles', 'accounts', 'sugg', 'cards', 'loans'])
     for (const [id, r] of Object.entries(v[c] || {})) if (r.del && r.u < cut) delete v[c][id];
 }
 
@@ -113,7 +114,7 @@ export const live = coll => Object.values(S.vault[coll]).filter(r => !r.del);
 let hlcVault = null, hlcMax = 0;
 function nextU(prev) {
   if (hlcVault !== S.vault) { hlcVault = S.vault; hlcMax = 0; }
-  for (const c of ['profiles', 'accounts', 'sugg', 'cards']) for (const r of Object.values(S.vault[c] || {})) if ((r.u || 0) > hlcMax) hlcMax = r.u;
+  for (const c of ['profiles', 'accounts', 'sugg', 'cards', 'loans']) for (const r of Object.values(S.vault[c] || {})) if ((r.u || 0) > hlcMax) hlcMax = r.u;
   hlcMax = Math.max(hlcMax, S.vault.meta?.settings?.u || 0);
   const n = Math.max(Date.now(), hlcMax + 1, (prev?.u || 0) + 1); hlcMax = n; return n;
 }
@@ -135,11 +136,12 @@ export function undoRemove() {
 export function remove(coll, id) {
   const prev = S.vault[coll][id];
   lastRemoved = [[coll, id, prev]];
-  if (coll === 'profiles') for (const c of ['accounts', 'cards']) for (const r of live(c)) if (r.profileId === id) lastRemoved.push([c, r.id, r]);
+  if (coll === 'profiles') for (const c of ['accounts', 'cards', 'loans']) for (const r of live(c)) if (r.profileId === id) lastRemoved.push([c, r.id, r]);
   S.vault[coll][id] = { id, del: true, u: nextU(prev) };
   if (coll === 'profiles') {
     for (const a of live('accounts')) if (a.profileId === id) S.vault.accounts[a.id] = { id: a.id, del: true, u: nextU(prev) + 1 };
     for (const g of live('cards')) if (g.profileId === id) S.vault.cards[g.id] = { id: g.id, del: true, u: nextU(prev) + 1 };
+    for (const g of live('loans')) if (g.profileId === id) S.vault.loans[g.id] = { id: g.id, del: true, u: nextU(prev) + 1 };
   }
   changed();
 }
