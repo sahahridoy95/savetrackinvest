@@ -1,3 +1,4 @@
+import './clean.mjs';
 // Stamps sw.js (cache version + file list), js/build.js and version.json. Run: node tools/stamp.mjs
 import fs from 'fs'; import path from 'path'; import crypto from 'crypto';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
