@@ -58,6 +58,7 @@ export const TYPES = {
   loan:     { kind: 'loan',     tax: 'none',     excise: false, freq: 'monthly',  compound: true },
   other:    { kind: 'lump',     tax: 'bank',     excise: true,  freq: 'maturity', compound: true },
 };
+export const HIDDEN_TYPES = ['triple', 'lumpsum', 'sip', 'nbfi', 'postal', 'other'];   // kept only so old records still open
 export const TYPE_ORDER = ['fdr', 'lumpsum', 'mis', 'double', 'triple', 'dps', 'sip', 'mfund', 'share', 'sanchaya', 'postal', 'savings', 'current', 'tbill', 'prizebond', 'nbfi', 'insurance', 'pension', 'pf', 'mfs', 'loan', 'other'];
 
 // Excise duty on bank/FI account balance (highest balance during the year).
@@ -92,3 +93,4 @@ export const DEFAULT_SETTINGS = {
 };
 
 export const DEFAULT_PROFILE = { lang: 'bn', theme: 'teal', mode: 'auto', hasTin: true };
+export const VAPID_PUB = 'BBCqsO5XRRXY_4XRbeLZSbZbou46qTkiKunKWbMMw9jQg0UcwVqsOCAETrF0ZoOJX1VnOdEQjcX0mpO4mQ0bU_8';   // public half only

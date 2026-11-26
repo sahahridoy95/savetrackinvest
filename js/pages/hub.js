@@ -16,7 +16,7 @@ const grp = (ic, col, title, count, total, bar, act, to, note) => `<button class
 /* a thin bar made of coloured segments, one per type, sized by value (or a single filled bar for a ratio) */
 const segBar = parts => { const t = parts.reduce((s, p) => s + Math.max(0, p.v), 0) || 1; return `<div class="gbar">${parts.filter(p => p.v > 0).map(p => `<i style="flex:${Math.max(p.v / t, .04)};background:${p.c}"></i>`).join('')}</div>`; };
 const ratioBar = (v, col) => `<div class="gbar" style="background:color-mix(in srgb,${col} 18%,transparent)"><i style="flex:0 0 ${Math.round(Math.min(1, Math.max(0, v)) * 100)}%;background:${col}"></i></div>`;
-const empty = (t, p) => `<div class="card empty">${emo('think', 104)}<h3>${esc(t)}</h3><p class="mut">${esc(p)}</p><button class="btn" data-act="go" data-to="add">${icon('plus')} ${esc(L('নতুন যোগ করুন', 'Add new'))}</button></div>`;
+const empty = (t, p) => `<div class="card empty">${emo('think', 104)}<h3>${esc(t)}</h3><p class="mut">${esc(p)}</p></div>`;
 
 export const Assets = { html() {
   const gs = groupData(), tot = gs.reduce((s, d) => s + d.v, 0), cnt = gs.reduce((s, d) => s + d.n, 0), lends = mineP('lend').filter(l => l.status !== 'closed'), lv = lends.reduce((q, l) => q + balance(l), 0), lback = mineP('lend').reduce((q, l) => q + back(l), 0);

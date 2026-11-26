@@ -1,7 +1,7 @@
 // Money lent to a person (an asset) and money borrowed from a person (a liability). Interest and due date are optional; repayment can be full, partial, or written off.
 import { L, fmtMoney, fmtDate, fmtNum } from '../i18n.js';
 import { esc, todayISO, normDigits, parseNum } from '../util.js';
-import { icon, acts, submits, fld, sheet, closeSheet, confirmSheet, toast, kv } from '../ui.js';
+import { icon, acts, changes, submits, fld, sheet, closeSheet, confirmSheet, toast, kv } from '../ui.js';
 import { live, put, remove, newId, addSugg, suggestions } from '../store.js';
 import { profile } from '../data.js';
 import { balance, given, back, off, interest, overdue, entries } from '../loancalc.js';
@@ -34,17 +34,21 @@ export const Person = { html(id) {
   <div class="acts3"><button class="act" data-act="lendForm" data-id="${esc(l.id)}">${icon('edit')}${esc(L('সম্পাদনা', 'Edit'))}</button><button class="act" data-act="pPrint" data-id="${esc(l.id)}">${icon('doc')}${esc(L('স্টেটমেন্ট', 'Statement'))}</button><button class="act" data-act="pRm" data-id="${esc(l.id)}">${icon('trash')}${esc(L('মুছুন', 'Delete'))}</button></div>` };
 } };
 
+const sw = (k, t, on) => `<label class="set" style="cursor:pointer"><div><b>${esc(t)}</b></div><input type="checkbox" name="sw_${k}" ${on ? 'checked' : ''} data-change="lendSw" data-k="${k}"></label>`;
+changes.lendSw = el => { const b = el.closest('form')?.querySelector(`[data-sw-box=${el.dataset.k}]`); if (b) b.hidden = !el.checked; };
 acts.lendForm = el => { const l = el?.dataset?.id ? getP(el.dataset.id) : null, dir = l?.dir || el?.dataset?.dir || 'lend', t = T(dir), pe = suggestions('person');
   sheet(`<form data-submit="lendSave"><h3>${esc(l ? L('সম্পাদনা', 'Edit') : dir === 'lend' ? L('ব্যক্তিকে ধার দেওয়া', 'Money lent to a person') : L('ব্যক্তির কাছ থেকে ধার', 'Money borrowed from a person'))}</h3><input type="hidden" name="id" value="${esc(l?.id || '')}"><input type="hidden" name="dir" value="${dir}">
   ${fld(t.who, `<input name="person" required list="dlLoanP" value="${esc(l?.person || '')}">`)}<datalist id="dlLoanP">${pe.map(b => `<option value="${esc(b)}">`).join('')}</datalist>
   <div class="row2">${fld(L('টাকা (৳)', 'Amount (৳)'), `<input name="amount" inputmode="decimal" required value="${esc(l?.amount || '')}">`)}${fld(L('তারিখ', 'Date'), `<input type="date" name="date" required value="${esc(l?.date || todayISO())}">`)}</div>
-  <div class="row2">${fld(L('ফেরতের তারিখ (ঐচ্ছিক)', 'Due date (optional)'), `<input type="date" name="due" value="${esc(l?.due || '')}">`)}${fld(L('সুদ % বার্ষিক (ঐচ্ছিক)', 'Interest % p.a. (optional)'), `<input name="rate" inputmode="decimal" value="${esc(l?.rate || '')}">`)}</div>
-  <div class="row2">${fld(L('গ্যারান্টর (ঐচ্ছিক)', 'Guarantor (optional)'), `<input name="guarantor" list="dlLoanP" value="${esc(l?.guarantor || '')}">`)}${fld(L('জামানত / মর্টগেজ (ঐচ্ছিক)', 'Collateral / mortgage (optional)'), `<input name="collateral" value="${esc(l?.collateral || '')}">`)}</div>
+  ${fld(L('ফেরতের তারিখ (ঐচ্ছিক)', 'Due date (optional)'), `<input type="date" name="due" value="${esc(l?.due || '')}">`)}
+  ${sw('rate', L('সুদ আছে?', 'Interest?'), Number(l?.rate) > 0)}<div data-sw-box="rate" ${Number(l?.rate) > 0 ? '' : 'hidden'}>${fld(L('সুদ % বার্ষিক', 'Interest % p.a.'), `<input name="rate" inputmode="decimal" value="${esc(l?.rate || '')}">`)}</div>
+  ${sw('guar', L('গ্যারান্টর আছে?', 'Guarantor?'), !!l?.guarantor)}<div data-sw-box="guar" ${l?.guarantor ? '' : 'hidden'}>${fld(L('গ্যারান্টরের নাম', 'Guarantor name'), `<input name="guarantor" list="dlLoanP" value="${esc(l?.guarantor || '')}">`)}</div>
+  ${sw('coll', L('জামানত / মর্টগেজ আছে?', 'Collateral / mortgage?'), !!l?.collateral)}<div data-sw-box="coll" ${l?.collateral ? '' : 'hidden'}>${fld(L('জামানত কী', 'What is pledged'), `<input name="collateral" value="${esc(l?.collateral || '')}" placeholder="${esc(L('যেমন: গাড়ি, জমি', 'e.g. car, land'))}">`)}</div>
   ${fld(L('নোট (ঐচ্ছিক)', 'Note (optional)'), `<input name="note" value="${esc(l?.note || '')}">`)}
   <button class="btn block" type="submit">${esc(L('সংরক্ষণ', 'Save'))}</button></form>`); };
 submits.lendSave = f => { const v = num(f.amount.value), person = f.person.value.trim(); if (!person || !(v > 0)) return toast(L('নাম ও টাকা দিন', 'Enter a name and amount'));
   const old = f.id.value ? getP(f.id.value) : null, id = old?.id || newId(), dir = f.dir.value;
-  put('loans', { ...(old || { tx: [], status: 'open', c: Date.now() }), id, profileId: old?.profileId || profile().id, dir, person, amount: v, date: f.date.value, due: f.due.value || '', rate: num(f.rate.value) || '', note: f.note.value.trim(), guarantor: f.guarantor.value.trim(), collateral: f.collateral.value.trim() });
+  put('loans', { ...(old || { tx: [], status: 'open', c: Date.now() }), id, profileId: old?.profileId || profile().id, dir, person, amount: v, date: f.date.value, due: f.due.value || '', rate: f.sw_rate.checked ? num(f.rate.value) || '' : '', note: f.note.value.trim(), guarantor: f.sw_guar.checked ? f.guarantor.value.trim() : '', collateral: f.sw_coll.checked ? f.collateral.value.trim() : '' });
   addSugg('person', person); closeSheet(); toast(L('সংরক্ষিত ✓', 'Saved ✓')); old ? rerender() : go('person/' + id); };
 
 const txSheet = (l, k, x) => { const t = T(l.dir), name = { back: t.dirTx, more: t.more, off: L('ছেড়ে দিলাম', 'Written off') }[k];

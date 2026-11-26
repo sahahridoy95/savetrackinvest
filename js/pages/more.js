@@ -9,6 +9,8 @@ import { APP_VERSION } from '../config.js';
 import { L, getLang, setLang, fmtNum, fmtDate, localDigits, fmtMoney } from '../i18n.js';
 import { esc, todayISO, secretIssue, validEmail } from '../util.js';
 import { $, acts, submits, changes, icon, LOGO, fld, kv, sheet, closeSheet, confirmSheet, toast } from '../ui.js';
+import { loadNotes, notesHtml, updatePending } from '../update.js';
+import { autoBakCard } from '../autobak.js';
 import { fyOf } from '../calc.js';
 import { closedRows, profile, hiddenCount, rows } from '../data.js';
 import { card } from './accounts.js';
@@ -27,9 +29,10 @@ import { addDemo, demoCount, removeDemo } from '../demo.js';
 
 /* ---------------- Menu ---------------- */
 const TILES = [
+  ['grow', 'trend', '#12b886', ['চক্রবৃদ্ধি ক্যালকুলেটর', 'Compound growth'], ['জমালে কত বাড়ে — উদাহরণ', 'See how savings grow — an example']],
+  ['real', 'coin', '#e9b82f', ['আজকের দামে', 'At today’s prices'], ['সোনা, ডলার, বিটকয়েন, ফ্ল্যাট, জমি — আপনার সম্পদ কতটা', 'Gold, dollars, Bitcoin, flat, land — what your savings buy']],
   ['records', 'receipt', '#e8590c', ['রেকর্ড ও স্টেটমেন্ট', 'Records & statements'], ['আর্থিক তথ্যপত্র ও কর-বছর', 'Financial & tax-year statements']],
   ['backup', 'lock', '#1c7ed6', ['নিরাপত্তা ও তথ্য', 'Security & data'], ['অটো-ব্যাকআপ, পিন, আঙুলের ছাপ, ইমেইল রিকভারি', 'Backup, PIN, fingerprint, email recovery']],
-  ['badges', 'sparkle', '#e9b82f', ['ব্যাজ', 'Badges'], ['আপনার অর্জন ও মাইলস্টোন', 'Your achievements']],
   ['settings', 'sliders', '#2f9e44', ['সেটিংস', 'Settings'], ['ভাষা, থিম, রং, কর-বছর ও নিয়ম', 'Language, theme, colour, tax year & rules']],
   ['about', 'info', '#845ef7', ['অ্যাপ সম্পর্কে', 'About the app'], ['সংস্করণ, আপডেট, গোপনীয়তা', 'Version, update, privacy']],
 ];
@@ -41,6 +44,12 @@ export const Menu = { html() {
 } };
 
 /* ---------------- Archive ---------------- */
+/** closed accounts are kept for the current tax year and the two before it; older ones leave the archive (badges are separate and never affected) */
+export function purgeArchive() {
+  try { const sm = settings().fyStartMonth || 7, cur = fyOf(todayISO(), sm); let n = 0;
+    for (const x of closedRows()) { if (x.a.demo || !/^\d{4}-\d{2}-\d{2}/.test(x.a.closedAt || '')) continue; if (fyOf(x.a.closedAt, sm) < cur - 2) { remove('accounts', x.a.id); n++; } }
+    return n; } catch { return 0; }
+}
 export const Archive = { html() {
   const list = closedRows();
   return { title: L('আর্কাইভ', 'Archive'), body: `<div class="seg" style="margin-bottom:12px"><button class="" data-act="go" data-to="accounts">${esc(L('চালু হিসাব', 'Active'))}</button><button class="on" data-act="go" data-to="archive">${esc(L('বন্ধ হওয়া', 'Closed'))}</button></div>` + (list.length ? (() => { const sm = settings().fyStartMonth || 7, by = {}; for (const x of list) (by[fyOf(x.a.closedAt || todayISO(), sm)] ||= []).push(x); return Object.keys(by).sort((p, q) => q - p).map(y => `<div class="sec"><h3>${esc(sm === 1 ? fmtNum(y) : L(`কর-বছর ${fmtNum(y)}–${fmtNum(+y + 1)}`, `Tax year ${y}–${+y + 1}`))}</h3></div>${by[y].map(card).join('')}`).join(''); })() : `<div class="card empty">${emo('sleep', 104)}<h3>${esc(L('আর্কাইভ খালি', 'Archive is empty'))}</h3><p class="mut">${esc(L('বন্ধ করা হিসাব এখানে জমা হবে।', 'Closed accounts will appear here.'))}</p></div>`) };
@@ -139,9 +148,10 @@ acts.profDel = async el => {
 export const About = { html() {
   return { title: L('অ্যাপ সম্পর্কে', 'About'), body: `<div class="card" style="text-align:center">${LOGO(84)}<h2 style="margin-top:12px">Save, Track, &amp; Invest</h2><p class="mut">${esc(L('সংস্করণ ', 'Version '))}${esc(localDigits(APP_VERSION))}</p></div>
     <div class="card">${kv(L('ডেভেলপড বাই', 'Developed by'), 'theagency95')}${kv(L('ডেভেলপড উইথ', 'Developed with'), 'Claude · Vercel')}</div>
+    <div id="wnBox"></div>
     ${shareHtml()}
     <div class="card"><p class="mut sm">${esc(L('গোপনীয়তা: আপনার তথ্য ফোনেই পাসওয়ার্ড দিয়ে এনক্রিপ্ট হয়, তারপর নিরাপদ ক্লাউডে ব্যাকআপ হয় — পাসওয়ার্ড ছাড়া কেউ পড়তে পারে না। ছবি ও PDF এই ডিভাইসেই পড়া হয়।', 'Privacy: your data is encrypted on the phone with your password, then backed up to a secure cloud — nobody can read it without the password. Photos and PDFs are read on the device.'))}</p><a class="btn soft block" style="margin-top:10px" href="mailto:sahahridoy95@gmail.com?subject=${encodeURIComponent('Save, Track, & Invest — ' + APP_VERSION)}">${icon('mail')} ${esc(L('সমস্যা জানান', 'Report a problem'))}</a></div>
-    <p class="mut sm" style="text-align:center">${esc(L('এই অ্যাপের হিসাব আনুমানিক। ব্যাংকের আসল কর্তনের সাথে মিলিয়ে নিন। এটি আর্থিক বা কর পরামর্শ নয়।', 'Figures are estimates. Check with your bank. Not financial or tax advice.'))}</p>` };
+    <p class="mut sm" style="text-align:center">${esc(L('এই অ্যাপের হিসাব আনুমানিক। ব্যাংকের আসল কর্তনের সাথে মিলিয়ে নিন। এটি আর্থিক বা কর পরামর্শ নয়।', 'Figures are estimates. Check with your bank. Not financial or tax advice.'))}</p>`, after: async () => { const n = await loadNotes(false), up = updatePending(), box = document.getElementById('wnBox'); if (!box) return; box.innerHTML = `<div class="card"><b>${esc(L('এই সংস্করণে যা আছে', 'What is in this version'))}</b>${notesHtml(n)}${up ? `<button class="btn block" data-act="applyUpdate" style="margin-top:10px">${icon('refresh')} ${esc(L('নতুন সংস্করণ আছে — আপডেট করুন', 'A newer version is ready — update'))}</button>` : ''}</div>`; } };
 } };
 
 /** After a restore / cleared browser data: fingerprint was on before, ask once to switch it on again (needs one tap). */
@@ -166,7 +176,7 @@ export const Backup = { html() {
   const dm = ss.match(/<div class="set"><div><b>[^<]*(সব হিসাব মুছুন|Delete all accounts)[\s\S]*?<\/div><button[^>]*>[\s\S]*?<\/button><\/div>/);
   const danger = dm ? dm[0] : ''; if (dm) ss = ss.replace(dm[0], '');
   return { title: L('নিরাপত্তা ও তথ্য', 'Security & data'), body: `<div class="card">${cloudCard()}</div>
-    ${ss}${versionsCard()}
+    ${ss}${versionsCard()}${autoBakCard()}
     ${danger ? `<div class="card" style="margin-top:12px">${danger}</div>` : ''}`, after: () => { s.after?.(); versionsAfter(); } };
 } };
 

@@ -1,8 +1,9 @@
 /* Service worker: offline support. VERSION and FILES are filled in by `node tools/stamp.mjs`. */
-const VERSION = '9cce2a9782';
+const VERSION = '8675245521';
 const FILES = [
   "./",
   "./rules.json",
+  "./whatsnew.json",
   "./css/sti.css",
   "./fonts/OFL-NotoSansBengali.txt",
   "./fonts/noto-sans-bengali-bengali-400-normal.woff2",
@@ -12,10 +13,12 @@ const FILES = [
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
   "./index.html",
+  "./js/autobak.js",
   "./js/badgemerge.js",
   "./js/badges.js",
   "./js/banks.js",
   "./js/bondcalc.js",
+  "./js/bondcheck.js",
   "./js/brand.js",
   "./js/build.js",
   "./js/calc.js",
@@ -50,6 +53,7 @@ const FILES = [
   "./js/pages/detail.js",
   "./js/pages/extras.js",
   "./js/pages/funds.js",
+  "./js/pages/grow.js",
   "./js/pages/home.js",
   "./js/pages/homex.js",
   "./js/pages/hub.js",
@@ -57,11 +61,14 @@ const FILES = [
   "./js/pages/more.js",
   "./js/pages/nominee.js",
   "./js/pages/people.js",
+  "./js/pages/real.js",
   "./js/pages/tax.js",
   "./js/pages/wallet.js",
   "./js/paper.js",
   "./js/printdoc.js",
   "./js/profform.js",
+  "./js/push.js",
+  "./js/rates.js",
   "./js/sanchaya.js",
   "./js/snap.js",
   "./js/store.js",
@@ -77,7 +84,7 @@ const CACHE = 'sti-' + VERSION;
 let HAD_OLD = false;
 self.addEventListener('install', e => {
   HAD_OLD = !!self.registration.active;
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => (HAD_OLD ? null : self.skipWaiting())));   // an older version is running: wait until the user taps Update (or the app is reopened)
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => (k.startsWith('sti-') || k.startsWith('bankdiary-')) && k !== CACHE).map(k => caches.delete(k))))
@@ -87,6 +94,16 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  if (new URL(req.url).pathname.endsWith('/rules.json')) { e.respondWith(fetch(req).catch(() => caches.match(req, { ignoreSearch: true }))); return; }
+  if (/\/(rules|whatsnew)\.json$/.test(new URL(req.url).pathname)) { e.respondWith(fetch(req).catch(() => caches.match(req, { ignoreSearch: true }))); return; }
   e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return res; }).catch(() => (req.mode === 'navigate' ? caches.match('./index.html') : Response.error()))));
+});
+
+// push reminders: a generic sentence only; tapping opens the app
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch { d = { title: 'Save, Track, & Invest', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Save, Track, & Invest', { body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: d.tag || 'sti', data: { url: './' } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => { const c = cs.find(x => 'focus' in x); return c ? c.focus() : self.clients.openWindow('./'); }));
 });

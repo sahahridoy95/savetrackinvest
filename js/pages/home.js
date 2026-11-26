@@ -102,7 +102,7 @@ export function html() {
   const p = profile(), list = activeRows(), t = totals(list), al = alerts(), sd = sipDue(), pf = pendingFlow(), sf = shortfalls();
   if (!rows().length) {
     const hid = hiddenCount();
-    return { title: '', body: `${greet(p)}<div class="card empty">${emo('hello', 104)}<h3>${esc(L('শুরু করা যাক', "Let's begin"))}</h3><p class="mut">${esc(L('প্রথম সঞ্চয় বা বিনিয়োগ যোগ করুন — মাত্র ৩টি তথ্য লাগবে।', 'Add your first saving — just 3 details.'))}</p>
+    return { title: '', body: `${greet(p)}<div class="card empty">${emo('hello', 104)}<h3>${esc(L('শুরু করা যাক', "Let's begin"))}</h3><p class="mut">${esc(L('প্রথম সঞ্চয় বা বিনিয়োগ যোগ করুন — মাত্র ৩টি তথ্য লাগবে।', 'Add your first saving — just 3 details.'))}</p><ol class="wn" style="text-align:left;max-width:320px;margin:10px auto"><li>${esc(L('নিচের বড় (+) চাপুন', 'Tap the big (+) below'))}</li><li>${esc(L('ধরন বাছুন — নাম ও টাকার অঙ্ক দিন', 'Pick a type — enter the name and amount'))}</li><li>${esc(L('মেয়াদ ও কিস্তির তারিখ অ্যাপ নিজেই মনে করাবে', 'The app reminds you of maturity and instalment dates'))}</li></ol>
       <button class="btn" data-act="go" data-to="add">${icon('plus')} ${esc(L('নতুন হিসাব', 'Add account'))}</button><div style="margin-top:14px"><button class="link" data-act="demoAdd">${esc(L('আগে ডেমো দেখে নিই', 'Try demo data first'))}</button></div></div>${hid ? note(hid) : ''}` };
   }
   const isT = x => x && x.days === 0, tdl = [...sf.filter(isT).map(shortTodo), ...pf.filter(isT).map(flowTodo), ...sd.filter(isT).map(sipTodo), ...al.filter(isT).map(todo)];

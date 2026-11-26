@@ -5,9 +5,9 @@ import { S, makeEnvelope, flush } from './store.js';
 import { db } from './db.js';
 import { cloudOn, syncNow } from './cloud.js';
 import { dev } from './device.js';
-import { L, localDigits } from './i18n.js';
+import { L, localDigits, getLang } from './i18n.js';
 import { esc } from './util.js';
-import { acts, toast, sheet } from './ui.js';
+import { acts, toast, sheet, closeSheet, icon } from './ui.js';
 
 let reg = null;
 const safetyCopy = async () => { try { await flush(); if (S.user) await db.put('kv', { at: Date.now(), env: await makeEnvelope() }, 'safety:' + S.user.id); } catch { /* never block an update */ } };
@@ -30,15 +30,30 @@ const backupBeforeUpdate = async () => {
 };
 acts.applyUpdate = async el => { el.disabled = true; el.textContent = '…'; await safetyCopy(); await backupBeforeUpdate(); await hardRefresh(); };
 acts.fixCache = async () => { await safetyCopy(); toast(L('ঠিক করা হচ্ছে…', 'Fixing…')); await hardRefresh(); };
+let pending = null;   // { build, notes } when a newer version is on the server
+export const updatePending = () => pending;
+export async function loadNotes(fresh = true) {
+  try { const r = await fetch('whatsnew.json?' + (fresh ? Date.now() : ''), { cache: fresh ? 'no-store' : 'default' }); if (r.ok) return await r.json(); } catch { /* offline */ }
+  return null;
+}
+export const notesHtml = n => { const l = (n && (getLang() === 'en' ? n.en : n.bn)) || (n && n.bn) || []; return l.length ? `<ul class="wn">${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''; };
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+function offerUpdate(j, notes) {
+  const later = lsGet('updLater');
+  if (later && later.build === j.build && Date.now() - later.at < 7 * 864e5) return;      // said "later": ask again after a week
+  if (document.querySelector('#sheet:not(:empty)') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return setTimeout(() => offerUpdate(j, notes), 60000);
+  sheet(`<div style="text-align:center"><div class="tic" style="--c:#2ec4a0;width:60px;height:60px;margin:0 auto 10px">${icon('sparkle')}</div><h3>${esc(L('নতুন সংস্করণ এসেছে', 'A new version is ready'))}</h3></div>
+    <p class="mut sm" style="margin:8px 0 4px">${esc(L('এতে যা নতুন:', 'What is new:'))}</p>${notesHtml(notes)}
+    <p class="mut sm">${esc(L('আপনার তথ্য যেমন আছে তেমনই থাকবে। চাইলে এখন না নিয়ে পুরোনো সংস্করণেই চালিয়ে যেতে পারেন।', 'Your data stays as it is. You can also keep using the current version for now.'))}</p>
+    <button class="btn block" data-act="applyUpdate" style="margin-top:12px">${esc(L('এখনই আপডেট করুন', 'Update now'))}</button><button class="btn soft block" data-act="updLater" style="margin-top:8px">${esc(L('পরে', 'Later'))}</button>`);
+}
+acts.updLater = () => { try { localStorage.setItem('updLater', JSON.stringify({ build: pending?.build, at: Date.now() })); } catch { /* ignore */ } closeSheet(); toast(L('ঠিক আছে, পরে মনে করানো হবে', 'OK, I will remind you later')); };
 export async function checkServerBuild() {
   try {
     const r = await fetch('version.json?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return false;
     const j = await r.json(); if (j.build && BUILD !== 'dev' && j.build !== BUILD) {
-      // new version is out: install it by itself when nothing is being typed; otherwise show the small bar
-      let tried = ''; try { tried = sessionStorage.getItem('updTried') || ''; } catch { /* ignore */ }
-      const idle = !document.querySelector('#sheet:not(:empty)') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '');
-      if (idle && tried !== j.build) { try { sessionStorage.setItem('updTried', j.build); } catch { /* ignore */ } await safetyCopy(); await backupBeforeUpdate(); await hardRefresh(); }
-      else showBar();
+      const notes = await loadNotes(); pending = { build: j.build, notes };
+      offerUpdate(j, notes);
       return true;
     }
   } catch { /* offline */ }

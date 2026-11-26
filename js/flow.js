@@ -12,7 +12,7 @@ import { addDays } from './util.js';
 import { eventsRealized } from './ledger.js';
 const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
 
-export const isWallet = a => a.type === 'savings' || a.type === 'current';
+export const isWallet = a => a.type === 'savings' || a.type === 'current' || a.type === 'mfs';
 export const balanceOf = a => (Number.isFinite(Number(a.balance)) && a.balance !== '' && a.balance != null ? Number(a.balance) : Number(a.principal) || 0);
 export const balDateOf = a => a.balDate || a.start || '0000-00-00';
 

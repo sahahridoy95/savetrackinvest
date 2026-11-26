@@ -15,7 +15,7 @@ const H = {
   mfs: ['মোবাইল ব্যাংকিং (bKash, Nagad ইত্যাদি) অ্যাকাউন্টের ব্যালেন্স।', 'Balance in a mobile-money account (bKash, Nagad …).'],
   pf: ['প্রভিডেন্ট ফান্ড: চাকরিতে নিজের ও নিয়োগদাতার জমা, অবসরে পাওয়া যায়।', 'Provident fund: your and your employer’s contributions, paid out at retirement.'],
   pension: ['পেনশন স্কিম: মাসিক কিস্তি জমিয়ে নির্দিষ্ট বয়সে নিয়মিত আয়।', 'Pension scheme: monthly instalments for a regular income from a set age.'],
-  insurance: ['জীবন বীমা: নিয়মিত প্রিমিয়াম দিলে মেয়াদ শেষে বা মৃত্যুতে নির্দিষ্ট অঙ্ক।', 'Life insurance: regular premiums; a fixed sum at maturity or death.'],
+  insurance: ['বীমা: জীবন, স্বাস্থ্য, গাড়ি বা অন্য যেকোনো বীমা। নিয়মিত প্রিমিয়াম দিলে মেয়াদ শেষে বা ক্ষতি/মৃত্যুতে নির্দিষ্ট অঙ্ক।', 'Insurance: life, health, vehicle or any other policy. You pay premiums; it pays a sum at maturity or on loss/death.'],
   mfund: ['মিউচুয়াল ফান্ড: অনেকের টাকা একত্র করে বিশেষজ্ঞ বিনিয়োগ করে। দাম ওঠানামা করে।', 'Mutual fund: pooled money invested by experts. The price moves.'],
   share: ['কোম্পানির শেয়ার, BO অ্যাকাউন্টের মাধ্যমে। দাম ওঠানামা করে।', 'Company shares held through a BO account. The price moves.'],
   tbill: ['সরকারের ট্রেজারি বিল/বন্ড: নির্দিষ্ট মেয়াদে নির্দিষ্ট হারে আয়।', 'Government treasury bill/bond: a fixed return over a fixed term.'],

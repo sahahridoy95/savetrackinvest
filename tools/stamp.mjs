@@ -7,7 +7,7 @@ const old = fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), prevFiles = [...o
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => { const p = path.join(d, e.name), r = path.relative(root, p); if (skip.has(r.split(path.sep)[0]) && !r.startsWith('js')) return []; return e.isDirectory() ? walk(p) : [r.split(path.sep).join('/')]; });
 const files = walk(root).filter(f => f !== 'js/build.js' || true).map(f => './' + f).sort();
 const keep = new Set(prevFiles.filter(f => f === './' || fs.existsSync(path.join(root, f))));
-const list = ['./', './rules.json', ...files.filter(f => keep.has(f) || /^\.\/(js|css)\//.test(f))].filter((v, i, a) => a.indexOf(v) === i);
+const list = ['./', './rules.json', './whatsnew.json', ...files.filter(f => keep.has(f) || /^\.\/(js|css)\//.test(f))].filter((v, i, a) => a.indexOf(v) === i);
 const h = crypto.createHash('sha1'); for (const f of list) if (f !== './' && f !== './js/build.js') h.update(fs.readFileSync(path.join(root, f)));
 const build = h.digest('hex').slice(0, 10);
 fs.writeFileSync(path.join(root, 'js/build.js'), `// Written by tools/stamp.mjs — identifies this exact build so the app can notice a newer one on the server.\nexport const BUILD = '${build}';\n`);

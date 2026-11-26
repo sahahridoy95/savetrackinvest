@@ -1,6 +1,7 @@
 // Demo data so every feature can be tried right away. Demo accounts carry demo:true and can be removed in one tap.
 import { S, live, put, remove, addSugg, newId } from './store.js';
 import { addDays, addMonths, todayISO } from './util.js';
+import { TYPES, TYPE_ORDER, HIDDEN_TYPES } from './config.js';
 
 export function addDemo(profileId) {
   const today = todayISO();
@@ -19,6 +20,21 @@ export function addDemo(profileId) {
   ];
   demo.push({ type: 'current', bank: 'ডাচ-বাংলা ব্যাংক / Dutch-Bangla Bank', holder1: 'Demo Holder', nick: 'Demo current', principal: 60000, rate: 0, start: addMonths(today, -3) });
   demo.push({ type: 'mfund', bank: 'ডেমো অ্যাসেট ম্যানেজমেন্ট / Demo AMC', holder1: 'Demo Holder', nick: 'Demo fund SIP', principal: 5000, start: addMonths(today, -4), units: 480, price: 11.2, priceDate: today, lots: [{ d: addMonths(today, -4), amt: 5000, units: 480 }, { d: addMonths(today, -2), amt: 2000, units: 190 }] });
+  // one demo of EVERY type the (+) sheet offers; a type added later without a hand-made sample still gets a generic one
+  const BD = 'ডেমো ব্যাংক / Demo Bank', have = t => demo.some(d => d.type === t);
+  const extra = {
+    mfs: { bank: 'bKash', nick: 'Demo bKash', accNo: '01700000000', principal: 12000, rate: 0, start: today, accType: 'single' },
+    prizebond: { bank: 'সোনালী ব্যাংক / Sonali Bank', accType: 'single', bondNos: 'ক ০০১২৩৪৫\nখ ০০৫৪৩২১', principal: 200, start: addMonths(today, -6) },
+    pension: { bank: 'ডেমো পেনশন / Demo Pension', holder1: 'Demo Holder', principal: 3000, rate: 8, start: addMonths(today, -9), term: { y: 10, m: 0, d: 0 }, dueDay: 5 },
+    pf: { bank: 'ডেমো প্রভিডেন্ট ফান্ড / Demo PF', accType: 'single', holder1: 'Demo Holder', principal: 4000, rate: 9, start: addMonths(today, -12), term: { y: 15, m: 0, d: 0 }, dueDay: 7 },
+    insurance: { bank: 'ডেমো ইন্স্যুরেন্স / Demo Insurance', holder1: 'Demo Holder', nick: 'Demo policy', principal: 8000, rate: 0, start: addMonths(today, -5), term: { y: 12, m: 0, d: 0 }, dueDay: 10 },
+    share: { bank: 'ডেমো সিকিউরিটিজ / Demo Securities', holder1: 'Demo Holder', nick: 'Demo shares', principal: 25000, start: addMonths(today, -3), units: 250, price: 108, priceDate: today, idType: 'BO ID', bo: '1201000000000000', lots: [{ d: addMonths(today, -3), amt: 25000, units: 250 }] },
+    tbill: { bank: 'ডেমো সিকিউরিটিজ / Demo Securities', holder1: 'Demo Holder', principal: 100000, rate: 11, start: addMonths(today, -2), term: { y: 1, m: 0, d: 0 }, idType: 'BO ID', bo: '1201000000000000' },
+  };
+  for (const [t, d] of Object.entries(extra)) if (!have(t)) demo.push({ type: t, ...d });
+  for (const t of TYPE_ORDER) if (!HIDDEN_TYPES.includes(t) && !have(t)) {   // future types
+    const k = TYPES[t]?.kind; demo.push({ type: t, bank: BD, holder1: 'Demo Holder', nick: 'Demo ' + t, principal: k === 'inst' ? 5000 : 100000, rate: 7, start: addMonths(today, -2), term: k === 'open' ? undefined : { y: 2, m: 0, d: 0 } });
+  }
   const made = [];
   for (const d of demo) {
     const a = put('accounts', { id: newId(), ...base, ...d });
@@ -33,6 +49,12 @@ export function addDemo(profileId) {
     if (['dps', 'sip', 'loan'].includes(a.type)) put('accounts', { ...a, payFrom: sv.id });
     if (a.type === 'mis') put('accounts', { ...a, payTo: sv.id, matPay: 'principal' });
   }
+  // liabilities and person ledgers that live in their own collections
+  const pid = profileId;
+  put('cards', { id: newId(), profileId: pid, demo: true, c: Date.now(), tx: [{ d: addDays(today, -12), amt: 18500, note: 'Demo shopping' }], emis: [], bank: 'ডেমো ব্যাংক / Demo Bank', ctype: 'Platinum', network: 'Visa', holder: 'Demo Holder', last4: '4242', limit: 200000, annualFee: 2000, opened: addMonths(today, -14), billDay: 5, dueDay: 20, minPct: 5, rates: [{ from: addMonths(today, -14), rate: 24 }] });
+  put('loans', { id: newId(), profileId: pid, demo: true, c: Date.now(), tx: [], status: 'open', dir: 'lend', person: 'Demo Friend', amount: 50000, date: addMonths(today, -2), due: addMonths(today, 4), rate: '', note: 'Demo lend', guarantor: '', collateral: '' });
+  put('loans', { id: newId(), profileId: pid, demo: true, c: Date.now(), tx: [], status: 'open', dir: 'borrow', person: 'Demo Relative', amount: 30000, date: addMonths(today, -1), due: addMonths(today, 5), rate: '', note: 'Demo borrow', guarantor: 'Demo Guarantor', collateral: '' });
 }
-export const demoCount = pid => live('accounts').filter(a => a.demo && a.profileId === pid).length;
-export function removeDemo(pid) { for (const a of live('accounts')) if (a.demo && a.profileId === pid) remove('accounts', a.id); }
+const DCOLL = ['accounts', 'cards', 'loans'];
+export const demoCount = pid => DCOLL.reduce((n, c) => n + live(c).filter(a => a.demo && a.profileId === pid).length, 0);
+export function removeDemo(pid) { for (const c of DCOLL) for (const a of live(c)) if (a.demo && a.profileId === pid) remove(c, a.id); }

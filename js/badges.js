@@ -28,8 +28,8 @@ function defs() {
   const groups = [['savings', 'piggy'], ['current', 'bank'], ['fdr', 'safe'], ['dps', 'repeat'], ['mis', 'coin'], ['double', 'layers'], ['sanchaya', 'shield'], ['prizebond', 'sparkle'], ['mfs', 'phone'], ['pf', 'umbrella'], ['pension', 'leaf'], ['insurance', 'heart'], ['mfund', 'fund'], ['share', 'trend'], ['tbill', 'doc']];
   for (const [k, ic] of groups) D.push({ id: 't-' + k, ic, bn: null, en: null, name: () => tn(k), tiers: [1, 3, 5, 10], hold: 7, now: () => real().filter(a => a.type === k).length,
     why: (t, amt, v) => L(`${tn(k)} — ${fmtNum([1, 3, 5, 10][t])}টি হিসাব`, `${tn(k)} — ${[1, 3, 5, 10][t]} account(s)`) });
-  D.push({ id: 't-card', ic: 'card', bn: 'ক্রেডিট কার্ড', en: 'Credit cards', tiers: [1, 2, 3, 5], hold: 7, now: () => live('cards').length, why: t => L(`${fmtNum([1, 2, 3, 5][t])}টি কার্ড যোগ করেছেন`, `${[1, 2, 3, 5][t]} card(s) added`) });
-  D.push({ id: 't-loan', ic: 'coin', bn: 'ঋণের হিসাব', en: 'Loan tracking', tiers: [1, 2, 3, 5], hold: 7, now: () => real().filter(a => LIAB_TYPES.includes(a.type)).length + live('loans').length, why: t => L(`${fmtNum([1, 2, 3, 5][t])}টি ঋণ ট্র্যাক করছেন`, `Tracking ${[1, 2, 3, 5][t]} loan(s)`) });
+  D.push({ id: 't-card', ic: 'card', bn: 'ক্রেডিট কার্ড', en: 'Credit cards', tiers: [1, 2, 3, 5], hold: 7, now: () => live('cards').filter(c => !c.demo).length, why: t => L(`${fmtNum([1, 2, 3, 5][t])}টি কার্ড যোগ করেছেন`, `${[1, 2, 3, 5][t]} card(s) added`) });
+  D.push({ id: 't-loan', ic: 'coin', bn: 'ঋণের হিসাব', en: 'Loan tracking', tiers: [1, 2, 3, 5], hold: 7, now: () => real().filter(a => LIAB_TYPES.includes(a.type)).length + live('loans').filter(l => !l.demo).length, why: t => L(`${fmtNum([1, 2, 3, 5][t])}টি ঋণ ট্র্যাক করছেন`, `Tracking ${[1, 2, 3, 5][t]} loan(s)`) });
   D.push({ id: 'free', ic: 'check', bn: 'ঋণমুক্তির কারিগর', en: 'Debt crusher', tiers: [1, 2, 3, 5], hold: 7, now: () => real().filter(a => LIAB_TYPES.includes(a.type) && a.status === 'closed').length + live('loans').filter(l => l.status === 'closed').length, why: t => L(`${fmtNum([1, 2, 3, 5][t])}টি ঋণ সম্পূর্ণ শোধ`, `${[1, 2, 3, 5][t]} loan(s) fully repaid`) });
   D.push({ id: 'nom', ic: 'users', bn: 'নমিনি প্রস্তুত', en: 'Nominee ready', tiers: [3, 10, 20, 40], hold: 7, now: () => real().filter(a => !LIAB_TYPES.includes(a.type) && a.nominee).length, why: t => L(`${fmtNum([3, 10, 20, 40][t])}টি হিসাবে নমিনি দেওয়া`, `Nominee set on ${[3, 10, 20, 40][t]} accounts`) });
   D.push({ id: 'prize', ic: 'sparkle', bn: 'ভাগ্যবান', en: 'Lucky draw', tiers: [1, 3, 5, 10], hold: 0, now: () => real().reduce((s, a) => s + (a.prizes || []).filter(q => q.got !== false).length, 0), why: t => L(`${fmtNum([1, 3, 5, 10][t])}বার প্রাইজ বন্ডে পুরস্কার`, `${[1, 3, 5, 10][t]} prize-bond win(s)`) });
@@ -45,7 +45,7 @@ export function badgeTick() {
   if (!S.user || !S.profileId) return [];
   const st = settings(), B = structuredClone(st.badges || {}), today = todayISO(); B.earned ||= {}; B.pend ||= {}; B.day ||= {};
   const accs = real(); let ch = false; const fresh = [];
-  if (!B.start && (accs.length || live('cards').length || live('loans').length)) { B.start = today; ch = true; }
+  if (!B.start && (accs.length || live('cards').filter(c => !c.demo).length || live('loans').filter(l => !l.demo).length)) { B.start = today; ch = true; }
   const ym = today.slice(0, 7); if (B.start && B.lastM !== ym) { B.lastM = ym; B.months = (B.months || 0) + 1; ch = true; }
   for (const d of defs()) {
     const v = d.loy ? (B.start ? days(B.start, today) : -1) : d.now(); let cand = -1; d.tiers.forEach((th, i) => { if (v >= th && v >= (d.loy ? 0 : 1)) cand = i; });
@@ -75,16 +75,16 @@ export function earnedList() {
 }
 export function homeBadges() {
   const B = settings().badges || {}, all = earnedList(), mode = B.show?.mode || 'recent';
-  if (mode === 'custom') { const pick = B.show?.pick || []; const l = pick.map(id => all.find(x => x.id === id)).filter(Boolean); if (l.length) return l.slice(0, 5); }
-  if (mode === 'best') { const seed = todayISO().replace(/-/g, ''); const h = s => [...s].reduce((q, c) => (q * 31 + c.charCodeAt(0)) % 9973, +seed % 9973); return [...all].sort((a, b) => b.t - a.t || h(a.id) - h(b.id)).slice(0, 5); }
-  return all.slice(0, 5);
+  if (mode === 'custom') { const pick = B.show?.pick || []; const l = pick.map(id => all.find(x => x.id === id)).filter(Boolean); if (l.length) return l.slice(0, 3); }
+  if (mode === 'best') { const seed = todayISO().replace(/-/g, ''); const h = s => [...s].reduce((q, c) => (q * 31 + c.charCodeAt(0)) % 9973, +seed % 9973); return [...all].sort((a, b) => b.t - a.t || h(a.id) - h(b.id)).slice(0, 3); }
+  return all.slice(0, 3);
 }
 export const badgeChips = () => { const l = homeBadges(); return l.length ? `<button class="bdgrow" data-act="go" data-to="badges" aria-label="${esc(L('ব্যাজ', 'Badges'))}">${l.map(b => `<span class="bdg" style="--c:${b.col}" title="${esc(b.name + ' · ' + b.tn)}">${icon(b.ic)}</span>`).join('')}</button>` : ''; };
 
 /* ---------------- page ---------------- */
 export const Badges = { html() {
   const all = earnedList(), B = settings().badges || {}, mode = B.show?.mode || 'recent', pick = B.show?.pick || [];
-  const seg = `<div class="seg" style="margin-bottom:12px">${[['recent', L('সম্প্রতি অর্জিত', 'Recent')], ['best', L('সেরা ৫', 'Best 5')], ['custom', L('নিজে বাছাই', 'My pick')]].map(([k, t]) => `<button class="${mode === k ? 'on' : ''}" data-act="bdgMode" data-k="${k}">${esc(t)}</button>`).join('')}</div>`;
+  const seg = `<div class="seg" style="margin-bottom:12px">${[['recent', L('সম্প্রতি অর্জিত', 'Recent')], ['best', L('সেরা ৩', 'Best 3')], ['custom', L('নিজে বাছাই', 'My pick')]].map(([k, t]) => `<button class="${mode === k ? 'on' : ''}" data-act="bdgMode" data-k="${k}">${esc(t)}</button>`).join('')}</div>`;
   const grid = all.length ? `<div class="bgrid">${all.map(b => `<button class="bcard" style="--c:${b.col}" data-act="bdgOpen" data-id="${esc(b.id)}"><span class="bdg big">${icon(b.ic)}</span><b>${esc(b.name)}</b><small>${esc(b.tn)}</small>${mode === 'custom' && pick.includes(b.id) ? `<i class="pin">${icon('check')}</i>` : ''}</button>`).join('')}</div>`
     : `<div class="card empty"><div class="tic" style="--c:#e9b82f;width:64px;height:64px;margin:0 auto 12px">${icon('sparkle')}</div><h3>${esc(L('এখনো কোনো ব্যাজ নেই', 'No badges yet'))}</h3><p class="mut">${esc(L('হিসাব যোগ করে নিয়মিত ব্যবহার করুন — ব্যাজ নিজে নিজে আসবে।', 'Add accounts and keep using the app — badges arrive on their own.'))}</p></div>`;
   return { title: L('ব্যাজ', 'Badges'), body: `${all.length ? seg : ''}${grid}<p class="mut sm" style="margin-top:12px">${esc(L('ব্যাজ একবার পেলে স্থায়ী — হিসাব মুছলেও যায় না।', 'A badge is yours for good — deleting accounts never removes it.'))}</p>` };
@@ -93,7 +93,7 @@ acts.bdgMode = el => { const B = structuredClone(settings().badges || {}); B.sho
 acts.bdgOpen = el => { const b = earnedList().find(x => x.id === el.dataset.id); if (!b) return; const mode = (settings().badges?.show?.mode || 'recent');
   sheet(`<div style="text-align:center"><span class="bdg big" style="--c:${b.col};margin:0 auto 10px">${icon(b.ic)}</span><h3>${esc(b.name)}</h3><p style="color:${b.col};font-weight:700">${esc(b.tn)}</p><p class="mut" style="margin:8px 0">${esc(b.why(true))}</p><p class="mut sm">${esc(L('অর্জিত: ', 'Earned: '))}${esc(b.at ? fmtDate(b.at) : '—')}</p>
   <div class="acts3" style="margin-top:14px"><button class="act" data-act="bdgShare" data-id="${esc(b.id)}" data-amt="1">${icon('share')}${esc(L('অঙ্কসহ শেয়ার', 'Share with amount'))}</button><button class="act" data-act="bdgShare" data-id="${esc(b.id)}" data-amt="0">${icon('share')}${esc(L('অঙ্ক ছাড়া', 'Share without amount'))}</button>${mode === 'custom' ? `<button class="act" data-act="bdgPin" data-id="${esc(b.id)}">${icon('check')}${esc(L('হোমে রাখুন/সরান', 'Pin / unpin on home'))}</button>` : ''}</div></div>`); };
-acts.bdgPin = el => { const B = structuredClone(settings().badges || {}), cur = B.show?.pick || [], id = el.dataset.id; B.show = { ...(B.show || {}), pick: cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id].slice(-5) }; saveSettings({ badges: B }); closeSheet(); rerender(); };
+acts.bdgPin = el => { const B = structuredClone(settings().badges || {}), cur = B.show?.pick || [], id = el.dataset.id; B.show = { ...(B.show || {}), pick: cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id].slice(-3) }; saveSettings({ badges: B }); closeSheet(); rerender(); };
 acts.bdgShare = async el => { const b = earnedList().find(x => x.id === el.dataset.id); if (!b) return; const amt = el.dataset.amt === '1';
   const c = document.createElement('canvas'); c.width = 720; c.height = 400; const g = c.getContext('2d');
   const gr = g.createLinearGradient(0, 0, 720, 400); gr.addColorStop(0, '#0f1b2d'); gr.addColorStop(1, '#1b2f4d'); g.fillStyle = gr; g.fillRect(0, 0, 720, 400);
