@@ -29,11 +29,12 @@ import { addDemo, demoCount, removeDemo } from '../demo.js';
 const TILES = [
   ['records', 'receipt', '#e8590c', ['রেকর্ড ও স্টেটমেন্ট', 'Records & statements'], ['আর্থিক তথ্যপত্র ও কর-বছর', 'Financial & tax-year statements']],
   ['backup', 'lock', '#1c7ed6', ['নিরাপত্তা ও তথ্য', 'Security & data'], ['অটো-ব্যাকআপ, পিন, আঙুলের ছাপ, ইমেইল রিকভারি', 'Backup, PIN, fingerprint, email recovery']],
+  ['badges', 'sparkle', '#e9b82f', ['ব্যাজ', 'Badges'], ['আপনার অর্জন ও মাইলস্টোন', 'Your achievements']],
   ['settings', 'sliders', '#2f9e44', ['সেটিংস', 'Settings'], ['ভাষা, থিম, রং, কর-বছর ও নিয়ম', 'Language, theme, colour, tax year & rules']],
   ['about', 'info', '#845ef7', ['অ্যাপ সম্পর্কে', 'About the app'], ['সংস্করণ, আপডেট, গোপনীয়তা', 'Version, update, privacy']],
 ];
 export const isDev = () => S.user?.id === 'sahahridoy95';
-const DEVTILE = ['dev', 'fix', '#e03131', ['ডেভেলপার', 'Developer'], ['সংস্করণ, আকার, ডেমো ডেটা, সিঙ্ক', 'Version, size, demo data, sync']];
+const DEVTILE = ['dev', 'sliders', '#e03131', ['ডেভেলপার', 'Developer'], ['সংস্করণ, আকার, ডেমো ডেটা, সিঙ্ক', 'Version, size, demo data, sync']];
 export const Menu = { html() {
   const tiles = isDev() ? [...TILES, DEVTILE] : TILES;
   return { title: '', body: `<div class="menu">${tiles.map(([to, ic, col, t, s]) => `<button class="mt" data-act="go" data-to="${to}"><span class="tic" style="--c:${col}">${icon(ic)}</span><b>${esc(L(...t))}</b><small>${esc(L(...s))}</small></button>`).join('')}</div>` };

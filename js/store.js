@@ -5,6 +5,7 @@
 //  Every record has `u` (updated-at ms). Deleting = tombstone {id,del:true,u}.
 //  Merging two vaults = per-record "newest wins" (so devices converge).
 // ============================================================
+import { mergeBadges } from './badgemerge.js';
 import { db } from './db.js';
 import { deriveKey, encryptJSON, decryptJSON, newSalt, newRecoveryCode, deriveBits, keyFromBits, wrapWithCode, unwrapWithCode } from './crypto.js';
 import { PBKDF2_ITER, DEFAULT_SETTINGS } from './config.js';
@@ -58,7 +59,7 @@ export function mergeVaults(a, b) {
   }
   /* settings: the newer one wins, but things that only add up (logos, colours, fetched holidays) are kept from both devices */
   const sa = a.meta?.settings, sb = b.meta?.settings, sn = pick(sa, sb), so = sn === sa ? sb : sa;
-  out.meta.settings = sn && so ? { ...sn, bankLogos: { ...(so.bankLogos || {}), ...(sn.bankLogos || {}) }, bankColors: { ...(so.bankColors || {}), ...(sn.bankColors || {}) }, holidaysAuto: [...new Set([...(so.holidaysAuto || []), ...(sn.holidaysAuto || [])])].sort(), prizeDraws: Object.values(Object.fromEntries([...(so.prizeDraws || []), ...(sn.prizeDraws || [])].map(x => [x.date, x]))).sort((a, b) => a.date.localeCompare(b.date)) } : sn;
+  out.meta.settings = sn && so ? { ...sn, bankLogos: { ...(so.bankLogos || {}), ...(sn.bankLogos || {}) }, bankColors: { ...(so.bankColors || {}), ...(sn.bankColors || {}) }, holidaysAuto: [...new Set([...(so.holidaysAuto || []), ...(sn.holidaysAuto || [])])].sort(), badges: mergeBadges(so.badges, sn.badges), prizeDraws: Object.values(Object.fromEntries([...(so.prizeDraws || []), ...(sn.prizeDraws || [])].map(x => [x.date, x]))).sort((a, b) => a.date.localeCompare(b.date)) } : sn;
   return normalizeVault(out);
 }
 function purgeOldTombstones(v) {
