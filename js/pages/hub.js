@@ -27,6 +27,16 @@ export const Assets = { html() {
 } };
 
 const myCards = () => live('cards').filter(c => c.profileId === profile()?.id && c.status !== 'closed');
+/** what is owed today, by kind — also used by the charts so liabilities sit beside assets */
+export function liabParts() {
+  const cs = myCards(), ls = loanRows(), bs = mineP('borrow').filter(l => l.status !== 'closed');
+  const parts = [
+    { k: 'card', col: '#7048e8', bn: 'ক্রেডিট কার্ড', en: 'Credit cards', v: cs.reduce((q, c) => q + Math.max(0, outstanding(c)), 0) },
+    { k: 'loan', col: '#e8590c', bn: 'ঋণ (ব্যাংক/প্রতিষ্ঠান)', en: 'Loans (banks)', v: ls.reduce((q, x) => q + (x.r.prog?.outstanding || 0), 0) },
+    { k: 'borrow', col: '#f08c00', bn: 'ব্যক্তির কাছ থেকে ধার', en: 'Borrowed from people', v: bs.reduce((q, l) => q + Math.max(0, balance(l)), 0) },
+  ].filter(x => x.v > 0);
+  return { parts, total: parts.reduce((q, x) => q + x.v, 0) };
+}
 export const Liabs = { html() {
   const cs = myCards(), owedC = cs.reduce((s, c) => s + Math.max(0, outstanding(c)), 0), ls = loanRows(), owedL = ls.reduce((s, x) => s + (x.r.prog?.outstanding || 0), 0), bs = mineP('borrow').filter(l => l.status !== 'closed'), owedB = bs.reduce((s, l) => s + balance(l), 0), tot = owedC + owedL + owedB;
   if (!cs.length && !ls.length && !bs.length) return { title: '', body: empty(L('এখনো কোনো দায় নেই', 'No liabilities yet'), L('(+) চেপে ক্রেডিট কার্ড বা লোন যোগ করুন।', 'Tap (+) to add a credit card or a loan.')) };

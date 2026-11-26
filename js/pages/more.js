@@ -9,6 +9,7 @@ import { APP_VERSION } from '../config.js';
 import { L, getLang, setLang, fmtNum, fmtDate, localDigits, fmtMoney } from '../i18n.js';
 import { esc, todayISO, secretIssue, validEmail } from '../util.js';
 import { $, acts, submits, changes, icon, LOGO, fld, kv, sheet, closeSheet, confirmSheet, toast } from '../ui.js';
+import { fyOf } from '../calc.js';
 import { closedRows, profile, hiddenCount, rows } from '../data.js';
 import { card } from './accounts.js';
 import { go, rerender, applyLook, enterProfile, lockNow } from '../main.js';
@@ -41,7 +42,7 @@ export const Menu = { html() {
 /* ---------------- Archive ---------------- */
 export const Archive = { html() {
   const list = closedRows();
-  return { title: L('আর্কাইভ', 'Archive'), body: `<div class="seg" style="margin-bottom:12px"><button class="" data-act="go" data-to="accounts">${esc(L('চালু হিসাব', 'Active'))}</button><button class="on" data-act="go" data-to="archive">${esc(L('বন্ধ হওয়া', 'Closed'))}</button></div>` + (list.length ? list.map(card).join('') : `<div class="card empty">${emo('sleep', 104)}<h3>${esc(L('আর্কাইভ খালি', 'Archive is empty'))}</h3><p class="mut">${esc(L('বন্ধ করা হিসাব এখানে জমা হবে।', 'Closed accounts will appear here.'))}</p></div>`) };
+  return { title: L('আর্কাইভ', 'Archive'), body: `<div class="seg" style="margin-bottom:12px"><button class="" data-act="go" data-to="accounts">${esc(L('চালু হিসাব', 'Active'))}</button><button class="on" data-act="go" data-to="archive">${esc(L('বন্ধ হওয়া', 'Closed'))}</button></div>` + (list.length ? (() => { const sm = settings().fyStartMonth || 7, by = {}; for (const x of list) (by[fyOf(x.a.closedAt || todayISO(), sm)] ||= []).push(x); return Object.keys(by).sort((p, q) => q - p).map(y => `<div class="sec"><h3>${esc(sm === 1 ? fmtNum(y) : L(`কর-বছর ${fmtNum(y)}–${fmtNum(+y + 1)}`, `Tax year ${y}–${+y + 1}`))}</h3></div>${by[y].map(card).join('')}`).join(''); })() : `<div class="card empty">${emo('sleep', 104)}<h3>${esc(L('আর্কাইভ খালি', 'Archive is empty'))}</h3><p class="mut">${esc(L('বন্ধ করা হিসাব এখানে জমা হবে।', 'Closed accounts will appear here.'))}</p></div>`) };
 } };
 
 /* ---------------- Security ---------------- */

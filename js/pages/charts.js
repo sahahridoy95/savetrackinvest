@@ -4,6 +4,7 @@ import { esc, todayISO } from '../util.js';
 import { icon, acts, $ } from '../ui.js';
 import { activeRows, totals, history, accTitle, alerts, typeUI } from '../data.js';
 import { donut } from './home.js';
+import { liabParts } from './hub.js';
 import { inflow } from './homex.js';
 import { rerender } from '../main.js';
 
@@ -35,7 +36,7 @@ function wealth() {
   <svg class="bigspark" id="bigspark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-pts='${esc(JSON.stringify(pts.map((p, i) => [p.d, Math.round(p.v), xy[i][0], xy[i][1]])))}'><defs><linearGradient id="wg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--ac)" stop-opacity=".38"/><stop offset="1" stop-color="var(--ac)" stop-opacity="0"/></linearGradient></defs><path class="fill" d="${d} L${last[0]},${H} L${first[0]},${H}Z" style="fill:url(#wg);opacity:1"/><line id="cvX" x1="0" x2="0" y1="0" y2="${H}" opacity="0"/><path class="ln" d="${d}"/>${mark}<circle id="cvO" cx="${last[0]}" cy="${last[1]}" r="5"/></svg>
   <div class="tcrow"><span class="mut sm">${esc(L('আঙুল টেনে যেকোনো মাসের মান দেখুন', 'Drag along the line to see any month'))}</span></div>
   <div class="chg ${diff >= 0 ? 'up' : 'dn'}"><span>${esc(L('এই সময়ে পরিবর্তন', 'Change in this period'))}</span><b>${diff >= 0 ? '+' : '−'}${esc(fmtMoney(Math.round(Math.abs(diff))))}${a > 0 ? ` · ${esc(fmtNum(Math.abs(pc).toFixed(0)))}%` : ''}</b></div>
-  ${soonBand()}</div>`,
+  ${soonBand()}</div>${(() => { const lb = liabParts(); return lb.total ? netCard(b, lb.total) : ''; })()}`,
   after: root => { const sv = root.querySelector('#bigspark'); if (!sv) return; const P = JSON.parse(sv.dataset.pts);
     const mv = e => { const r = sv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 320; let k = 0, best = 1e9; P.forEach((p, i) => { const dd = Math.abs(p[2] - x); if (dd < best) { best = dd; k = i; } });
       const c = sv.querySelector('#cvX'); c.setAttribute('x1', P[k][2]); c.setAttribute('x2', P[k][2]); c.style.opacity = 1; const o = sv.querySelector('#cvO'); o.setAttribute('cx', P[k][2]); o.setAttribute('cy', P[k][3]);
@@ -61,11 +62,12 @@ function inflowPage() {
 acts.ifTap2 = el => { sel = el.dataset.k; rerender(); };
 
 /* ----- where it sits: one list only (no legend repeated beside the ring) ----- */
+const netCard = (a, d) => `<div class="card"><div class="kv"><span>${esc(L('মোট সম্পদ', 'Total assets'))}</span><b>${esc(fmtMoney(Math.round(a)))}</b></div><div class="kv"><span>${esc(L('মোট দায়', 'Total liabilities'))}</span><b style="color:var(--bad)">− ${esc(fmtMoney(Math.round(d)))}</b></div><div class="kv"><span>${esc(L('নেট সম্পদ', 'Net worth'))}</span><b>${esc(fmtMoney(Math.round(a - d)))}</b></div></div>`;
 function alloc() {
   const t = totals(activeRows()), items = Object.entries(t.byType).sort((a, b) => b[1].value - a[1].value);
   if (!selT || !t.byType[selT]) selT = items[0]?.[0] || null;
-  const tot = t.value || 1;
-  return { title: L('কোথায় রাখা আছে', 'Where it sits'), body: donut(t, true, false) + `<div class="card">${items.map(([k, v]) => { const [, col] = typeUI(k); return `<button class="arow ${k === selT ? 'sel' : ''}" data-act="homeType" data-t="${esc(k)}"><span class="tn"><i style="--c:${col}"></i>${esc(typeName(k))}</span><span class="bar"><i style="width:${Math.max(2, Math.round(v.value / tot * 100))}%;background:${col}"></i></span><b>${esc(fmtNum(Math.round(v.value / tot * 100)))}%</b></button>`; }).join('')}</div>`,
+  const tot = t.value || 1, lb = liabParts(), lcard = lb.total ? `<div class="sec"><h3>${esc(L('দায় — কোথায় বকেয়া', 'Liabilities — what is owed'))}</h3></div><div class="card">${lb.parts.map(x => `<div class="arow"><span class="tn"><i style="--c:${x.col}"></i>${esc(L(x.bn, x.en))}</span><span class="bar"><i style="width:${Math.max(2, Math.round(x.v / lb.total * 100))}%;background:${x.col}"></i></span><b>${esc(fmtMoney(Math.round(x.v)))}</b></div>`).join('')}</div>${netCard(t.value, lb.total)}` : '';
+  return { title: L('কোথায় রাখা আছে', 'Where it sits'), body: donut(t, true, false) + `<div class="card">${items.map(([k, v]) => { const [, col] = typeUI(k); return `<button class="arow ${k === selT ? 'sel' : ''}" data-act="homeType" data-t="${esc(k)}"><span class="tn"><i style="--c:${col}"></i>${esc(typeName(k))}</span><span class="bar"><i style="width:${Math.max(2, Math.round(v.value / tot * 100))}%;background:${col}"></i></span><b>${esc(fmtNum(Math.round(v.value / tot * 100)))}%</b></button>`; }).join('')}</div>` + lcard,
     after: () => { if (selT) acts.homeType({ dataset: { t: selT } }); } };
 }
 

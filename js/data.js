@@ -119,7 +119,7 @@ export function sipDue() {
 export function history(n = 12) {
   const today = todayISO(), key = rows().length + today + (rows().map(x => x.a.u || 0).join()).length + n;
   if (hcache && hcache.key === key) return hcache.pts;
-  const accs = activeRows().map(x => x.a), st = settings(), sRates = assignSanchayaRates(accs, st), d0 = new Date(today + 'T00:00:00Z'), pts = [];
+  const accs = activeRows().filter(x => !LIAB_TYPES.includes(x.a.type)).map(x => x.a), st = settings(), sRates = assignSanchayaRates(accs, st), d0 = new Date(today + 'T00:00:00Z'), pts = [];
   for (let i = n - 1; i >= 0; i--) {
     const e = i === 0 ? today : new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() - i + 1, 0)).toISOString().slice(0, 10);
     let v = 0;

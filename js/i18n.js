@@ -45,3 +45,15 @@ const TN = {
   loan: ['ঋণ', 'Loan'], mfs: ['মোবাইল ব্যাংকিং (MFS)', 'Mobile banking (MFS)'], pf: ['প্রভিডেন্ট ফান্ড', 'Provident fund'], mfund: ['মিউচুয়াল ফান্ড', 'Mutual fund'], share: ['শেয়ার', 'Shares'],
 };
 export const typeName = k => (TN[k] ? TN[k][lang === 'bn' ? 0 : 1] : k);
+
+/** Bangladesh (revised) Bengali calendar date for a Gregorian ISO date: 31-day months to Ashwin, then 30 (Falgun 29/30) */
+const BN_MON = [['বৈশাখ', 'Boishakh'], ['জ্যৈষ্ঠ', 'Joishtho'], ['আষাঢ়', 'Asharh'], ['শ্রাবণ', 'Srabon'], ['ভাদ্র', 'Bhadro'], ['আশ্বিন', 'Ashwin'], ['কার্তিক', 'Kartik'], ['অগ্রহায়ণ', 'Agrahayan'], ['পৌষ', 'Poush'], ['মাঘ', 'Magh'], ['ফাল্গুন', 'Falgun'], ['চৈত্র', 'Choitro']];
+export function bnDate(iso) {
+  const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso || ''); if (!m) return '';
+  const y = +m[1], t = Date.UTC(y, +m[2] - 1, +m[3]); let ny = Date.UTC(y, 3, 14), by = y - 593; if (t < ny) { ny = Date.UTC(y - 1, 3, 14); by = y - 594; }
+  const gy = new Date(ny).getUTCFullYear() + 1, leap = (gy % 4 === 0 && gy % 100 !== 0) || gy % 400 === 0;
+  const lens = [31, 31, 31, 31, 31, 31, 30, 30, 30, 30, leap ? 30 : 29, 30]; let d = Math.round((t - ny) / 864e5), k = 0;
+  while (k < 11 && d >= lens[k]) { d -= lens[k]; k++; }
+  const dig = x => String(x).replace(/\d/g, c => '০১২৩৪৫৬৭৮৯'[c]);
+  return `${dig(d + 1)} ${BN_MON[k][0]} ${dig(by)}`;
+}
