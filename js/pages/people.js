@@ -6,7 +6,7 @@ import { live, put, remove, newId, addSugg, suggestions } from '../store.js';
 import { profile } from '../data.js';
 import { balance, given, back, off, interest, overdue, entries } from '../loancalc.js';
 import { printDoc } from '../printdoc.js';
-import { personPaper } from '../paper.js';
+import { personPaper, netPaper } from '../paper.js';
 import { go, rerender } from '../main.js';
 
 const num = v => { const q = parseNum(normDigits(String(v ?? ''))); return Number.isFinite(q) ? q : 0; };
@@ -18,8 +18,12 @@ const today = () => todayISO();
 
 const row = l => { const t = T(l.dir), b = balance(l), od = overdue(l, today()), cl = l.status === 'closed' || b <= 0, tot = given(l) || 1;
   return `<button class="grp" style="--tc:${t.col}" data-act="go" data-to="person/${esc(l.id)}"><span class="gtop"><span class="tic" style="--c:${t.col}">${icon(t.ic)}</span><span class="gm"><b>${esc(l.person)}</b><small>${esc(fmtDate(l.date))}${l.due ? ' · ' + esc(L('ফেরতের কথা ', 'due ') + fmtDate(l.due)) : ''}${od ? ' · ⚠ ' + esc(L('মেয়াদ পেরিয়েছে', 'overdue')) : ''}${cl ? ' · ' + esc(L('শেষ', 'settled')) : ''}</small></span><span class="gnx">${icon('next')}</span></span><div class="gv">${esc(fmtMoney(Math.round(b)))}</div><div class="gbar" style="background:color-mix(in srgb,${t.col} 18%,transparent)"><i style="flex:0 0 ${Math.round(Math.min(1, (back(l) + off(l)) / tot) * 100)}%;background:${t.col}"></i></div><div class="gnote">${esc(l.dir === 'lend' ? L(`ফেরত পেয়েছেন ${fmtMoney(back(l))}`, `received back ${fmtMoney(back(l))}`) : L(`শোধ করেছেন ${fmtMoney(back(l))}`, `paid back ${fmtMoney(back(l))}`))}</div></button>`; };
+let lf = 'all', ls_ = 'new';
+const listBar = () => chips(lf, [['all', L('সব', 'All')], ['open', L('চলমান', 'Open')], ['over', L('মেয়াদ পেরিয়েছে', 'Overdue')], ['done', L('শেষ', 'Settled')]], 'plF') + chips(ls_, [['new', L('নতুন আগে', 'Newest')], ['amt', L('বেশি অঙ্ক', 'Largest')], ['due', L('মেয়াদ কাছে', 'Due soon')], ['name', L('নাম', 'Name')]], 'plS');
+const listXs = xs => xs.filter(l => { const b = balance(l), cl = l.status === 'closed' || b <= 0; return lf === 'all' || (lf === 'open' && !cl) || (lf === 'done' && cl) || (lf === 'over' && overdue(l, today())); }).sort((a, b) => ls_ === 'amt' ? balance(b) - balance(a) : ls_ === 'name' ? a.person.localeCompare(b.person) : ls_ === 'due' ? (a.due || '9999').localeCompare(b.due || '9999') : (b.c || 0) - (a.c || 0));
+acts.plF = el => { lf = el.dataset.k; rerender(); }; acts.plS = el => { ls_ = el.dataset.k; rerender(); };
 const listPage = dir => { const t = T(dir), xs = mineP(dir), tot = xs.reduce((s, l) => s + balance(l), 0), rec = xs.reduce((s, l) => s + back(l), 0);
-  return { title: t.ttl, body: `<section class="hero"><div class="lab">${esc(dir === 'lend' ? L('এ পর্যন্ত ফেরত পেয়েছেন', 'RECEIVED BACK SO FAR') : L('এখনো দেনা', 'STILL YOU OWE'))}</div><div class="big">${esc(fmtMoney(Math.round(dir === 'lend' ? rec : tot)))}</div>${dir === 'lend' ? `<div class="cmeta"><span>${esc(L('এখনো পাওনা (অনিশ্চিত): ', 'Still owed (uncertain): '))}${esc(fmtMoney(Math.round(tot)))}</span></div>` : ''}</section><div style="height:12px"></div>${xs.map(row).join('')}<button class="btn soft block" data-act="lendForm" data-dir="${dir}">${icon('plus')} ${esc(dir === 'lend' ? L('আরেকজনকে ধার দিন', 'Add another loan given') : L('আরেকটি ধার যোগ', 'Add another borrowing'))}</button>` }; };
+  return { title: t.ttl, body: `<section class="hero"><div class="lab">${esc(dir === 'lend' ? L('এ পর্যন্ত ফেরত পেয়েছেন', 'RECEIVED BACK SO FAR') : L('এখনো দেনা', 'STILL YOU OWE'))}</div><div class="big">${esc(fmtMoney(Math.round(dir === 'lend' ? rec : tot)))}</div>${dir === 'lend' ? `<div class="cmeta"><span>${esc(L('এখনো পাওনা (অনিশ্চিত): ', 'Still owed (uncertain): '))}${esc(fmtMoney(Math.round(tot)))}</span></div>` : ''}</section><button class="btn soft block" style="margin:10px 0" data-act="go" data-to="pstmt">${icon('receipt')} ${esc(L('ধার/দেনার বিবরণী (কাটাকুটিসহ)', 'Lend / borrow statement (netted)'))}</button>${listBar()}${listXs(xs).map(row).join('')}<button class="btn soft block" data-act="lendForm" data-dir="${dir}">${icon('plus')} ${esc(dir === 'lend' ? L('আরেকজনকে ধার দিন', 'Add another loan given') : L('আরেকটি ধার যোগ', 'Add another borrowing'))}</button>` }; };
 export const Lends = { html: () => listPage('lend') };
 export const Borrows = { html: () => listPage('borrow') };
 
@@ -63,3 +67,46 @@ submits.pTxSave = f => { const l = getP(f.id.value), v = num(f.amt.value); if (!
 acts.pTxRm = async el => { const l = getP(el.dataset.id); if (!l || !await confirmSheet({ title: L('এই এন্ট্রি মুছবেন?', 'Delete this entry?'), ok: L('মুছুন', 'Delete') })) return; const tx = l.tx.filter(y => y.id !== el.dataset.t); put('loans', { ...l, tx, status: balance({ ...l, tx }) <= 0 ? 'closed' : 'open' }); closeSheet(); rerender(); };
 acts.pRm = async el => { const l = getP(el.dataset.id); if (!l || !await confirmSheet({ title: L(`${l.person}-এর হিসাব মুছবেন?`, `Delete ${l.person}'s record?`), text: L('এই হিসাবের সব এন্ট্রি মুছে যাবে।', 'All entries of this record go too.'), ok: L('মুছুন', 'Delete') })) return; remove('loans', l.id); go(l.dir === 'lend' ? 'lends' : 'borrows'); };
 acts.pPrint = el => { const l = getP(el.dataset.id); if (l) printDoc(() => personPaper(l), L('ধারের স্টেটমেন্ট', 'Statement')); };
+
+/* ---------- combined lend / borrow statement: one person, both directions, netted off ---------- */
+let pf = 'all', ps = 'amt';
+export function netGroups() {
+  const m = new Map();
+  for (const l of mineP()) {
+    const key = String(l.person || '').trim().toLowerCase().replace(/\s+/g, ' '); if (!key) continue;
+    const g = m.get(key) || { key, name: l.person.trim(), lend: [], borrow: [], lines: [] }; (l.dir === 'lend' ? g.lend : g.borrow).push(l); m.set(key, g);
+  }
+  const out = [];
+  for (const g of m.values()) {
+    for (const l of [...g.lend, ...g.borrow]) for (const x of entries(l)) {
+      const up = x.k === 'start' || x.k === 'more', amt = Math.abs(Number(x.amt) || 0), lend = l.dir === 'lend';
+      const eff = lend ? (up ? amt : -amt) : (up ? -amt : amt);
+      const t = lend ? (x.k === 'start' ? L('ধার দিয়েছি', 'Lent') : x.k === 'more' ? L('আরও দিয়েছি', 'Lent more') : x.k === 'off' ? L('ছেড়ে দিয়েছি', 'Written off') : L('ফেরত পেয়েছি', 'Received back'))
+        : (x.k === 'start' ? L('ধার নিয়েছি', 'Borrowed') : x.k === 'more' ? L('আরও নিয়েছি', 'Borrowed more') : x.k === 'off' ? L('ছাড় পেয়েছি', 'Forgiven') : L('শোধ করেছি', 'Paid back'));
+      g.lines.push({ d: x.d, t, eff, lend, note: x.note || '' });
+    }
+    g.lines.sort((a, b) => a.d.localeCompare(b.d)); let run = 0; for (const q of g.lines) { run += q.eff; q.run = run; }
+    g.get = g.lend.reduce((q, l) => q + balance(l), 0); g.give = g.borrow.reduce((q, l) => q + balance(l), 0); g.net = g.get - g.give;
+    g.both = g.lend.length > 0 && g.borrow.length > 0; g.open = g.get > 0 || g.give > 0; out.push(g);
+  }
+  return out;
+}
+const netRow = g => `<details class="card pnet"><summary><span><b>${esc(g.name)}</b>${g.both ? `<small class="mut" style="display:block">${esc(L('ধার দেওয়া ও নেওয়া — দুটোই আছে', 'Both lent and borrowed'))}</small>` : ''}</span><span class="pn ${g.net > 0 ? 'up' : g.net < 0 ? 'dn' : ''}">${g.net === 0 ? esc(L('সমান', 'Square')) : (g.net > 0 ? '+ ' : '− ') + esc(fmtMoney(Math.round(Math.abs(g.net))))}</span></summary>
+  <div style="margin-top:10px">${kv(L('তার কাছে পাওনা', 'He/she owes you'), esc(fmtMoney(Math.round(g.get))))}${kv(L('আপনার দেনা', 'You owe'), esc(fmtMoney(Math.round(g.give))))}${kv(L('কাটাকুটির পর', 'After setting off'), `<b>${g.net === 0 ? esc(L('কিছু বাকি নেই', 'Nothing left')) : esc(g.net > 0 ? L(`আপনি পাবেন ${fmtMoney(Math.round(g.net))}`, `You get ${fmtMoney(Math.round(g.net))}`) : L(`আপনি দেবেন ${fmtMoney(Math.round(-g.net))}`, `You pay ${fmtMoney(Math.round(-g.net))}`))}</b>`)}
+  <div class="tw" style="margin-top:8px"><table class="stm"><thead><tr><th>${esc(L('তারিখ', 'Date'))}</th><th>${esc(L('বিবরণ', 'Details'))}</th><th class="n">${esc(L('পাওনা +/দেনা −', 'Get + / Owe −'))}</th><th class="n">${esc(L('নেট', 'Net'))}</th></tr></thead><tbody>${g.lines.map(q => `<tr><td>${esc(fmtDate(q.d))}</td><td>${esc(q.t)}${q.note ? ' · ' + esc(q.note) : ''}</td><td class="n">${q.eff >= 0 ? '+' : '−'} ${esc(fmtMoney(Math.abs(q.eff)))}</td><td class="n">${q.run >= 0 ? '' : '−'}${esc(fmtMoney(Math.abs(q.run)))}</td></tr>`).join('')}</tbody></table></div>
+  <button class="btn soft xs" data-act="pnPrint" data-k="${esc(g.key)}">${icon('print')} ${esc(L('এর বিবরণী প্রিন্ট/PDF', 'Print / PDF'))}</button></div></details>`;
+const chips = (cur, list, act) => `<div class="chips" style="margin:6px 0 10px">${list.map(([k, t]) => `<button class="chip ${cur === k ? 'on' : ''}" data-act="${act}" data-k="${k}">${esc(t)}</button>`).join('')}</div>`;
+export const Pstmt = { html() {
+  let gs = netGroups();
+  if (!gs.length) return { title: L('ধার/দেনার বিবরণী', 'Lend / borrow statement'), body: `<div class="card empty"><p class="mut">${esc(L('এখনো কোনো ধার-দেনা নেই।', 'No lending or borrowing yet.'))}</p></div>` };
+  const get = gs.reduce((q, g) => q + g.get, 0), give = gs.reduce((q, g) => q + g.give, 0);
+  gs = gs.filter(g => pf === 'all' || (pf === 'get' && g.net > 0) || (pf === 'give' && g.net < 0) || (pf === 'both' && g.both) || (pf === 'zero' && !g.open));
+  gs.sort((a, b) => ps === 'name' ? a.name.localeCompare(b.name) : ps === 'date' ? (b.lines.at(-1)?.d || '').localeCompare(a.lines.at(-1)?.d || '') : Math.abs(b.net) - Math.abs(a.net));
+  return { title: L('ধার/দেনার বিবরণী', 'Lend / borrow statement'), body: `<section class="hero"><div class="lab">${esc(L('কাটাকুটির পর নেট', 'NET AFTER SETTING OFF'))}</div><div class="big">${get - give < 0 ? '− ' : ''}${esc(fmtMoney(Math.round(Math.abs(get - give))))}</div><div class="cmeta"><span>${esc(L('মোট পাওনা ', 'Owed to you '))}${esc(fmtMoney(Math.round(get)))}</span><span>${esc(L('মোট দেনা ', 'You owe '))}${esc(fmtMoney(Math.round(give)))}</span></div></section>
+  ${chips(pf, [['all', L('সব', 'All')], ['get', L('পাবেন', 'You get')], ['give', L('দেবেন', 'You pay')], ['both', L('দুই দিকেই', 'Both ways')], ['zero', L('শোধ/সমান', 'Settled')]], 'pnF')}${chips(ps, [['amt', L('বেশি অঙ্ক', 'Largest')], ['date', L('সাম্প্রতিক', 'Recent')], ['name', L('নাম', 'Name')]], 'pnS')}
+  ${gs.map(netRow).join('') || `<p class="mut sm">${esc(L('এই ফিল্টারে কেউ নেই।', 'Nobody matches.'))}</p>`}
+  <button class="btn block" data-act="pnPrint" data-k="*">${icon('print')} ${esc(L('সবার বিবরণী প্রিন্ট/PDF', 'Print / PDF for everyone'))}</button>` };
+} };
+acts.pnF = el => { pf = el.dataset.k; rerender(); };
+acts.pnS = el => { ps = el.dataset.k; rerender(); };
+acts.pnPrint = el => { const all = netGroups(), gs = el.dataset.k === '*' ? all : all.filter(g => g.key === el.dataset.k); if (gs.length) printDoc(() => netPaper(gs), L('ধার/দেনার বিবরণী', 'Lend / borrow statement')); };

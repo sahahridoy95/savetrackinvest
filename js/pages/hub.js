@@ -4,11 +4,11 @@ import { L, fmtMoney, fmtNum, typeName } from '../i18n.js';
 import { esc } from '../util.js';
 import { icon, acts } from '../ui.js';
 import { emo } from '../faces.js';
-import { GROUPS, activeRows, loanRows, nowOf, typeUI, profile } from '../data.js';
+import { GROUPS, activeRows, loanRows, nowOf, typeUI, profile, accTitle } from '../data.js';
 import { mineP } from './people.js';
 import { balance, back } from '../loancalc.js';
 import { outstanding, available } from '../cardcalc.js';
-import { go } from '../main.js';
+import { go, rerender } from '../main.js';
 import { analyze } from '../calc.js';
 import { settings } from '../store.js';
 import { todayISO } from '../util.js';
@@ -51,6 +51,23 @@ export function liabHistory(dates) {
     return v;
   });
 }
+let lkf = 'all', lks = 'amt';
+const allLiabs = () => {
+  const cs = myCards().map(c => ({ k: 'card', t: [c.bank, c.name || c.ctype].filter(Boolean).join(' · ') || L('ক্রেডিট কার্ড', 'Credit card'), v: Math.max(0, outstanding(c)), to: 'card/' + c.id, d: c.c || 0, due: '' }));
+  const ls = loanRows().map(x => ({ k: 'loan', t: accTitle(x.a), v: x.r.prog?.outstanding || 0, to: 'a/' + x.a.id, d: Date.parse(x.a.start) || 0, due: x.r.maturity || '' }));
+  const bs = mineP('borrow').filter(l => l.status !== 'closed').map(l => ({ k: 'borrow', t: l.person, v: Math.max(0, balance(l)), to: 'person/' + l.id, d: Date.parse(l.date) || 0, due: l.due || '' }));
+  return [...cs, ...ls, ...bs];
+};
+const KL = { card: ['#7048e8', 'কার্ড', 'Card'], loan: ['#e8590c', 'ঋণ', 'Loan'], borrow: ['#f08c00', 'ধার', 'Borrowed'] };
+const liabList = () => {
+  let xs = allLiabs(); if (xs.length < 2) return '';
+  xs = xs.filter(x => lkf === 'all' || x.k === lkf).sort((a, b) => lks === 'name' ? a.t.localeCompare(b.t) : lks === 'due' ? (a.due || '9999').localeCompare(b.due || '9999') : lks === 'new' ? b.d - a.d : b.v - a.v);
+  const ch = (cur, list, act) => `<div class="chips" style="margin:6px 0 10px">${list.map(([k, t]) => `<button class="chip ${cur === k ? 'on' : ''}" data-act="${act}" data-k="${k}">${esc(t)}</button>`).join('')}</div>`;
+  return `<div class="sec"><h3>${esc(L('সব দায় একসাথে', 'All liabilities'))}</h3></div>${ch(lkf, [['all', L('সব', 'All')], ['card', L('কার্ড', 'Cards')], ['loan', L('ঋণ', 'Loans')], ['borrow', L('ধার', 'Borrowed')]], 'lbF')}${ch(lks, [['amt', L('বেশি বকেয়া', 'Largest')], ['due', L('মেয়াদ কাছে', 'Due soon')], ['new', L('নতুন আগে', 'Newest')], ['name', L('নাম', 'Name')]], 'lbS')}`
+    + `<div class="card">${xs.map(x => `<button class="arow" data-act="go" data-to="${esc(x.to)}"><span class="tn"><i style="--c:${KL[x.k][0]}"></i>${esc(x.t)} <small class="mut">${esc(L(KL[x.k][1], KL[x.k][2]))}${x.due ? ' · ' + esc(x.due) : ''}</small></span><b>${esc(fmtMoney(Math.round(x.v)))}</b></button>`).join('') || `<p class="mut sm">${esc(L('কিছু নেই', 'Nothing'))}</p>`}</div>`;
+};
+acts.lbF = el => { lkf = el.dataset.k; rerender(); };
+acts.lbS = el => { lks = el.dataset.k; rerender(); };
 export const Liabs = { html() {
   const cs = myCards(), owedC = cs.reduce((s, c) => s + Math.max(0, outstanding(c)), 0), ls = loanRows(), owedL = ls.reduce((s, x) => s + (x.r.prog?.outstanding || 0), 0), bs = mineP('borrow').filter(l => l.status !== 'closed'), owedB = bs.reduce((s, l) => s + balance(l), 0), tot = owedC + owedL + owedB;
   if (!cs.length && !ls.length && !bs.length) return { title: '', body: empty(L('এখনো কোনো দায় নেই', 'No liabilities yet'), L('(+) চেপে ক্রেডিট কার্ড বা লোন যোগ করুন।', 'Tap (+) to add a credit card or a loan.')) };
@@ -59,7 +76,7 @@ export const Liabs = { html() {
   const list = (cs.length ? grp('card', '#7048e8', L('কার্ড', 'Cards'), L(`${fmtNum(cs.length)}টি ক্রেডিট কার্ড`, `${cs.length} credit card(s)`), owedC, ratioBar(owedC / (cs.reduce((q, c) => q + (Number(c.limit) || 0), 0) || 1), '#7048e8'), 'go', 'cards', L(`ব্যবহারযোগ্য ${fmtMoney(Math.round(avail))}`, `available ${fmtMoney(Math.round(avail))}`)) : '')
     + (ls.length ? grp('coin', '#e8590c', L('ঋণ — ব্যাংক ও প্রতিষ্ঠান', 'Loans — banks & institutions'), L(`${fmtNum(ls.length)}টি ঋণ`, `${ls.length} loan(s)`), owedL, ratioBar(1 - owedL / (ls.reduce((q, x) => q + (Number(x.a.principal) || 0), 0) || 1), '#e8590c'), 'go', 'loans', L('বার = এ পর্যন্ত শোধ', 'bar = repaid so far')) : '')
     + (bs.length ? grp('user', '#f08c00', L('ঋণ — ব্যক্তির কাছ থেকে', 'Loans — from people'), L(`${fmtNum(bs.length)}জন`, `${bs.length} person(s)`), owedB, '', 'go', 'borrows') : '');
-  return { title: '', body: `${hero}<div class="sec"><h3>${esc(L('দায়ের ভাগ', 'Liability groups'))}</h3></div>${list}` };
+  return { title: '', body: `${hero}<div class="sec"><h3>${esc(L('দায়ের ভাগ', 'Liability groups'))}</h3></div>${list}<button class="btn soft block" style="margin:10px 0" data-act="go" data-to="pstmt">${icon('receipt')} ${esc(L('ধার/দেনার বিবরণী (কাটাকুটিসহ)', 'Lend / borrow statement (netted)'))}</button>${liabList()}` };
 } };
 
 /** bank / institution loans: outstanding principal, next instalment, progress; tap for the full schedule */
