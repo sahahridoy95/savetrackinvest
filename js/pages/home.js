@@ -98,6 +98,7 @@ export function donut(t, live = true, legend = true) {
 
 import { weekCard } from './extras.js';
 import { todayPrices, refreshToday } from './real.js';
+import { liabHistory } from './hub.js';
 import { inflowCard, concNote, yearEnd, renewMany, milestone } from './homex.js';
 export function html() {
   const p = profile(), list = activeRows(), t = totals(list), al = alerts(), sd = sipDue(), pf = pendingFlow(), sf = shortfalls();
@@ -109,7 +110,7 @@ export function html() {
   const isT = x => x && x.days === 0, tdl = [...sf.filter(isT).map(shortTodo), ...pf.filter(isT).map(flowTodo), ...sd.filter(isT).map(sipTodo), ...al.filter(isT).map(todo)];
   const sf2 = sf.filter(x => !isT(x)), pf2 = pf.filter(x => !isT(x)), sd2 = sd.filter(x => !isT(x)), al2 = al.filter(x => !isT(x)), n2 = sf2.length + pf2.length + sd2.length + al2.length;
   const pts = history(12), many = pts.some(x => x.v > 0), n = al.length + sd.length + pf.length + sf.length;
-  const infos = [milestone(t.value), yearEnd(), concNote(), weekCard()].filter(Boolean);
+  const infos = [monthCard(), milestone(t.value), yearEnd(), concNote(), weekCard()].filter(Boolean);
   const body = `${greet(p)}
     <section class="hero"><div class="lab">${esc(L('আজ পর্যন্ত আপনার মোট সম্পদ', 'YOUR WEALTH TODAY'))}</div><div class="big" data-count="${Math.round(t.value)}">${esc(fmtMoney(Math.round(t.value)))}</div>
       ${many ? `<button class="sparkbtn" data-act="go" data-to="chart/wealth">${spark(pts)}${sparkNote(pts)}</button>` : ''}${earnLine()}${todayPrices(t.value)}<div class="two"><div class="mini"><small>${esc(L('নিজে জমা দিয়েছেন', 'You put in'))}</small><b>${esc(fmtShort(t.invested))}</b></div><div class="mini"><small>${esc(L('আজ পর্যন্ত আয়', 'Earned so far'))}</small><b>${esc(t.earned >= 0 ? '+ ' : '− ')}${esc(fmtShort(Math.abs(t.earned)))}</b></div></div></section>
@@ -120,6 +121,17 @@ export function html() {
     ${clsCard()}
     ${inflowCard()}<div class="sec"><h3>${esc(L('কোথায় রাখা আছে', 'Where it sits'))}</h3></div><button class="tapcard" data-act="go" data-to="chart/alloc" style="display:block;width:100%;padding:0;background:none;border:0;text-align:inherit;color:inherit">${donut(t, false)}</button>${hiddenCount() ? note(hiddenCount()) : ''}`;
   return { title: '', body, after: el => { bindEarn(el); refreshToday(); } };
+}
+/* first week of a month: what changed during the month that just ended */
+function monthCard() {
+  try {
+    if (Number(todayISO().slice(8, 10)) > 7) return '';
+    const h = history(3); if (h.length < 3 || !(h[1].v > 0 || h[0].v > 0)) return '';
+    const dl = liabHistory([h[0].d, h[1].d]), da = h[1].v - h[0].v, dd = dl[1] - dl[0], net = da - dd, mi = Number(h[1].d.slice(5, 7)) - 1;
+    const MN = [['জানুয়ারি', 'January'], ['ফেব্রুয়ারি', 'February'], ['মার্চ', 'March'], ['এপ্রিল', 'April'], ['মে', 'May'], ['জুন', 'June'], ['জুলাই', 'July'], ['আগস্ট', 'August'], ['সেপ্টেম্বর', 'September'], ['অক্টোবর', 'October'], ['নভেম্বর', 'November'], ['ডিসেম্বর', 'December']][mi];
+    const sg = v => (v >= 0 ? '+ ' : '− ') + fmtMoney(Math.round(Math.abs(v)));
+    return `<div class="card"><b>${esc(L(`${MN[0]} মাসে কী হলো`, `What happened in ${MN[1]}`))}</b><div class="kv"><span>${esc(L('সম্পদ', 'Assets'))}</span><b style="color:${da >= 0 ? 'var(--ok,#12b76a)' : 'var(--bad)'}">${esc(sg(da))}</b></div>${dl[0] || dl[1] ? `<div class="kv"><span>${esc(L('দায়', 'Liabilities'))}</span><b style="color:${dd <= 0 ? 'var(--ok,#12b76a)' : 'var(--bad)'}">${esc(sg(dd))}</b></div><div class="kv"><span>${esc(L('নেট সম্পদ', 'Net worth'))}</span><b>${esc(sg(net))}</b></div>` : ''}</div>`;
+  } catch { return ''; }
 }
 const wishCard = p => { const w = occToday(); return w ? `<div class="card wish">${emo('cheer', 64, '', w.emoji)}<b>${esc(L(w.bn, w.en))}</b></div>` : ''; };
 const profAsk = p => p && !p.sex && !p.dob && !p.pfAsk ? `<div class="card wish">${emo('hello', 56)}<div style="flex:1"><b>${esc(L('জন্মতারিখ দিন, শুভেচ্ছা পাবেন', 'Add your birthday for a greeting'))}</b><small class="mut" style="display:block">${esc(L('জন্মদিনে আপনাকে শুভেচ্ছা জানানো হবে', 'We will wish you on your birthday'))}</small><div class="row2" style="margin-top:8px"><button class="btn xs" data-act="profEdit" data-id="${esc(p.id)}">${esc(L('দিচ্ছি', 'Add'))}</button><button class="btn xs soft" data-act="pfSkip" data-id="${esc(p.id)}">${esc(L('থাক', 'Not now'))}</button></div></div></div>` : '';
