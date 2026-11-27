@@ -75,16 +75,16 @@ export function earnedList() {
 }
 export function homeBadges() {
   const B = settings().badges || {}, all = earnedList(), mode = B.show?.mode || 'recent';
-  if (mode === 'custom') { const pick = B.show?.pick || []; const l = pick.map(id => all.find(x => x.id === id)).filter(Boolean); if (l.length) return l.slice(0, 3); }
-  if (mode === 'best') { const seed = todayISO().replace(/-/g, ''); const h = s => [...s].reduce((q, c) => (q * 31 + c.charCodeAt(0)) % 9973, +seed % 9973); return [...all].sort((a, b) => b.t - a.t || h(a.id) - h(b.id)).slice(0, 3); }
-  return all.slice(0, 3);
+  if (mode === 'custom') { const pick = B.show?.pick || []; const l = pick.map(id => all.find(x => x.id === id)).filter(Boolean); if (l.length) return l.slice(0, 5); }
+  if (mode === 'best') { const seed = todayISO().replace(/-/g, ''); const h = s => [...s].reduce((q, c) => (q * 31 + c.charCodeAt(0)) % 9973, +seed % 9973); return [...all].sort((a, b) => b.t - a.t || h(a.id) - h(b.id)).slice(0, 5); }
+  return all.slice(0, 5);
 }
 export const badgeChips = () => { const l = homeBadges(); return l.length ? `<button class="bdgrow" data-act="go" data-to="badges" aria-label="${esc(L('ব্যাজ', 'Badges'))}">${l.map(b => `<span class="bdg" style="--c:${b.col}" title="${esc(b.name + ' · ' + b.tn)}">${icon(b.ic)}</span>`).join('')}</button>` : ''; };
 
 /* ---------------- page ---------------- */
 export const Badges = { html() {
   const all = earnedList(), B = settings().badges || {}, mode = B.show?.mode || 'recent', pick = B.show?.pick || [];
-  const seg = `<div class="seg" style="margin-bottom:12px">${[['recent', L('সম্প্রতি অর্জিত', 'Recent')], ['best', L('সেরা ৩', 'Best 3')], ['custom', L('নিজে বাছাই', 'My pick')]].map(([k, t]) => `<button class="${mode === k ? 'on' : ''}" data-act="bdgMode" data-k="${k}">${esc(t)}</button>`).join('')}</div>`;
+  const seg = `<div class="seg" style="margin-bottom:12px">${[['recent', L('সম্প্রতি অর্জিত', 'Recent')], ['best', L('সেরা ৫', 'Best 5')], ['custom', L('নিজে বাছাই', 'My pick')]].map(([k, t]) => `<button class="${mode === k ? 'on' : ''}" data-act="bdgMode" data-k="${k}">${esc(t)}</button>`).join('')}</div>`;
   const grid = all.length ? `<div class="bgrid">${all.map(b => `<button class="bcard" style="--c:${b.col}" data-act="bdgOpen" data-id="${esc(b.id)}"><span class="bdg big">${icon(b.ic)}</span><b>${esc(b.name)}</b><small>${esc(b.tn)}</small>${mode === 'custom' && pick.includes(b.id) ? `<i class="pin">${icon('check')}</i>` : ''}</button>`).join('')}</div>`
     : `<div class="card empty"><div class="tic" style="--c:#e9b82f;width:64px;height:64px;margin:0 auto 12px">${icon('sparkle')}</div><h3>${esc(L('এখনো কোনো ব্যাজ নেই', 'No badges yet'))}</h3><p class="mut">${esc(L('হিসাব যোগ করে নিয়মিত ব্যবহার করুন — ব্যাজ নিজে নিজে আসবে।', 'Add accounts and keep using the app — badges arrive on their own.'))}</p></div>`;
   return { title: L('ব্যাজ', 'Badges'), body: `${all.length ? seg : ''}${grid}<p class="mut sm" style="margin-top:12px">${esc(L('ব্যাজ একবার পেলে স্থায়ী — হিসাব মুছলেও যায় না।', 'A badge is yours for good — deleting accounts never removes it.'))}</p>` };
@@ -93,7 +93,7 @@ acts.bdgMode = el => { const B = structuredClone(settings().badges || {}); B.sho
 acts.bdgOpen = el => { const b = earnedList().find(x => x.id === el.dataset.id); if (!b) return; const mode = (settings().badges?.show?.mode || 'recent');
   sheet(`<div style="text-align:center"><span class="bdg big" style="--c:${b.col};margin:0 auto 10px">${icon(b.ic)}</span><h3>${esc(b.name)}</h3><p style="color:${b.col};font-weight:700">${esc(b.tn)}</p><p class="mut" style="margin:8px 0">${esc(b.why(true))}</p><p class="mut sm">${esc(L('অর্জিত: ', 'Earned: '))}${esc(b.at ? fmtDate(b.at) : '—')}</p>
   <div class="acts3" style="margin-top:14px"><button class="act" data-act="bdgShare" data-id="${esc(b.id)}" data-amt="1">${icon('share')}${esc(L('অঙ্কসহ শেয়ার', 'Share with amount'))}</button><button class="act" data-act="bdgShare" data-id="${esc(b.id)}" data-amt="0">${icon('share')}${esc(L('অঙ্ক ছাড়া', 'Share without amount'))}</button>${mode === 'custom' ? `<button class="act" data-act="bdgPin" data-id="${esc(b.id)}">${icon('check')}${esc(L('হোমে রাখুন/সরান', 'Pin / unpin on home'))}</button>` : ''}</div></div>`); };
-acts.bdgPin = el => { const B = structuredClone(settings().badges || {}), cur = B.show?.pick || [], id = el.dataset.id; B.show = { ...(B.show || {}), pick: cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id].slice(-3) }; saveSettings({ badges: B }); closeSheet(); rerender(); };
+acts.bdgPin = el => { const B = structuredClone(settings().badges || {}), cur = B.show?.pick || [], id = el.dataset.id; B.show = { ...(B.show || {}), pick: cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id].slice(-5) }; saveSettings({ badges: B }); closeSheet(); rerender(); };
 acts.bdgShare = async el => { const b = earnedList().find(x => x.id === el.dataset.id); if (!b) return; const amt = el.dataset.amt === '1';
   const c = document.createElement('canvas'); c.width = 720; c.height = 400; const g = c.getContext('2d');
   const gr = g.createLinearGradient(0, 0, 720, 400); gr.addColorStop(0, '#0f1b2d'); gr.addColorStop(1, '#1b2f4d'); g.fillStyle = gr; g.fillRect(0, 0, 720, 400);

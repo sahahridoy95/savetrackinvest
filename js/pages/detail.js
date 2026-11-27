@@ -12,7 +12,7 @@ import { go, rerender, back } from '../main.js';
 import { detail as fundDetail } from './funds.js';
 import { detail as walletDetail } from './wallet.js';
 import { isWallet } from '../flow.js';
-import { accRows, walletRows, activeRows } from '../data.js';
+import { accRows, walletRows, activeRows, lienMap } from '../data.js';
 import { applyFlow } from './wallet.js';
 import { earlyRate, rulesOf } from '../sanchaya.js';
 import { bondDetail } from './bond.js';
@@ -71,7 +71,8 @@ export function html(id) {
   const acts_ = `<div class="acts" ${closed ? 'style="grid-template-columns:repeat(3,1fr)"' : ''}><button class="act" data-act="go" data-to="edit/${esc(a.id)}">${icon('edit')}${esc(L('সম্পাদনা', 'Edit'))}</button>
     ${r.kind === 'open' ? `<button class="act" data-act="setBal" data-id="${esc(a.id)}">${icon('refresh')}${esc(L('ব্যালেন্স', 'Balance'))}</button>` : closed ? `<button class="act" data-act="reopen" data-id="${esc(a.id)}">${icon('refresh')}${esc(L('আবার চালু', 'Reopen'))}</button>` : NOREN ? `<button class="act" data-act="closeNew" data-id="${esc(a.id)}">${icon('refresh')}${esc(L('ভেঙে নতুন', 'Close & new'))}</button>` : `<button class="act" data-act="renew" data-id="${esc(a.id)}">${icon('refresh')}${esc(L('নবায়ন', 'Renew'))}</button>`}
     ${closed ? '' : `<button class="act" data-act="closeAcc" data-id="${esc(a.id)}">${icon('archive')}${esc(L('বন্ধ করুন', 'Close'))}</button>`}<button class="act bad" data-act="delAcc" data-id="${esc(a.id)}">${icon('trash')}${esc(L('মুছুন', 'Delete'))}</button></div>`;
-  const links = `<div class="row2" style="margin-top:10px"><button class="btn soft xs" data-act="copyAcc" data-id="${esc(a.id)}">${icon('copy')} ${esc(L('এর মতো আরেকটি', 'Add one like this'))}</button><button class="btn soft xs" data-act="printStmt" data-id="${esc(a.id)}">${icon('print')} ${esc(L('বিবরণী', 'Statement'))}</button><button class="btn soft xs" data-act="cmpOpen" data-id="${esc(a.id)}">${icon('trend')} ${esc(L('অন্য হিসাবের সাথে তুলনা', 'Compare with another'))}</button><button class="btn soft xs" data-act="docsOpen" data-id="${esc(a.id)}" style="grid-column:1/-1">${icon('upload')} ${esc(L('রসিদ / সার্টিফিকেটের ছবি', 'Receipt photos'))}${(a.docs || []).length ? ' (' + (a.docs || []).length + ')' : ''}</button></div>`;
+  const lienL = lienMap()[a.id], lienNote = lienL ? `<div class="card" style="border-left:4px solid var(--warn,#f08c00)"><b>🔒 ${esc(L('লিয়েনে আছে', 'Under lien'))}</b><p class="mut sm" style="margin:4px 0 0">${esc(L(`এই হিসাব ${lienL.bank || ''} ঋণের জামানত হিসেবে আটকে আছে — ঋণ শোধ না হওয়া পর্যন্ত ভাঙা বা তোলা যাবে না। “টাকা লাগবে” পরামর্শেও এটি ধরা হয় না।`, `This account is held as security for the ${lienL.bank || ''} loan — it cannot be broken or withdrawn until the loan is cleared. It is also left out of the “need money” advice.`))}</p></div>` : '';
+  const links = `${lienNote}<div class="row2" style="margin-top:10px"><button class="btn soft xs" data-act="copyAcc" data-id="${esc(a.id)}">${icon('copy')} ${esc(L('এর মতো আরেকটি', 'Add one like this'))}</button><button class="btn soft xs" data-act="printStmt" data-id="${esc(a.id)}">${icon('print')} ${esc(L('বিবরণী', 'Statement'))}</button><button class="btn soft xs" data-act="cmpOpen" data-id="${esc(a.id)}">${icon('trend')} ${esc(L('অন্য হিসাবের সাথে তুলনা', 'Compare with another'))}</button></div>`;
   return { title: '', after: () => celebrate(dev), body: head + todayCard + who + list + histCard + journey(a) + logCard(a) + fold + links + acts_ };
 }
 acts.copyNo = async el => { try { await navigator.clipboard.writeText(el.dataset.v); toast(L('কপি হয়েছে', 'Copied')); } catch { toast(el.dataset.v); } };

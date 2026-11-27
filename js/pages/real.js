@@ -1,34 +1,28 @@
-// "At today's prices": what your total savings would buy — gold, dollars, Bitcoin from live public prices, and flat / land from prices the user types for their own area.
+// "At today's prices": sits inside the Home "Your wealth today" card — what total savings would buy in gold, silver, dollars, Bitcoin, flat and land.
+// Gold / silver = Bangladesh 22-carat price per bhori (goldbd.org); flat / land = editable estimates of average Dhaka prime-area prices.
 import { settings, saveSettings } from '../store.js';
 import { L, fmtMoney, fmtNum } from '../i18n.js';
 import { esc, parseNum, normDigits } from '../util.js';
 import { acts, submits, icon, fld, sheet, closeSheet, toast } from '../ui.js';
-import { totals } from '../data.js';
+import { cachedRates, refreshRates } from '../rates.js';
 import { rerender } from '../main.js';
-import { cachedRates, refreshRates, goldPerGram, goldPerBhori, rateHistory } from '../rates.js';
 
+export const DEF = { flat: 18000, land: 15000000 };            // ৳ per sq ft / per katha — rough Dhaka prime-area averages (user can change)
 const n$ = v => { const x = parseNum(normDigits(String(v ?? ''))); return Number.isFinite(x) ? x : NaN; };
-const row = (ic, t, v, sub) => `<div class="kv"><span>${icon(ic)} ${esc(t)}${sub ? `<small class="mut" style="display:block">${esc(sub)}</small>` : ''}</span><b>${esc(v)}</b></div>`;
-function body() {
-  const w = Math.round(totals().value), r = cachedRates(), rp = settings().realPrices || {};
-  const when = r ? new Date(r.t).toLocaleString() : '';
-  let h = `<section class="hero"><div class="lab">${esc(L('আপনার মোট সম্পদ (আজ)', 'YOUR TOTAL SAVINGS (TODAY)'))}</div><div class="big">${esc(fmtMoney(w))}</div><p class="mut sm" style="margin:6px 0 0">${esc(L('এই টাকায় আজকের দামে যা কেনা যেত', 'What this money would buy at today’s prices'))}</p></section>`;
-  if (!w) return h + `<div class="card"><p class="mut sm">${esc(L('হিসাব যোগ করলে এখানে তুলনা দেখাবে।', 'Add accounts to see the comparison.'))}</p></div>`;
-  h += `<section class="card" id="rvLive">`;
-  if (r) {
-    h += row('coin', L('সোনা (আন্তর্জাতিক দামে)', 'Gold (international price)'), fmtNum(w / goldPerBhori(r), 2) + L(' ভরি', ' bhori'), `${fmtNum(w / goldPerGram(r), 1)} ${L('গ্রাম', 'g')} · ${fmtMoney(Math.round(goldPerBhori(r)))}/${L('ভরি', 'bhori')}`)
-      + row('bank', L('মার্কিন ডলার', 'US dollars'), '$' + fmtNum(w / r.usd, 0), `1 USD = ৳${fmtNum(r.usd, 2)}`)
-      + row('sparkle', L('বিটকয়েন', 'Bitcoin'), fmtNum(w / r.btc, 4) + ' BTC', `1 BTC = ${fmtMoney(Math.round(r.btc))}`)
-      + `<p class="mut sm" style="margin:8px 0 0">${esc(L('দামের সূত্র: open.er-api.com ও CoinGecko · আনা হয়েছে: ', 'Sources: open.er-api.com and CoinGecko · fetched: '))}${esc(when)}</p>`;
-    const hist = rateHistory(), ks = Object.keys(hist).sort();
-    if (ks.length > 1) { const o = hist[ks[0]], pc = (a, b) => ((a / b - 1) * 100); h += `<p class="mut sm" style="margin:6px 0 0">${esc(L(`${ks[0]} থেকে দামের বদল: সোনা ${fmtNum(pc(r.goldOz, o.goldOz), 1)}% · ডলার ${fmtNum(pc(r.usd, o.usd), 1)}% · বিটকয়েন ${fmtNum(pc(r.btc, o.btc), 1)}%`, `Since ${ks[0]}: gold ${fmtNum(pc(r.goldOz, o.goldOz), 1)}% · USD ${fmtNum(pc(r.usd, o.usd), 1)}% · BTC ${fmtNum(pc(r.btc, o.btc), 1)}%`))}</p>`; }
-  } else h += `<p class="mut sm">${esc(L('দাম এখনো আনা হয়নি — ইন্টারনেট থাকলে নিজে আসবে।', 'Prices not loaded yet — they load by themselves when online.'))}</p>`;
-  h += `</section><section class="card"><b>${esc(L('ফ্ল্যাট ও জমি', 'Flat and land'))}</b><p class="mut sm" style="margin:4px 0 8px">${esc(L('আপনার এলাকার দাম আপনি নিজে দেবেন — কোনো অনুমান বসানো হয় না।', 'You enter your own area’s price — nothing is guessed.'))}</p>`;
-  if (rp.flat > 0) h += row('building', L(`ফ্ল্যাট${rp.area ? ' · ' + rp.area : ''}`, `Flat${rp.area ? ' · ' + rp.area : ''}`), fmtNum(w / rp.flat, 0) + L(' বর্গফুট', ' sq ft'), fmtMoney(rp.flat) + L('/বর্গফুট', '/sq ft'));
-  if (rp.land > 0) h += row('leaf', L(`জমি${rp.area ? ' · ' + rp.area : ''}`, `Land${rp.area ? ' · ' + rp.area : ''}`), fmtNum(w / rp.land, 2) + L(' কাঠা', ' katha'), fmtMoney(rp.land) + L('/কাঠা', '/katha'));
-  h += `<button class="btn soft" data-act="realPrices">${icon('edit')} ${esc(rp.flat > 0 || rp.land > 0 ? L('দাম বদলান', 'Change prices') : L('এলাকার দাম দিন', 'Enter area prices'))}</button></section>`;
-  return h;
+const row = (ic, t, v, sub) => `<div class="tpr"><span>${icon(ic)} ${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><b>${esc(v)}</b></div>`;
+export function todayPrices(w) {
+  if (!(w > 0)) return '';
+  const r = cachedRates(), rp = settings().realPrices || {}, fl = rp.flat > 0 ? rp.flat : DEF.flat, ld = rp.land > 0 ? rp.land : DEF.land, own = rp.flat > 0 || rp.land > 0;
+  let h = '';
+  if (r?.gold22) h += row('coin', L('সোনা (২২ ক্যারেট)', 'Gold (22k)'), fmtNum(w / r.gold22, 2) + L(' ভরি', ' bhori'), `1 ${L('ভরি', 'bhori')} = ${fmtMoney(Math.round(r.gold22))}`);
+  if (r?.silver22) h += row('coin', L('রুপা (২২ ক্যারেট)', 'Silver (22k)'), fmtNum(w / r.silver22, 1) + L(' ভরি', ' bhori'), `1 ${L('ভরি', 'bhori')} = ${fmtMoney(Math.round(r.silver22))}`);
+  if (r?.usd) h += row('bank', L('মার্কিন ডলার', 'US dollars'), '$' + fmtNum(w / r.usd, 0), `1 USD = ৳${fmtNum(r.usd, 2)}`);
+  if (r?.btc) h += row('sparkle', L('বিটকয়েন', 'Bitcoin'), fmtNum(w / r.btc, 4) + ' BTC', `1 BTC = ${fmtMoney(Math.round(r.btc))}`);
+  h += row('building', L('ফ্ল্যাট', 'Flat'), fmtNum(w / fl, 0) + L(' বর্গফুট', ' sq ft'), fmtMoney(fl) + L('/বর্গফুট', '/sq ft'));
+  h += row('leaf', L('জমি', 'Land'), fmtNum(w / ld, 2) + L(' কাঠা', ' katha'), fmtMoney(ld) + L('/কাঠা', '/katha'));
+  const src = r ? `${L('সোনা-রুপা: goldbd.org (বাজুস দর) · ডলার: open.er-api.com · বিটকয়েন: CoinGecko · আনা হয়েছে: ', 'Gold/silver: goldbd.org (BAJUS) · USD: open.er-api.com · BTC: CoinGecko · fetched: ')}${new Date(r.t).toLocaleString()}` : L('দাম এখনো আনা হয়নি — ইন্টারনেট থাকলে নিজে আসবে।', 'Prices not loaded yet — they load by themselves when online.');
+  return `<details class="tp"><summary>${icon('coin')} ${esc(L('আজকের দামে এই টাকায় কী কেনা যেত', 'What this would buy at today’s prices'))}</summary>${h}<p class="tpn">${esc(src)}</p><p class="tpn">${esc(own ? L('ফ্ল্যাট ও জমির দাম আপনার দেওয়া।', 'Flat and land prices are the ones you entered.') : L('ফ্ল্যাট ও জমির দাম ঢাকার অভিজাত এলাকার মোটামুটি গড় ধরা (অনুমান) — নিজের এলাকার দাম দিতে পারেন।', 'Flat and land use rough average prices of prime Dhaka areas (an estimate) — you can enter your own area’s price.'))}</p><button class="btn soft sm" data-act="realPrices">${icon('edit')} ${esc(L('ফ্ল্যাট/জমির দাম বদলান', 'Change flat/land prices'))}</button></details>`;
 }
-export const Real = { html() { return { title: L('আজকের দামে', 'At today’s prices'), body: body(), after: async () => { const before = cachedRates()?.t; const r = await refreshRates(); if (r && r.t !== before) rerender(); } }; } };
-acts.realPrices = () => { const rp = settings().realPrices || {}; sheet(`<form data-submit="realSave"><h3>${esc(L('এলাকার দাম', 'Area prices'))}</h3>${fld(L('এলাকা (ঐচ্ছিক)', 'Area (optional)'), `<input name="area" value="${esc(rp.area || '')}" placeholder="${esc(L('যেমন: মিরপুর, ঢাকা', 'e.g. Mirpur, Dhaka'))}">`)}${fld(L('ফ্ল্যাট — প্রতি বর্গফুট (৳)', 'Flat — per sq ft (৳)'), `<input name="flat" inputmode="decimal" value="${esc(rp.flat || '')}">`)}${fld(L('জমি — প্রতি কাঠা (৳)', 'Land — per katha (৳)'), `<input name="land" inputmode="decimal" value="${esc(rp.land || '')}">`)}<button class="btn block" type="submit">${icon('check')} ${esc(L('সংরক্ষণ', 'Save'))}</button></form>`); };
-submits.realSave = f => { const fl = n$(f.flat.value), ld = n$(f.land.value); saveSettings({ realPrices: { area: f.area.value.trim(), flat: fl > 0 ? fl : 0, land: ld > 0 ? ld : 0 } }); closeSheet(); toast(L('সংরক্ষিত ✓', 'Saved ✓')); rerender(); };
+export async function refreshToday() { const before = cachedRates()?.t; const r = await refreshRates(); if (r && r.t !== before) rerender(); }
+acts.realPrices = () => { const rp = settings().realPrices || {}; sheet(`<form data-submit="realSave"><h3>${esc(L('ফ্ল্যাট ও জমির দাম', 'Flat and land prices'))}</h3>${fld(L('ফ্ল্যাট — প্রতি বর্গফুট (৳)', 'Flat — per sq ft (৳)'), `<input name="flat" inputmode="decimal" value="${esc(rp.flat > 0 ? rp.flat : '')}" placeholder="${DEF.flat}">`)}${fld(L('জমি — প্রতি কাঠা (৳)', 'Land — per katha (৳)'), `<input name="land" inputmode="decimal" value="${esc(rp.land > 0 ? rp.land : '')}" placeholder="${DEF.land}">`)}<p class="mut sm">${esc(L('ফাঁকা রাখলে ঢাকার গড় অনুমান ব্যবহার হবে।', 'Leave empty to use the Dhaka average estimate.'))}</p><div class="actions"><button class="btn" type="submit">${esc(L('সংরক্ষণ', 'Save'))}</button></div></form>`); };
+submits.realSave = f => { const fl = n$(f.flat.value), ld = n$(f.land.value); saveSettings({ realPrices: { flat: fl > 0 ? fl : 0, land: ld > 0 ? ld : 0 } }); closeSheet(); toast(L('সংরক্ষিত ✓', 'Saved ✓')); rerender(); };

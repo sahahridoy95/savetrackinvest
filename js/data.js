@@ -52,6 +52,9 @@ export const isMarket = a => a.type === 'mfund' || a.type === 'share';
 export const activeRows = () => rows().filter(x => x.a.status !== 'closed');
 export const accRows = () => activeRows().filter(x => !isFund(x.a) && !LIAB_TYPES.includes(x.a.type));
 export const loanRows = () => activeRows().filter(x => x.a.type === 'loan');
+/** accounts held under lien for a loan: id → the loan account */
+export const LIEN_TYPES = ['fdr', 'double', 'triple', 'dps', 'lumpsum', 'mis', 'sip'];
+export const lienMap = () => { const m = {}; for (const x of activeRows()) if (x.a.type === 'loan') for (const id of x.a.lienIds || []) m[id] = x.a; return m; };
 export const fundRows = () => activeRows().filter(x => isFund(x.a));
 /** Funds grouped by BO account (the BO is linked to a bank account; the funds sit under asset managers). */
 export const ID_TYPES = ['BO ID', 'BP ID', 'Client ID'];
@@ -131,6 +134,11 @@ export function history(n = 12) {
 
 /** One short line of status for lists (today only; no future money). */
 export function statusLine({ a, r }) {
+  const lm = a.status !== 'closed' && LIEN_TYPES.includes(a.type) ? lienMap()[a.id] : null;
+  if (lm) return L('🔒 লিয়েনে (', '🔒 Under lien (') + (lm.bank || '') + L(' ঋণ) · ', ' loan) · ') + statusLine0({ a, r });
+  return statusLine0({ a, r });
+}
+function statusLine0({ a, r }) {
   if (a.status === 'closed') return L('বন্ধ · ', 'Closed · ') + fmtDate(a.closedAt);
   if (r.kind === 'open') return L('চলমান', 'Running');
   if (r.matured) return L('মেয়াদ শেষ', 'Matured');

@@ -539,7 +539,6 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
 /* wallet hero buttons: readable on the green card in light and dark */
 .today .btn.soft,[data-scheme=light] .today .btn.soft{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5);text-shadow:0 1px 2px rgba(0,0,0,.25)}
 /* home badges: three larger medals */
-.bdgrow{gap:8px}.bdg:not(.big){width:42px;height:42px;border-width:3px;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 18%,transparent),0 4px 12px color-mix(in srgb,var(--c) 40%,transparent)}.bdg:not(.big) .ic{width:22px;height:22px}
 /* selected bars: a soft glow instead of a hard outline */
 .mb2 .sel i{box-shadow:0 8px 18px -6px color-mix(in srgb,var(--ac,#2ec4a0) 70%,transparent),0 0 0 0 transparent;filter:saturate(1.3) brightness(1.1);transform:scaleX(1.14);transition:transform .2s,filter .2s}
 .ifl .b.sel i{box-shadow:0 6px 16px -4px color-mix(in srgb,var(--ac,#2ec4a0) 70%,transparent);filter:saturate(1.3) brightness(1.12)}
@@ -552,3 +551,30 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
 [data-scheme=light] .mb2 i:not(.on){background:rgba(16,21,58,.16)}
 [data-scheme=light] .card:has(.donut),[data-scheme=light] .card:has(.mb2),[data-scheme=light] .card:has(.ifl),[data-scheme=light] .card:has(.mbars){background:linear-gradient(160deg,#fff,#e9edff);box-shadow:0 16px 30px -18px rgba(50,60,170,.5),inset 0 1px 0 #fff}
 .wn{margin:6px 0 10px;padding-left:20px;display:grid;gap:5px;font-size:.9rem}
+/* 3-line wealth chart legend */
+.tl3{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 2px 2px;font-size:.78rem}.tl3 span{display:inline-flex;align-items:center;gap:6px}.tl3 i{width:14px;height:4px;border-radius:3px;display:inline-block}
+.tp{margin-top:12px;border-top:1px solid rgba(255,255,255,.18);padding-top:8px;text-align:left}.tp summary{cursor:pointer;font-weight:600;font-size:.86rem;list-style:none;display:flex;gap:6px;align-items:center}.tp summary::-webkit-details-marker{display:none}
+.tpr{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.15);font-size:.88rem}.tpr small{display:block;opacity:.75;font-size:.72rem}.tpn{font-size:.7rem;opacity:.75;margin:6px 0 0}.tp .btn{margin-top:8px}
+/* One YES/NO switch: a slider on top covers one side; the side you can see is the value */
+label.set>input[type=checkbox],.yn{appearance:none;-webkit-appearance:none;position:relative;display:block;width:84px;height:36px;border-radius:999px;border:0;padding:0;flex:none;cursor:pointer;overflow:hidden;
+  background:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2084%2036'%3E%3Crect%20width='42'%20height='36'%20fill='%232f7df6'/%3E%3Crect%20x='42'%20width='42'%20height='36'%20fill='%23f0568a'/%3E%3Cg%20fill='white'%20font-family='Arial%2CHelvetica%2Csans-serif'%20font-weight='700'%20font-size='13'%20text-anchor='middle'%3E%3Ctext%20x='21'%20y='23'%3EYES%3C/text%3E%3Ctext%20x='63'%20y='23'%3ENO%3C/text%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat;box-shadow:inset 0 1px 3px rgba(0,0,0,.25);transition:none}
+label.set>input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:38px;height:30px;border:0;margin:0;transform:none;animation:none;border-radius:999px;background:linear-gradient(#fff,#e8ecf8);box-shadow:0 2px 6px rgba(0,0,0,.35),inset 0 -1px 0 rgba(0,0,0,.08);transition:left .28s cubic-bezier(.3,1.4,.5,1)}
+label.set>input[type=checkbox]:checked{background-color:transparent}
+label.set>input[type=checkbox]:checked::after{left:43px;border:0;transform:none;margin:0}
+/* badges: solid coins / medals (filled, rimmed, shiny — never transparent or outlined) */
+.bdgrow{gap:5px}
+.bdg{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;color:#fff;border:0;position:relative;
+  background:radial-gradient(circle at 32% 26%,color-mix(in srgb,var(--c,#e9b82f) 55%,#fff) 0,var(--c,#e9b82f) 46%,color-mix(in srgb,var(--c,#e9b82f) 70%,#000) 100%);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--c,#e9b82f) 55%,#fff),0 0 0 3.5px color-mix(in srgb,var(--c,#e9b82f) 70%,#000),0 4px 8px rgba(0,0,0,.35),inset 0 -3px 5px rgba(0,0,0,.22),inset 0 2px 3px rgba(255,255,255,.55)}
+.bdg::before{content:"";position:absolute;inset:4px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.55);pointer-events:none}
+.bdg .ic{width:17px;height:17px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45));position:relative}
+.bdg.big{width:68px;height:68px;border:0}.bdg.big::before{inset:7px;border-width:2px}.bdg.big .ic{width:32px;height:32px}
+@media (max-width:420px){.bdgrow .bdg:nth-child(n+5){display:none}}
+@media (max-width:360px){.bdgrow .bdg:nth-child(n+4){display:none}}
+/* prettier cards: soft sheen, accent edge on hover/press, gentle depth */
+.card{background:linear-gradient(160deg,color-mix(in srgb,var(--ac) 7%,var(--glass)) 0,var(--glass) 55%);box-shadow:var(--shadow),0 10px 26px -14px color-mix(in srgb,var(--ac) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.14)}
+.card::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--acg,var(--ac));opacity:.75;pointer-events:none}
+.card.empty::before,.card.wish::before{display:none}
+.grp,.acc,.todo,.tapcard{border-radius:20px;box-shadow:0 8px 22px -12px color-mix(in srgb,var(--ac) 50%,transparent)}
+.grp:active,.acc:active,.card:active{transform:scale(.995)}
+.hero{box-shadow:0 18px 40px -18px color-mix(in srgb,var(--ac) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.25)}

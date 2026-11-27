@@ -11,7 +11,7 @@ import { BANKS_BD } from '../banks.js';
 import { L, fmtMoney, fmtDate, typeName } from '../i18n.js';
 import { esc, parseNum, todayISO, isISO, normDigits, addDays, addMonths } from '../util.js';
 import { $, acts, inputs, changes, submits, icon, fld, toast } from '../ui.js';
-import { idSel, GROUPS, typeUI, find, profile, accTitle } from '../data.js';
+import { idSel, GROUPS, typeUI, find, profile, accTitle, LIEN_TYPES, activeRows } from '../data.js';
 import { go, back, rerender } from '../main.js';
 import { bankPick, readBank, walletOptions } from '../linkpick.js';
 import { walletRows } from '../data.js';
@@ -27,7 +27,7 @@ export function enter(name, id) {
   if (name === 'edit') { const x = find(id); if (!x) return; editing = x.a; draft = toDraft(x.a); step = 2; }
   else { editing = null; draft = null; step = 1; try { const q = JSON.parse(localStorage.getItem('sti_draft') || 'null'); if (q?.draft?.type && Date.now() - q.t < 864e5) { draft = q.draft; step = q.step || 2; } } catch { /* no draft */ } }
 }
-const toDraft = a => ({ type: a.type, bank: a.bank || '', branch: a.branch || '', accType: a.accType || 'single', holder1: a.holder1 || '', holder2: a.holder2 || '', org: a.org || '', nick: a.nick || '', accNo: a.accNo || '', nominee: nomList(a)[0]?.n || '', nominee2: nomList(a)[1]?.n || '', nomPct: nomList(a)[1] ? nomList(a)[0].p : '', noms: a.noms,
+const toDraft = a => ({ lienOn: !!(a.lienIds || []).length, lienIds: a.lienIds || [], type: a.type, bank: a.bank || '', branch: a.branch || '', accType: a.accType || 'single', holder1: a.holder1 || '', holder2: a.holder2 || '', org: a.org || '', nick: a.nick || '', accNo: a.accNo || '', nominee: nomList(a)[0]?.n || '', nominee2: nomList(a)[1]?.n || '', nomPct: nomList(a)[1] ? nomList(a)[0].p : '', noms: a.noms,
   principal: a.principal ?? '', rate: a.rate ?? '', mult: a.mult ?? '', start: a.start || todayISO(), ty: a.term?.y || '', tm: a.term?.m || '', td: a.term?.d || '', dueDay: a.dueDay || '', freq: a.freq || '', payout: !!a.payout, scheme: a.scheme || '', tin: a.tin !== false, payFrom: a.payFrom || '', payTo: a.payTo || '', matPay: a.matPay || 'both', guarantor: a.guarantor || '', collateral: a.collateral || '', bondNos: a.bondNos || '', bo: a.bo || '', broker: a.broker || '', idType: a.idType || '', boWallet: a.boWallet || '', boBank: a.boBank || '', boBankNo: a.boBankNo || '', hasInt: !a.noInt && (Number(a.rate) > 0 || !NOINT0.includes(a.type)), mult0: 1 });
 
 function fresh(type) {
@@ -95,7 +95,7 @@ function form() {
    ${s.bond ? '' : `<details class="card"><summary>${esc(L('আরও তথ্য (ঐচ্ছিক)', 'More details (optional)'))}</summary><div style="margin-top:12px">
     ${s.bond ? '' : fld(L('হিসাব নম্বর', 'Account number'), `<input name="accNo" value="${esc(d.accNo)}" inputmode="numeric">`)}
     ${fld(L('শাখা', 'Branch'), `<input name="branch" value="${esc(d.branch)}">`)}
-    ${d.type === 'loan' ? fld(L('গ্যারান্টর (ঐচ্ছিক)', 'Guarantor (optional)'), `<input name="guarantor" value="${esc(d.guarantor || '')}" list="dlPerson">`) + fld(L('জামানত / মর্টগেজ (ঐচ্ছিক)', 'Collateral / mortgage (optional)'), `<input name="collateral" value="${esc(d.collateral || '')}" placeholder="${esc(L('যেমন: গাড়ি, ফ্ল্যাট, জমি', 'e.g. car, flat, land'))}">`) : ''}
+    ${d.type === 'loan' ? fld(L('গ্যারান্টর (ঐচ্ছিক)', 'Guarantor (optional)'), `<input name="guarantor" value="${esc(d.guarantor || '')}" list="dlPerson">`) + fld(L('জামানত / মর্টগেজ (ঐচ্ছিক)', 'Collateral / mortgage (optional)'), `<input name="collateral" value="${esc(d.collateral || '')}" placeholder="${esc(L('যেমন: গাড়ি, ফ্ল্যাট, জমি', 'e.g. car, flat, land'))}">`) + lienBox(d) : ''}
     ${fld(L('নোট / উদ্দেশ্য (ঐচ্ছিক)', 'Note / purpose (optional)'), `<input name="nick" value="${esc(d.nick)}" placeholder="${esc(L('যেমন: ছেলের পড়া', 'e.g. Son’s studies'))}">`)}
     ${s.inst ? fld(L('প্রতি মাসের কিস্তির তারিখ', 'Instalment day of month'), `<input name="dueDay" value="${esc(d.dueDay)}" inputmode="numeric" placeholder="${esc(L('প্রথম কিস্তির দিনই ধরা হবে', 'defaults to the start day'))}">`) : ''}
     ${(!s.sanch || d.scheme === '') && intOn ? fld(s.freqPay ? L('সুদ কত পরপর তোলেন', 'Interest paid') : L('সুদ যোগ হয়', 'Interest added'), `<select name="freq" data-change="freqPick">${FREQS.map(f => `<option value="${f}" ${d.freq === f ? 'selected' : ''}>${esc(L(...FREQ_L[f]))}</option>`).join('')}</select>`) : ''}
@@ -114,6 +114,12 @@ function form() {
 }
 function syncOwn() { const v = $('[name=accType]')?.value; document.querySelectorAll('[data-own]').forEach(e => { e.hidden = !e.dataset.own.split(' ').includes(v); }); }
 acts.setOwn = el => { $('[name=accType]').value = el.dataset.v; el.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); syncOwn(); };
+/* lien: the bank keeps an FDR / DPS / double-benefit account of yours as security for this loan — you cannot break it until the loan is paid */
+const lienBox = d => {
+  const cand = activeRows().filter(x => LIEN_TYPES.includes(x.a.type) && x.a.status !== 'closed'), ids = d.lienIds || [];
+  return `<label class="set" style="cursor:pointer"><div><b>${esc(L('লিয়েন আছে? (FDR / ডিপিএস জামানত)', 'Lien on a deposit? (FDR / DPS as security)'))}</b><small>${esc(L('ব্যাংক আপনার কোনো FDR/ডিপিএস/দ্বিগুণ-তিনগুণ হিসাব এই ঋণের বিপরীতে আটকে রাখলে হ্যাঁ দিন', 'Choose yes if the bank holds any of your FDR/DPS/term accounts against this loan'))}</small></div><input type="checkbox" name="lienOn" ${d.lienOn ? 'checked' : ''} data-change="intToggle"></label>`
+    + (d.lienOn ? (cand.length ? `<div class="card" style="margin:6px 0 10px"><small class="mut">${esc(L('কোন কোন হিসাব লিয়েনে আছে?', 'Which accounts are under lien?'))}</small>${cand.map(x => `<label class="set" style="cursor:pointer"><div><b>${esc(accTitle(x.a))}</b><small>${esc(typeName(x.a.type))} · ${esc(fmtMoney(Math.round(x.a.principal || 0)))}</small></div><input type="checkbox" class="tk" name="lien_${esc(x.a.id)}" ${ids.includes(x.a.id) ? 'checked' : ''}></label>`).join('')}</div>` : `<p class="mut sm">${esc(L('লিয়েন দেওয়ার মতো কোনো FDR/ডিপিএস এখনো নেই।', 'No FDR/DPS account to put under lien yet.'))}</p>`) : '');
+};
 changes.intToggle = () => { read(); rerender(); };
 acts.setScheme = el => { read(); draft.scheme = el.dataset.v; rerender(); };
 
@@ -121,6 +127,7 @@ acts.setScheme = el => { read(); draft.scheme = el.dataset.v; rerender(); };
 function read() {
   const f = $('#addForm'); if (!f) return;
   for (const n of ['bank', 'branch', 'accType', 'holder1', 'holder2', 'org', 'nick', 'accNo', 'nominee', 'nominee2', 'nomPct', 'principal', 'rate', 'mult', 'start', 'ty', 'tm', 'td', 'dueDay', 'bondNos', 'guarantor', 'collateral', 'freq', 'payFrom', 'payTo', 'matPay', 'bo', 'broker', 'boWallet', 'boBank', 'boBankNo']) if (f.elements[n]) draft[n] = f.elements[n].value;
+  if (f.elements.lienOn) { draft.lienOn = f.elements.lienOn.checked; draft.lienIds = [...f.querySelectorAll('input[name^="lien_"]')].filter(i => i.checked).map(i => i.name.slice(5)); }
   if (f.elements.hasInt) draft.hasInt = f.elements.hasInt.checked; if (f.elements.payout) draft.payout = f.elements.payout.checked; if (f.elements.tin) draft.tin = f.elements.tin.checked;
 }
 function build() {
@@ -142,7 +149,7 @@ function build() {
   if (s.inst) { const dd = num(d.dueDay); acc.dueDay = dd >= 1 && dd <= 31 ? Math.round(dd) : undefined; }
   if (noInt) acc.payout = undefined; else if (s.payout && custom) acc.payout = d.payout ? true : undefined; else if (s.sanch) acc.payout = undefined;
   if (s.open) acc.balance = P;
-  if (d.type === 'loan') { acc.guarantor = clean(d.guarantor) || undefined; acc.collateral = clean(d.collateral) || undefined; acc.nominee = ''; acc.noms = undefined; }
+  if (d.type === 'loan') { acc.guarantor = clean(d.guarantor) || undefined; acc.collateral = clean(d.collateral) || undefined; acc.nominee = ''; acc.noms = undefined; acc.lienIds = d.lienOn && (d.lienIds || []).length ? d.lienIds : undefined; }
   if (d.type === 'pf') acc.accType = 'single';
   if (d.type === 'mfs' && acc.accType === 'joint') acc.accType = 'single';
   if (s.bond) { acc.bondNos = clean(d.bondNos) || undefined; acc.holder1 = ''; acc.nominee = ''; acc.noms = undefined; acc.tin = false; }

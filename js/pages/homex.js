@@ -64,25 +64,6 @@ acts.renewMany = async el => {
   toast(L('নবায়ন হয়েছে ✓', 'Renewed ✓')); rerender();
 };
 
-/* ---------- receipt / certificate photos (stay on this device, encrypted with the rest) ---------- */
-const pack = async f => {
-  const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
-  const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
-  const c = document.createElement('canvas'), k = Math.min(1, 1000 / Math.max(img.width, img.height)); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .72);
-};
-const docsHtml = a => `<h3>${esc(L('রসিদ / সার্টিফিকেটের ছবি', 'Receipt / certificate photos'))}</h3><p class="mut sm" style="margin:6px 0 10px">${esc(L('ছবি শুধু এই ফোনে, অন্য সব তথ্যের মতো সুরক্ষিত থাকে। সর্বোচ্চ ৪টি।', 'Photos stay on this device with the rest of your data. Up to 4.'))}</p>
-  <div class="docs">${(a.docs || []).map((d, i) => `<div class="dc"><button data-act="docView" data-id="${esc(a.id)}" data-i="${i}"><img src="${d.img}" alt=""></button><button class="x" data-act="docDel" data-id="${esc(a.id)}" data-i="${i}" aria-label="delete">${icon('trash')}</button></div>`).join('')}</div>
-  ${(a.docs || []).length < 4 ? `<label class="btn block" style="cursor:pointer;margin-top:10px">${icon('upload')} ${esc(L('ছবি যোগ করুন', 'Add photo'))}<input type="file" accept="image/*" hidden data-change="docAdd" data-id="${esc(a.id)}"></label>` : ''}`;
-acts.docsOpen = el => { const x = find(el.dataset.id); if (x) sheet(docsHtml(x.a)); };
-changes.docAdd = async el => {
-  const f = el.files[0], x = find(el.dataset.id); el.value = ''; if (!f || !x) return;
-  try { const img = await pack(f); put('accounts', { ...x.a, docs: [...(x.a.docs || []), { id: Date.now().toString(36), t: todayISO(), img }].slice(0, 4) }); closeSheet(); toast(L('ছবি রাখা হয়েছে ✓', 'Photo saved ✓')); rerender(); setTimeout(() => acts.docsOpen({ dataset: { id: x.a.id } }), 250); }
-  catch { toast(L('ছবিটি পড়া গেল না', 'Could not read that picture')); }
-};
-acts.docView = el => { const x = find(el.dataset.id), d = x?.a.docs?.[Number(el.dataset.i)]; if (d) sheet(`<img src="${d.img}" style="width:100%;border-radius:12px" alt=""><p class="mut sm" style="text-align:center;margin-top:8px">${esc(fmtDate(d.t))}</p><button class="btn soft block" data-act="docsOpen" data-id="${esc(x.a.id)}">${esc(L('ফিরুন', 'Back'))}</button>`); };
-acts.docDel = async el => { const x = find(el.dataset.id); if (!x) return; if (!await confirmSheet({ title: L('ছবিটি মুছবেন?', 'Delete this photo?'), text: '', ok: L('মুছুন', 'Delete'), danger: true })) return; put('accounts', { ...x.a, docs: (x.a.docs || []).filter((_, i) => i !== Number(el.dataset.i)) }); rerender(); acts.docsOpen({ dataset: { id: x.a.id } }); };
-
 /** one-time celebration when total wealth crosses a round figure */
 const MILES = [100000, 500000, 1000000, 2500000, 5000000, 10000000, 25000000, 50000000, 100000000];
 export function milestone(total) {

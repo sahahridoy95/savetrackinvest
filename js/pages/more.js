@@ -29,8 +29,6 @@ import { addDemo, demoCount, removeDemo } from '../demo.js';
 
 /* ---------------- Menu ---------------- */
 const TILES = [
-  ['grow', 'trend', '#12b886', ['চক্রবৃদ্ধি ক্যালকুলেটর', 'Compound growth'], ['জমালে কত বাড়ে — উদাহরণ', 'See how savings grow — an example']],
-  ['real', 'coin', '#e9b82f', ['আজকের দামে', 'At today’s prices'], ['সোনা, ডলার, বিটকয়েন, ফ্ল্যাট, জমি — আপনার সম্পদ কতটা', 'Gold, dollars, Bitcoin, flat, land — what your savings buy']],
   ['records', 'receipt', '#e8590c', ['রেকর্ড ও স্টেটমেন্ট', 'Records & statements'], ['আর্থিক তথ্যপত্র ও কর-বছর', 'Financial & tax-year statements']],
   ['backup', 'lock', '#1c7ed6', ['নিরাপত্তা ও তথ্য', 'Security & data'], ['অটো-ব্যাকআপ, পিন, আঙুলের ছাপ, ইমেইল রিকভারি', 'Backup, PIN, fingerprint, email recovery']],
   ['settings', 'sliders', '#2f9e44', ['সেটিংস', 'Settings'], ['ভাষা, থিম, রং, কর-বছর ও নিয়ম', 'Language, theme, colour, tax year & rules']],
@@ -48,6 +46,7 @@ export const Menu = { html() {
 export function purgeArchive() {
   try { const sm = settings().fyStartMonth || 7, cur = fyOf(todayISO(), sm); let n = 0;
     for (const x of closedRows()) { if (x.a.demo || !/^\d{4}-\d{2}-\d{2}/.test(x.a.closedAt || '')) continue; if (fyOf(x.a.closedAt, sm) < cur - 2) { remove('accounts', x.a.id); n++; } }
+    for (const a of live('accounts')) if (a.docs) { const { docs, ...rest } = a; put('accounts', rest); }   // receipt photos were removed to keep the app small
     return n; } catch { return 0; }
 }
 export const Archive = { html() {

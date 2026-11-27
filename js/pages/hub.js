@@ -9,6 +9,9 @@ import { mineP } from './people.js';
 import { balance, back } from '../loancalc.js';
 import { outstanding, available } from '../cardcalc.js';
 import { go } from '../main.js';
+import { analyze } from '../calc.js';
+import { settings } from '../store.js';
+import { todayISO } from '../util.js';
 
 const GICON = { bank: ['bank', '#5b7cff'], scheme: ['umbrella', '#18c0d6'], fund: ['fund', '#8b6bff'] };
 const groupData = () => GROUPS.map(g => { const xs = activeRows().filter(x => g.types.includes(x.a.type)), by = {}; xs.forEach(x => { by[x.a.type] = (by[x.a.type] || 0) + (nowOf(x).value || 0); }); return { g, n: xs.length, v: xs.reduce((s, x) => s + (nowOf(x).value || 0), 0), by }; }).filter(d => d.n);
@@ -36,6 +39,17 @@ export function liabParts() {
     { k: 'borrow', col: '#f08c00', bn: 'ব্যক্তির কাছ থেকে ধার', en: 'Borrowed from people', v: bs.reduce((q, l) => q + Math.max(0, balance(l)), 0) },
   ].filter(x => x.v > 0);
   return { parts, total: parts.reduce((q, x) => q + x.v, 0) };
+}
+/** what was owed at each month-end (same dates as the wealth line): cards by entry date, bank loans by schedule, people by entry date */
+export function liabHistory(dates) {
+  const cs = myCards(), ls = loanRows(), bs = mineP('borrow'), st = settings();
+  return dates.map(e => {
+    let v = 0;
+    for (const c of cs) v += Math.max(0, (c.tx || []).filter(t => t.d <= e).reduce((q, t) => q + (Number(t.amt) || 0), 0));
+    for (const x of ls) { if ((x.a.start || '9999') > e) continue; try { v += analyze(x.a, { settings: st, today: e }).prog?.outstanding || 0; } catch { /* skip */ } }
+    for (const l of bs) { if ((l.date || '9999') > e) continue; v += Math.max(0, balance(l, e)); }
+    return v;
+  });
 }
 export const Liabs = { html() {
   const cs = myCards(), owedC = cs.reduce((s, c) => s + Math.max(0, outstanding(c)), 0), ls = loanRows(), owedL = ls.reduce((s, x) => s + (x.r.prog?.outstanding || 0), 0), bs = mineP('borrow').filter(l => l.status !== 'closed'), owedB = bs.reduce((s, l) => s + balance(l), 0), tot = owedC + owedL + owedB;

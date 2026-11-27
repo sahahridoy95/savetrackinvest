@@ -3,7 +3,7 @@ import { S, live, put, remove, settings, saveSettings } from '../store.js';
 import { L, fmtMoney, fmtDate, fmtNum, fmtPct, typeName } from '../i18n.js';
 import { esc, todayISO, parseNum, normDigits } from '../util.js';
 import { $, acts, inputs, changes, submits, icon, fld, sheet, closeSheet, confirmSheet, toast } from '../ui.js';
-import { activeRows, find, nowOf, accTitle, bankShort, profile, rows, bankBadge, instOf } from '../data.js';
+import { lienMap, activeRows, find, nowOf, accTitle, bankShort, profile, rows, bankBadge, instOf } from '../data.js';
 import { isWallet, balanceOf } from '../flow.js';
 import { earlyCalc } from './detail.js';
 import { snapNow } from '../snap.js';
@@ -16,8 +16,9 @@ import { dev } from '../device.js';
 let amt = '';
 function plan(need) {
   const er = Number(settings().earlyRate ?? 4), c = [];
+  const lien = lienMap();
   for (const x of activeRows()) {
-    const { a, r } = x;
+    const { a, r } = x; if (lien[a.id]) continue;      // under lien: the bank holds it, so it can't be broken or withdrawn
     if (isWallet(a)) { const v = balanceOf(a); if (v > 0) c.push({ x, kind: 'cash', get: v, loss: 0, part: true }); continue; }
     if (r.prog?.type === 'market') { const v = nowOf(x).value; if (v > 0) c.push({ x, kind: 'fund', get: v, loss: 0, part: true }); continue; }
     if (r.matured) { c.push({ x, kind: 'matured', get: r.net, loss: 0 }); continue; }
