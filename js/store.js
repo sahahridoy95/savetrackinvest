@@ -137,6 +137,10 @@ export function undoRemove() {
 export function remove(coll, id) {
   const prev = S.vault[coll][id];
   lastRemoved = [[coll, id, prev]];
+  if (prev && !prev.del && !prev.demo && coll !== 'profiles') {          // 30-day recycle bin (kept inside the encrypted settings)
+    const cut = Date.now() - 30 * 864e5, tr = (settings().trash || []).filter(x => x.t > cut && x.rec.id !== id);
+    saveSettings({ trash: [...tr, { c: coll, t: Date.now(), rec: prev }].slice(-40) });
+  }
   if (coll === 'profiles') for (const c of ['accounts', 'cards', 'loans']) for (const r of live(c)) if (r.profileId === id) lastRemoved.push([c, r.id, r]);
   S.vault[coll][id] = { id, del: true, u: nextU(prev) };
   if (coll === 'profiles') {
@@ -162,6 +166,12 @@ export const suggestions = kind => live('sugg').filter(s => s.kind === kind).map
 export const settings = () => S.vault.meta.settings;
 /** Remember inside the vault (so it travels with every backup) when a backup was made. No 'saved' event on purpose. */
 export function stampBackup(t = Date.now()) { if (S.vault) S.vault.meta.settings.lastBackupAt = t; }
+export function trashList() { const cut = Date.now() - 30 * 864e5; return (settings().trash || []).filter(x => x.t > cut && S.vault[x.c]?.[x.rec.id]?.del).sort((a, b) => b.t - a.t); }
+export function restoreTrash(id) {
+  const x = (settings().trash || []).find(q => q.rec.id === id); if (!x) return false;
+  S.vault[x.c][id] = { ...x.rec, u: Date.now() + 5 };
+  saveSettings({ trash: (settings().trash || []).filter(q => q.rec.id !== id) }); return true;
+}
 export function saveSettings(patch) {
   const cur = settings();
   S.vault.meta.settings = { ...cur, ...patch, tax: { ...cur.tax, ...(patch.tax || {}) }, u: Math.max(Date.now(), cur.u + 1) };

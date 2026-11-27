@@ -1,6 +1,6 @@
 // Menu and the pages behind it: archive, backup & security, settings, profiles, about, records.
 import { brandOf } from '../brand.js';
-import { S, ui, put, remove, profiles, profileById, live, settings, saveSettings, changePin, makeRecovery, hasRecovery, logout, forgetDevice, newId } from '../store.js';
+import { trashList, restoreTrash, S, ui, put, remove, profiles, profileById, live, settings, saveSettings, changePin, makeRecovery, hasRecovery, logout, forgetDevice, newId } from '../store.js';
 import { emo } from '../faces.js';
 import { dev } from '../device.js';
 import { setHolidays } from '../holidays.js';
@@ -49,9 +49,11 @@ export function purgeArchive() {
     for (const a of live('accounts')) if (a.docs) { const { docs, ...rest } = a; put('accounts', rest); }   // receipt photos were removed to keep the app small
     return n; } catch { return 0; }
 }
+const binBox = () => { const l = trashList(); return l.length ? `<div class="sec"><h3>${esc(L('সম্প্রতি মোছা (৩০ দিন)', 'Recently deleted (30 days)'))}</h3></div><div class="card">${l.map(x => `<div class="kv"><span>${esc(x.rec.bank || x.rec.person || x.rec.name || x.rec.nick || x.c)}<small class="mut" style="display:block">${esc(fmtDate(new Date(x.t).toISOString().slice(0, 10)))}</small></span><button class="btn soft xs" data-act="binBack" data-id="${esc(x.rec.id)}">${esc(L('ফেরত আনুন', 'Restore'))}</button></div>`).join('')}</div>` : ''; };
+acts.binBack = el => { restoreTrash(el.dataset.id); rerender(); toast(L('ফেরত এসেছে ✓', 'Restored ✓')); };
 export const Archive = { html() {
   const list = closedRows();
-  return { title: L('আর্কাইভ', 'Archive'), body: `<div class="seg" style="margin-bottom:12px"><button class="" data-act="go" data-to="accounts">${esc(L('চালু হিসাব', 'Active'))}</button><button class="on" data-act="go" data-to="archive">${esc(L('বন্ধ হওয়া', 'Closed'))}</button></div>` + (list.length ? (() => { const sm = settings().fyStartMonth || 7, by = {}; for (const x of list) (by[fyOf(x.a.closedAt || todayISO(), sm)] ||= []).push(x); return Object.keys(by).sort((p, q) => q - p).map(y => `<div class="sec"><h3>${esc(sm === 1 ? fmtNum(y) : L(`কর-বছর ${fmtNum(y)}–${fmtNum(+y + 1)}`, `Tax year ${y}–${+y + 1}`))}</h3></div>${by[y].map(card).join('')}`).join(''); })() : `<div class="card empty">${emo('sleep', 104)}<h3>${esc(L('আর্কাইভ খালি', 'Archive is empty'))}</h3><p class="mut">${esc(L('বন্ধ করা হিসাব এখানে জমা হবে।', 'Closed accounts will appear here.'))}</p></div>`) };
+  return { title: L('আর্কাইভ', 'Archive'), body: `<div class="seg" style="margin-bottom:12px"><button class="" data-act="go" data-to="accounts">${esc(L('চালু হিসাব', 'Active'))}</button><button class="on" data-act="go" data-to="archive">${esc(L('বন্ধ হওয়া', 'Closed'))}</button></div>` + (list.length ? (() => { const sm = settings().fyStartMonth || 7, by = {}; for (const x of list) (by[fyOf(x.a.closedAt || todayISO(), sm)] ||= []).push(x); return Object.keys(by).sort((p, q) => q - p).map(y => `<div class="sec"><h3>${esc(sm === 1 ? fmtNum(y) : L(`কর-বছর ${fmtNum(y)}–${fmtNum(+y + 1)}`, `Tax year ${y}–${+y + 1}`))}</h3></div>${by[y].map(card).join('')}`).join(''); })() : `<div class="card empty">${emo('sleep', 104)}<h3>${esc(L('আর্কাইভ খালি', 'Archive is empty'))}</h3><p class="mut">${esc(L('বন্ধ করা হিসাব এখানে জমা হবে।', 'Closed accounts will appear here.'))}</p></div>`) + binBox() };
 } };
 
 /* ---------------- Security ---------------- */
