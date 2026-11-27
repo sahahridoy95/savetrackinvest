@@ -557,7 +557,7 @@ html.sheet-open,html.sheet-open body{overflow:hidden}
 .tpr{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.15);font-size:.88rem}.tpr small{display:block;opacity:.75;font-size:.72rem}.tpn{font-size:.7rem;opacity:.75;margin:6px 0 0}.tp .btn{margin-top:8px}
 /* One ✔/✘ switch: a slider on top covers one side; the side you can see is the value */
 label.set>input[type=checkbox],.yn{appearance:none;-webkit-appearance:none;position:relative;display:block;width:84px;height:36px;border-radius:999px;border:0;padding:0;flex:none;cursor:pointer;overflow:hidden;
-  background:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2084%2036'%3E%3Crect%20width='42'%20height='36'%20fill='%2312b76a'/%3E%3Crect%20x='42'%20width='42'%20height='36'%20fill='%23f04438'/%3E%3Cg%20fill='none'%20stroke='white'%20stroke-width='3.6'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M13%2019l5.5%205.5L30%2012'/%3E%3Cpath%20d='M57%2012l12%2012M69%2012L57%2024'/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat;box-shadow:inset 0 1px 3px rgba(0,0,0,.25);transition:none}
+  background:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2084%2036'%3E%3Crect%20width='42'%20height='36'%20fill='%232f8f6b'/%3E%3Crect%20x='42'%20width='42'%20height='36'%20fill='%23b5524f'/%3E%3Cg%20fill='none'%20stroke='%23f4efe0'%20stroke-width='3'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M13.5%2019l5%205L29.5%2012.5'/%3E%3Cpath%20d='M57.5%2012.5l11%2011M68.5%2012.5l-11%2011'/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat;box-shadow:inset 0 1px 3px rgba(0,0,0,.25);transition:none}
 label.set>input[type=checkbox]::after{content:"";position:absolute;top:3px;left:3px;width:38px;height:30px;border:0;margin:0;transform:none;animation:none;border-radius:999px;background:linear-gradient(#fff,#e8ecf8);box-shadow:0 2px 6px rgba(0,0,0,.35),inset 0 -1px 0 rgba(0,0,0,.08);transition:left .28s cubic-bezier(.3,1.4,.5,1)}
 label.set>input[type=checkbox]:checked{background-color:transparent}
 label.set>input[type=checkbox]:checked::after{left:43px;border:0;transform:none;margin:0}
@@ -578,3 +578,9 @@ label.set>input[type=checkbox]:checked::after{left:43px;border:0;transform:none;
 .grp,.acc,.todo,.tapcard{border-radius:20px;box-shadow:0 8px 22px -12px color-mix(in srgb,var(--ac) 50%,transparent)}
 .grp:active,.acc:active,.card:active{transform:scale(.995)}
 .hero{box-shadow:0 18px 40px -18px color-mix(in srgb,var(--ac) 70%,transparent),inset 0 1px 0 rgba(255,255,255,.25)}
+/* roomier list rows: name can wrap, tag sits under it, amount never collides */
+.arow.lr{align-items:flex-start;padding:12px 6px}.arow.lr .tn{flex:1 1 auto;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;line-height:1.35;min-width:0}.arow.lr .tn small{flex-basis:100%;margin-left:18px}.arow.lr b{flex:none;margin-left:auto;padding-left:10px;white-space:nowrap}
+.wnd>summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}.wnd>summary::-webkit-details-marker{display:none}.wnd>summary::after{content:"▾";opacity:.6;transition:transform .2s}.wnd[open]>summary::after{transform:rotate(180deg)}
+/* softer ✔/✘ switch: muted sage / rose that sit with the gold-navy theme */
+label.set>input[type=checkbox]{box-shadow:inset 0 1px 3px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.08);filter:saturate(.72) brightness(.92)}
+label.set>input[type=checkbox]::after{background:linear-gradient(#f4eedc,#d9cfae);box-shadow:0 2px 5px rgba(0,0,0,.4)}

@@ -18,8 +18,8 @@ function results() {
   const ps = live('loans').filter(l => l.profileId === pid && has(l.person, l.note, l.guarantor, l.collateral));
   const sec = (t, n, body) => n ? `<div class="sec"><h3>${esc(t)}</h3><span class="badge">${n}</span></div>${body}` : '';
   const out = sec(L('হিসাব', 'Accounts'), as.length, as.slice(0, 30).map(card).join(''))
-    + sec(L('ক্রেডিট কার্ড', 'Credit cards'), cs.length, `<div class="card">${cs.map(c => `<button class="arow" data-act="go" data-to="card/${esc(c.id)}"><span class="tn"><i style="--c:#7048e8"></i>${esc([c.bank, c.name || c.ctype].filter(Boolean).join(' · '))}</span><b>${esc(fmtMoney(Math.round(Math.max(0, outstanding(c)))))}</b></button>`).join('')}</div>`)
-    + sec(L('ধার-দেনা', 'Lent / borrowed'), ps.length, `<div class="card">${ps.map(l => `<button class="arow" data-act="go" data-to="person/${esc(l.id)}"><span class="tn"><i style="--c:${l.dir === 'lend' ? '#12b886' : '#f08c00'}"></i>${esc(l.person)} <small class="mut">${esc(l.dir === 'lend' ? L('ধার দিয়েছি', 'Lent') : L('ধার নিয়েছি', 'Borrowed'))}</small></span><b>${esc(fmtMoney(Math.round(balance(l))))}</b></button>`).join('')}</div>`);
+    + sec(L('ক্রেডিট কার্ড', 'Credit cards'), cs.length, `<div class="card">${cs.map(c => `<button class="arow lr" data-act="go" data-to="card/${esc(c.id)}"><span class="tn"><i style="--c:#7048e8"></i>${esc([c.bank, c.name || c.ctype].filter(Boolean).join(' · '))}</span><b>${esc(fmtMoney(Math.round(Math.max(0, outstanding(c)))))}</b></button>`).join('')}</div>`)
+    + sec(L('ধার-দেনা', 'Lent / borrowed'), ps.length, `<div class="card">${ps.map(l => `<button class="arow lr" data-act="go" data-to="person/${esc(l.id)}"><span class="tn"><i style="--c:${l.dir === 'lend' ? '#12b886' : '#f08c00'}"></i>${esc(l.person)} <small class="mut">${esc(l.dir === 'lend' ? L('ধার দিয়েছি', 'Lent') : L('ধার নিয়েছি', 'Borrowed'))}</small></span><b>${esc(fmtMoney(Math.round(balance(l))))}</b></button>`).join('')}</div>`);
   return out || `<div class="card empty"><p class="mut">${esc(L('কিছু পাওয়া যায়নি।', 'Nothing found.'))}</p></div>`;
 }
 export const Search = { html() {

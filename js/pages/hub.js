@@ -64,7 +64,7 @@ const liabList = () => {
   xs = xs.filter(x => lkf === 'all' || x.k === lkf).sort((a, b) => lks === 'name' ? a.t.localeCompare(b.t) : lks === 'due' ? (a.due || '9999').localeCompare(b.due || '9999') : lks === 'new' ? b.d - a.d : b.v - a.v);
   const ch = (cur, list, act) => `<div class="chips" style="margin:6px 0 10px">${list.map(([k, t]) => `<button class="chip ${cur === k ? 'on' : ''}" data-act="${act}" data-k="${k}">${esc(t)}</button>`).join('')}</div>`;
   return `<div class="sec"><h3>${esc(L('সব দায় একসাথে', 'All liabilities'))}</h3></div>${ch(lkf, [['all', L('সব', 'All')], ['card', L('কার্ড', 'Cards')], ['loan', L('ঋণ', 'Loans')], ['borrow', L('ধার', 'Borrowed')]], 'lbF')}${ch(lks, [['amt', L('বেশি বকেয়া', 'Largest')], ['due', L('মেয়াদ কাছে', 'Due soon')], ['new', L('নতুন আগে', 'Newest')], ['name', L('নাম', 'Name')]], 'lbS')}`
-    + `<div class="card">${xs.map(x => `<button class="arow" data-act="go" data-to="${esc(x.to)}"><span class="tn"><i style="--c:${KL[x.k][0]}"></i>${esc(x.t)} <small class="mut">${esc(L(KL[x.k][1], KL[x.k][2]))}${x.due ? ' · ' + esc(x.due) : ''}</small></span><b>${esc(fmtMoney(Math.round(x.v)))}</b></button>`).join('') || `<p class="mut sm">${esc(L('কিছু নেই', 'Nothing'))}</p>`}</div>`;
+    + `<div class="card">${xs.map(x => `<button class="arow lr" data-act="go" data-to="${esc(x.to)}"><span class="tn"><i style="--c:${KL[x.k][0]}"></i>${esc(x.t)} <small class="mut">${esc(L(KL[x.k][1], KL[x.k][2]))}${x.due ? ' · ' + esc(x.due) : ''}</small></span><b>${esc(fmtMoney(Math.round(x.v)))}</b></button>`).join('') || `<p class="mut sm">${esc(L('কিছু নেই', 'Nothing'))}</p>`}</div>`;
 };
 acts.lbF = el => { lkf = el.dataset.k; rerender(); };
 acts.lbS = el => { lks = el.dataset.k; rerender(); };
