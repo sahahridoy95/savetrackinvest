@@ -687,9 +687,6 @@ label.set>input[type=checkbox]::after{background:linear-gradient(#fff,color-mix(
 .wc .cface{isolation:isolate}
 .hero{position:relative}.hero .hring{position:absolute;right:16px;top:14px}.cface.big{max-width:none;margin-bottom:14px}
 .hero .hring{text-align:center;background:rgba(255,255,255,.2);border-radius:16px;padding:6px 12px;line-height:1.2}.hero .hring b{display:block;font-size:1.15rem}.hero .hring small{font-size:.64rem}
-.thm{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
-.thb{border:0;background:var(--card);border-radius:16px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;color:var(--ink);box-shadow:0 4px 12px color-mix(in srgb,var(--ac) 14%,transparent)}
-.thb .swatch{width:38px;height:38px}.thb small{font-size:.74rem}.thb.on{box-shadow:0 0 0 2px var(--ac),0 6px 16px color-mix(in srgb,var(--ac) 30%,transparent)}
 .intro{display:flex;flex-direction:column;justify-content:center;gap:22px;min-height:80vh}
 .introic{width:84px;height:84px;margin:22px auto 6px;border-radius:28px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--ac),color-mix(in srgb,var(--ac) 55%,#000));box-shadow:0 12px 28px color-mix(in srgb,var(--ac) 40%,transparent)}.introic .ic{width:38px;height:38px}
 .intro .dots{display:flex;justify-content:center;gap:8px}.intro .dots i{width:8px;height:8px;border-radius:8px;background:var(--line);transition:width .25s}.intro .dots i.on{width:24px;background:var(--ac)}
@@ -705,3 +702,7 @@ label.set>input[type=checkbox]::after{background:linear-gradient(#fff,color-mix(
 @keyframes shim{to{background-position:-200% 0}}
 html[data-motion=off] *{animation-duration:.01ms!important}
 .hero .mini{background:color-mix(in srgb,#000 18%,var(--ac) 82%)!important;border-color:rgba(255,255,255,.18)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.thm{display:flex;gap:10px;flex-wrap:nowrap;align-items:center}
+.thb{border:0;background:none;padding:3px;border-radius:50%;cursor:pointer}.thb .swatch{width:30px;height:30px;display:block}.thb.on{box-shadow:0 0 0 2px var(--ac),0 4px 12px color-mix(in srgb,var(--ac) 40%,transparent)}
+:root[data-scheme=light] .dock button.t.on{color:color-mix(in srgb,var(--ac) 62%,#000)}
+:root[data-scheme=light] .dock button.t{font-weight:700}
