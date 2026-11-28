@@ -36,13 +36,15 @@ import { autoBackup } from './autobak.js';
 import * as People from './pages/people.js';
 import { snapToday } from './snap.js';
 import * as CalendarP from './pages/calendar.js';
+import { Today } from './pages/today.js';
+import { Recap } from './pages/recap.js';
 import { startCloud, onCloud, cloud } from './cloud.js';
 const paintDot = () => { const e = document.getElementById('sdot'); if (e) { e.dataset.s = cloud.state; e.title = ({ ok: L('সিঙ্ক হয়েছে', 'Synced'), syncing: L('সিঙ্ক হচ্ছে…', 'Syncing…'), offline: L('অফলাইন — ইন্টারনেট এলে নিজে সিঙ্ক হবে', 'Offline — will sync when online') })[cloud.state] || ''; } };
 onCloud(paintDot); setInterval(paintDot, 3000);
 import { initUpdates } from './update.js';
 
 const MAIN = ['home', 'assets', 'liabs', 'accounts', 'funds', 'cards', 'loans', 'lends', 'borrows', 'menu', 'settings'];
-const TAB = { dev: 'menu', calendar: 'menu', badges: 'menu', accounts: 'assets', archive: 'assets', pstmt: 'assets', funds: 'assets', lends: 'assets', cards: 'liabs', loans: 'liabs', borrows: 'liabs', settings: 'menu' };            // which bottom tab stays lit on a sub-page
+const TAB = { dev: 'menu', calendar: 'menu', today: 'menu', recap: 'menu', badges: 'menu', accounts: 'assets', archive: 'assets', pstmt: 'assets', funds: 'assets', lends: 'assets', cards: 'liabs', loans: 'liabs', borrows: 'liabs', settings: 'menu' };            // which bottom tab stays lit on a sub-page
 const CRUMB = { accounts: ['assets', 'সম্পদ', 'Assets'], funds: ['assets', 'সম্পদ', 'Assets'], cards: ['liabs', 'দায়', 'Liabilities'], loans: ['liabs', 'দায়', 'Liabilities'], borrows: ['liabs', 'দায়', 'Liabilities'], pstmt: ['assets', 'সম্পদ', 'Assets'], lends: ['assets', 'সম্পদ', 'Assets'] };
 const PEEK = {
   backup: ['shield', 'আপনার ডেটা আমি আগলে রাখি', 'I keep your data safe'], security: ['shield', 'লক ঠিক রাখুন, নিশ্চিন্তে থাকুন', 'Keep the lock on and relax'],
@@ -54,7 +56,7 @@ const PEEK = {
 const peek = n => { const k = PEEK[n]; return k ? `<div class="pg-peek">${emo(k[0], 56)}<p class="mut sm">${esc(L(k[1], k[2]))}</p></div>` : ''; };
 const PAGES = {
   home: Home, assets: Hub.Assets, liabs: Hub.Liabs, loans: Hub.Loans, lends: People.Lends, borrows: People.Borrows, pstmt: People.Pstmt, search: SearchP.Search, person: People.Person, badges: Bdg.Badges, accounts: Accounts, funds: Funds.Funds, navs: Funds.Navs, menu: More.Menu, add: Add, edit: Add, a: Detail, tax: Tax, nominee: Nominee, need: Need,
-  archive: More.Archive, backup: More.Backup, security: More.Backup, settings: More.Settings, profiles: More.Profiles, records: More.Records, about: More.About, dev: More.Dev, chart: Charts, calendar: CalendarP.Calendar, cards: Cards.Cards, card: Cards.Card,
+  archive: More.Archive, backup: More.Backup, security: More.Backup, settings: More.Settings, profiles: More.Profiles, records: More.Records, about: More.About, dev: More.Dev, chart: Charts, calendar: CalendarP.Calendar, today: Today, recap: Recap, cards: Cards.Cards, card: Cards.Card,
 };
 let route = { name: 'home', id: '' }, lastKey = '';
 
@@ -105,16 +107,33 @@ function render() {
   if (!S.user) return Auth.show();
   if (!S.profileId) return Auth.pickProfile();
   hideAuth();
-  const mod = PAGES[route.name]; if (route.name !== 'home') dropMini();
+  const mod = PAGES[route.name]; if (route.name !== 'home') dropMini(); document.getElementById('app').dataset.pg = route.name;
   const out = mod.html(route.id), key = route.name + '/' + route.id, fresh = key !== lastKey; lastKey = key;
   root.innerHTML = header() + `<main class="page${fresh ? ' stg' : ''}" style="${fresh ? '' : 'animation:none'}">${peek(route.name)}${crumb()}${out.body}</main>`  + (MAIN.includes(route.name) ? dock() : '');
   const t = $('#pgTitle'); if (t) t.textContent = out.title || '';
   document.title = (out.title ? out.title + ' · ' : '') + 'Save, Track, & Invest';
   out.after?.($('main'));
   countUp(root, v => fmtMoney(Math.round(v)));
+  if (route.name === 'home') setTimeout(coach, 900);
   setTimeout(() => { try { Bdg.badgeAfterRender(); } catch (e) { console.error(e); } }, 500);
   setTimeout(() => { try { autoBondCheck(); syncPush(); autoBackup(); More.purgeArchive(); if (!location.hash.replace('#', '').startsWith('/add')) offerPush(); } catch (e) { console.error(e); } }, 4000);
 }
+/* first-time coach marks: three short spotlight steps, shown once */
+let coachStep = -1;
+const COACH = () => [['.dock .plus', L('এখান থেকে নতুন হিসাব যোগ করুন — FDR, DPS, ঋণ, কার্ড সব।', 'Add any new account from here — FDR, DPS, loans, cards.')], ['.dock button.t:nth-child(2)', L('সম্পদ পাতায় সব হিসাব সাজানো থাকে।', 'All your assets are listed on this page.')], ['.hero', L('এখানে আপনার মোট সম্পদ ও গত ১২ মাসের গতি দেখা যায়।', 'Your total wealth and 12-month trend live here.')]];
+function coach() {
+  let seen = true; try { seen = localStorage.getItem('sti_coach') === '1'; } catch {}
+  if (seen && coachStep < 0) return; if (coachStep < 0) coachStep = 0;
+  document.getElementById('coach')?.remove();
+  const st = COACH()[coachStep]; if (!st) { try { localStorage.setItem('sti_coach', '1'); } catch {} coachStep = -1; return; }
+  const t = document.querySelector(st[0]); if (!t) { coachStep++; return coach(); }
+  const r = t.getBoundingClientRect(), d = document.createElement('div'); d.id = 'coach';
+  const below = r.top < innerHeight / 2;
+  d.innerHTML = `<i class="cspot" style="left:${r.left - 6}px;top:${r.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px"></i><div class="ctip" style="${below ? `top:${r.bottom + 16}px` : `bottom:${innerHeight - r.top + 16}px`}"><p>${esc(st[1])}</p><div><small>${coachStep + 1}/3</small><button class="btn xs soft" data-act="coachSkip">${esc(L('বাদ', 'Skip'))}</button><button class="btn xs" data-act="coachNext">${esc(coachStep === 2 ? L('বুঝেছি', 'Got it') : L('পরের', 'Next'))}</button></div></div>`;
+  document.body.appendChild(d);
+}
+acts.coachNext = () => { coachStep++; coach(); };
+acts.coachSkip = () => { coachStep = 3; coach(); };
 function hideAuth() { $('#authRoot').innerHTML = ''; }
 
 /* ---------- events ---------- */

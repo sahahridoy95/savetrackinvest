@@ -2,7 +2,8 @@
 import { setUi, live } from '../store.js';
 import { L, fmtMoney, fmtNum, typeName } from '../i18n.js';
 import { esc } from '../util.js';
-import { icon, acts, crow } from '../ui.js';
+import { icon, acts, crow, delta } from '../ui.js';
+import { history } from '../data.js';
 import { emo } from '../faces.js';
 import { GROUPS, activeRows, loanRows, nowOf, typeUI, profile, accTitle } from '../data.js';
 import { mineP } from './people.js';
@@ -25,7 +26,7 @@ const empty = (t, p) => `<div class="card empty">${emo('think', 104)}<h3>${esc(t
 export const Assets = { html() {
   const gs = groupData(), tot = gs.reduce((s, d) => s + d.v, 0), cnt = gs.reduce((s, d) => s + d.n, 0), lends = mineP('lend').filter(l => l.status !== 'closed'), lv = lends.reduce((q, l) => q + balance(l), 0), lback = mineP('lend').reduce((q, l) => q + back(l), 0);
   if (!cnt && !lends.length) return { title: '', body: empty(L('এখনো কোনো সম্পদ নেই', 'No assets yet'), L('নিচের (+) চেপে প্রথম সম্পদ যোগ করুন।', 'Tap (+) below to add your first asset.')) };
-  const hero = `<section class="hero"><div class="lab">${esc(L('মোট সম্পদ আজ', 'TOTAL ASSETS TODAY'))}</div><div class="big" data-count="${Math.round(tot)}">${esc(fmtMoney(Math.round(tot)))}</div><div class="cmeta"><span>${esc(L(`${fmtNum(cnt)}টি এন্ট্রি`, `${cnt} entries`))}</span>${lends.length ? `<span>${esc(L('ধার ছাড়া (অনিশ্চিত)', 'excl. money lent'))}</span>` : ''}</div></section>`;
+  const hp = history(2), dA = hp.length > 1 ? tot - hp[0].v : 0, hero = `<section class="hero"><div class="lab">${esc(L('মোট সম্পদ আজ', 'TOTAL ASSETS TODAY'))}</div><div class="big" data-count="${Math.round(tot)}">${esc(fmtMoney(Math.round(tot)))}</div><div class="cmeta">${delta(dA, fmtMoney(Math.round(Math.abs(dA))) + L(' গত মাসে', ' last month'), true)}<span>${esc(L(`${fmtNum(cnt)}টি এন্ট্রি`, `${cnt} entries`))}</span>${lends.length ? `<span>${esc(L('ধার ছাড়া (অনিশ্চিত)', 'excl. money lent'))}</span>` : ''}</div></section>`;
   const xrow = (ic, col, title, sub, amt, to) => `<button class="acc crw" style="--tc:${col}" data-act="go" data-to="${esc(to)}"><span class="tic" style="--c:${col}">${icon(ic)}</span><span class="nm"><b>${esc(title)}</b><small>${esc(sub)}</small></span><span class="am"><b>${esc(fmtMoney(Math.round(amt)))}</b></span><span class="gnx">${icon('next')}</span></button>`;
   const fund = gs.find(d => d.g.id === 'fund'), extra = (fund ? xrow('fund', '#8b6bff', L('ফান্ড ও শেয়ারের পোর্টফোলিও', 'Funds & shares portfolio'), L(`${fmtNum(fund.n)}টি এন্ট্রি · লাভ-ক্ষতি দেখুন`, `${fund.n} entries · gain / loss`), fund.v, 'funds') : '') + (lends.length ? xrow('user', '#12b886', L('ব্যক্তিকে ধার', 'Lent to people'), L(`${fmtNum(lends.length)}জন`, `${lends.length} person(s)`), lback, 'lends') : '');
   return { title: '', body: `${hero}<button class="btn soft block" style="margin:10px 0" data-act="go" data-to="need">${icon('coin')} ${esc(L('টাকা লাগবে? কোনটা ভাঙলে কম ক্ষতি', 'Need money? What to use first'))}</button>${accBody()}${extra ? `<div class="sec"><h3>${esc(L('আরও', 'More'))}</h3></div>${extra}` : ''}` };
@@ -56,7 +57,7 @@ export function liabHistory(dates) {
 export const Liabs = { html() {
   const cs = myCards(), owedC = cs.reduce((s, c) => s + Math.max(0, outstanding(c)), 0), ls = loanRows(), owedL = ls.reduce((s, x) => s + (x.r.prog?.outstanding || 0), 0), bs = mineP('borrow').filter(l => l.status !== 'closed'), owedB = bs.reduce((s, l) => s + balance(l), 0), tot = owedC + owedL + owedB;
   if (!cs.length && !ls.length && !bs.length) return { title: '', body: empty(L('এখনো কোনো দায় নেই', 'No liabilities yet'), L('(+) চেপে ক্রেডিট কার্ড বা লোন যোগ করুন।', 'Tap (+) to add a credit card or a loan.')) };
-  const hero = `<section class="hero"><div class="lab">${esc(L('মোট দায় আজ', 'TOTAL LIABILITIES TODAY'))}</div><div class="big">${esc(fmtMoney(Math.round(tot)))}</div><div class="cmeta"><span>${esc(L('সম্পদের হিসাব থেকে আলাদা', 'Kept apart from the asset total'))}</span></div></section>`;
+  const hq = history(2), dL = hq.length > 1 ? tot - liabHistory([hq[0].d])[0] : 0, hero = `<section class="hero"><div class="lab">${esc(L('মোট দায় আজ', 'TOTAL LIABILITIES TODAY'))}</div><div class="big">${esc(fmtMoney(Math.round(tot)))}</div><div class="cmeta">${delta(dL, fmtMoney(Math.round(Math.abs(dL))) + L(' গত মাসে', ' last month'), false)}<span>${esc(L('সম্পদের হিসাব থেকে আলাদা', 'Kept apart from the asset total'))}</span></div></section>`;
   const t = new Date().toISOString().slice(0, 10), avail = cs.reduce((s, c) => s + Math.max(0, available(c, t)), 0);
   const list = (cs.length ? grp('card', '#7048e8', L('কার্ড', 'Cards'), L(`${fmtNum(cs.length)}টি ক্রেডিট কার্ড`, `${cs.length} credit card(s)`), owedC, ratioBar(owedC / (cs.reduce((q, c) => q + (Number(c.limit) || 0), 0) || 1), '#7048e8'), 'go', 'cards', L(`ব্যবহারযোগ্য ${fmtMoney(Math.round(avail))}`, `available ${fmtMoney(Math.round(avail))}`)) : '')
     + (ls.length ? grp('coin', '#e8590c', L('ঋণ — ব্যাংক ও প্রতিষ্ঠান', 'Loans — banks & institutions'), L(`${fmtNum(ls.length)}টি ঋণ`, `${ls.length} loan(s)`), owedL, ratioBar(1 - owedL / (ls.reduce((q, x) => q + (Number(x.a.principal) || 0), 0) || 1), '#e8590c'), 'go', 'loans', L('বার = এ পর্যন্ত শোধ', 'bar = repaid so far')) : '')
