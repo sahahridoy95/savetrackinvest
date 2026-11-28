@@ -218,10 +218,22 @@ export function analyze(acc0, ctx) {
     out.nextDue = null;
     for (let k = 1; k <= N; k++) { const dk = dueDate(start, dueDay, k); if (dk >= ctx.today) { out.nextDue = workDay(dk); out.nextDueRaw = dk; out.nextNo = k; break; } }
     const items = mkItems(acc, Array.from({ length: N }, (_, k) => dueDate(start, dueDay, k + 1)), ctx.today, r2(emi));
-    const done = items.filter(x => x.paid).length, outstanding = Math.max(0, loanBal(P, i, emi, done)), paidAmt = emi * done;
+    let done = items.filter(x => x.paid).length, outstanding = Math.max(0, loanBal(P, i, emi, done)), paidAmt = emi * done, remPay = emi * (N - done);
+    const rh = (acc.rateHist || []).filter(h => h.from && Number(h.rate) >= 0).sort((a, b) => a.from.localeCompare(b.from));
+    if (rh.length) {                                   // floating rate: on each change date the instalment is re-worked for the months that remain; the end date stays
+      let bal = P, e = emi, cur = rate, paid = 0, rem = 0, bAtDone = P, lastE = emi;
+      for (let k = 1; k <= N; k++) {
+        const due = dueDate(start, dueDay, k); let r2_ = rate; for (const h of rh) if (h.from <= due) r2_ = Number(h.rate);
+        if (r2_ !== cur) { cur = r2_; const ii = cur / 1200; e = ii === 0 ? bal / (N - k + 1) : (bal * ii) / (1 - Math.pow(1 + ii, -(N - k + 1))); }
+        bal = bal * (1 + cur / 1200) - e; if (k <= done) { paid += e; bAtDone = bal; } else rem += e; lastE = e;
+        if (k === done + 1) out.emi = r2(e);
+      }
+      if (done === 0) { let r0 = rate; for (const h of rh) if (h.from <= (out.nextDueRaw || start)) r0 = Number(h.rate); out.rateNow = r0; }
+      outstanding = Math.max(0, bAtDone); paidAmt = paid; remPay = rem; out.totalPayable = r2(paid + rem); out.interest = r2(paid + rem - P); out.floating = true;
+    }
     out.paidByNow = done;
-    out.prog = { type: 'loan', items, total: N, done, pct: done / N, paidAmt: r2(paidAmt), remAmt: r2(emi * (N - done)), outstanding: r2(outstanding), principalPaid: r2(P - outstanding), interestPaid: r2(paidAmt - (P - outstanding)), overdue: items.filter(x => x.overdue).length };
-    Object.assign(out, { maturity, daysLeft: maturity ? diffDays(ctx.today, maturity) : null, liability: true, deposit: 0, gross: 0, tax: 0, taxRate: 0, excise: 0, exciseYears: [], netInterest: 0, net: 0, remaining: r2(emi * (N - done)) });
+    out.prog = { type: 'loan', items, total: N, done, pct: done / N, paidAmt: r2(paidAmt), remAmt: r2(remPay), outstanding: r2(outstanding), principalPaid: r2(P - outstanding), interestPaid: r2(paidAmt - (P - outstanding)), overdue: items.filter(x => x.overdue).length };
+    Object.assign(out, { maturity, daysLeft: maturity ? diffDays(ctx.today, maturity) : null, liability: true, deposit: 0, gross: 0, tax: 0, taxRate: 0, excise: 0, exciseYears: [], netInterest: 0, net: 0, remaining: r2(remPay) });
     out.matured = maturity <= ctx.today;
     return out;
   }
