@@ -142,7 +142,7 @@ export function weekCard() {
   const t = todayISO(), dow = new Date(t + 'T00:00:00Z').getUTCDay(), wk = new Date(Date.parse(t) - dow * 864e5).toISOString().slice(0, 10);
   if (dow !== 0 || dev.get().weekSeen === wk) return '';
   const from = new Date(Date.parse(t) - 7 * 864e5).toISOString().slice(0, 10); let n = 0, net = 0, inst = 0;
-  for (const x of rows()) { for (const h of x.a.payHist || []) if (h.d >= from && h.d <= t) { n++; net += Number(h.net) || 0; } for (const i of x.r.prog?.items || []) if (i.paid && (i.sd || i.date) >= from && (i.sd || i.date) <= t) inst++; }
+  for (const x of rows()) { for (const h of Array.isArray(x.a.payHist) ? x.a.payHist : []) if (h.d >= from && h.d <= t) { n++; net += Number(h.net) || 0; } for (const i of Array.isArray(x.r.prog?.items) ? x.r.prog.items : []) if (i.paid && (i.sd || i.date) >= from && (i.sd || i.date) <= t) inst++; }
   const ahead = activeRows().filter(x => x.r.maturity && x.r.maturity > t && x.r.maturity <= new Date(Date.parse(t) + 30 * 864e5).toISOString().slice(0, 10)).length;
   if (!n && !inst && !ahead) return '';
   return `<div class="card week"><button class="x" data-act="weekHide" aria-label="x">${icon('x')}</button><b>${esc(L('এই সপ্তাহে', 'This week'))}</b><p class="mut sm" style="margin-top:6px">${[inst ? L(`${fmtNum(inst)}টি কিস্তি গেছে`, `${inst} instalments paid`) : '', n ? L(`সুদ এসেছে ${fmtMoney(Math.round(net))}`, `interest received ${fmtMoney(Math.round(net))}`) : '', ahead ? L(`আগামী ৩০ দিনে ${fmtNum(ahead)}টি মেয়াদ শেষ`, `${ahead} maturing in 30 days`) : ''].filter(Boolean).map(esc).join(' · ')}</p></div>`;

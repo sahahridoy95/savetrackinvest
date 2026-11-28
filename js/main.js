@@ -28,7 +28,6 @@ import * as Charts from './pages/charts.js';
 import * as Cards from './pages/cards.js';
 import * as SearchP from './pages/search.js';
 import * as Hub from './pages/hub.js';
-import * as Bdg from './badges.js';
 import { autoBondCheck } from './bondcheck.js';
 import './pages/real.js';
 import { offerPush, syncPush } from './push.js';
@@ -44,7 +43,7 @@ onCloud(paintDot); setInterval(paintDot, 3000);
 import { initUpdates } from './update.js';
 
 const MAIN = ['home', 'assets', 'liabs', 'accounts', 'funds', 'cards', 'loans', 'lends', 'borrows', 'menu', 'settings'];
-const TAB = { dev: 'menu', calendar: 'menu', today: 'menu', recap: 'menu', badges: 'menu', accounts: 'assets', archive: 'assets', pstmt: 'assets', funds: 'assets', lends: 'assets', cards: 'liabs', loans: 'liabs', borrows: 'liabs', settings: 'menu' };            // which bottom tab stays lit on a sub-page
+const TAB = { dev: 'menu', calendar: 'menu', today: 'menu', recap: 'menu', accounts: 'assets', archive: 'assets', pstmt: 'assets', funds: 'assets', lends: 'assets', cards: 'liabs', loans: 'liabs', borrows: 'liabs', settings: 'menu' };            // which bottom tab stays lit on a sub-page
 const CRUMB = { accounts: ['assets', 'সম্পদ', 'Assets'], funds: ['assets', 'সম্পদ', 'Assets'], cards: ['liabs', 'দায়', 'Liabilities'], loans: ['liabs', 'দায়', 'Liabilities'], borrows: ['liabs', 'দায়', 'Liabilities'], pstmt: ['assets', 'সম্পদ', 'Assets'], lends: ['assets', 'সম্পদ', 'Assets'] };
 const PEEK = {
   backup: ['shield', 'আপনার ডেটা আমি আগলে রাখি', 'I keep your data safe'], security: ['shield', 'লক ঠিক রাখুন, নিশ্চিন্তে থাকুন', 'Keep the lock on and relax'],
@@ -55,7 +54,7 @@ const PEEK = {
 };
 const peek = n => { const k = PEEK[n]; return k ? `<div class="pg-peek">${emo(k[0], 56)}<p class="mut sm">${esc(L(k[1], k[2]))}</p></div>` : ''; };
 const PAGES = {
-  home: Home, assets: Hub.Assets, liabs: Hub.Liabs, loans: Hub.Loans, lends: People.Lends, borrows: People.Borrows, pstmt: People.Pstmt, search: SearchP.Search, person: People.Person, badges: Bdg.Badges, accounts: Accounts, funds: Funds.Funds, navs: Funds.Navs, menu: More.Menu, add: Add, edit: Add, a: Detail, tax: Tax, nominee: Nominee, need: Need,
+  home: Home, assets: Hub.Assets, liabs: Hub.Liabs, loans: Hub.Loans, lends: People.Lends, borrows: People.Borrows, pstmt: People.Pstmt, search: SearchP.Search, person: People.Person, accounts: Accounts, funds: Funds.Funds, navs: Funds.Navs, menu: More.Menu, add: Add, edit: Add, a: Detail, tax: Tax, nominee: Nominee, need: Need,
   archive: More.Archive, backup: More.Backup, security: More.Backup, settings: More.Settings, profiles: More.Profiles, records: More.Records, about: More.About, dev: More.Dev, chart: Charts, calendar: CalendarP.Calendar, today: Today, recap: Recap, cards: Cards.Cards, card: Cards.Card,
 };
 let route = { name: 'home', id: '' }, lastKey = '';
@@ -115,7 +114,6 @@ function render() {
   out.after?.($('main'));
   countUp(root, v => fmtMoney(Math.round(v)));
   if (route.name === 'home') setTimeout(coach, 900);
-  setTimeout(() => { try { Bdg.badgeAfterRender(); } catch (e) { console.error(e); } }, 500);
   setTimeout(() => { try { autoBondCheck(); syncPush(); autoBackup(); More.purgeArchive(); if (!location.hash.replace('#', '').startsWith('/add')) offerPush(); } catch (e) { console.error(e); } }, 4000);
 }
 /* first-time coach marks: three short spotlight steps, shown once */
