@@ -18,9 +18,14 @@ const errText = e => ({
 }[e?.message] || L('কিছু একটা ভুল হয়েছে', 'Something went wrong'));
 
 export const secretMsg = c => ({ pin6: L('পিন কমপক্ষে ৬ সংখ্যার হতে হবে', 'A PIN needs at least 6 digits'), pw8: L('পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে', 'A password needs at least 8 characters'), pwmix: L('পাসওয়ার্ডে অক্ষর, সংখ্যা ও একটি বিশেষ চিহ্ন (যেমন @ # !) থাকতে হবে', 'A password needs a letter, a number and a special character (like @ # !)') }[c] || '');
-let authKey = '';
+let authKey = '', introStep = 0;
+const seen = () => { try { return localStorage.getItem('sti_intro') === '1'; } catch { return true; } };
+const INTRO = () => [['wallet', L('সব সঞ্চয় এক জায়গায়', 'All your savings in one place'), L('FDR, DPS, সঞ্চয়পত্র, শেয়ার, সোনা — সব হিসাব সাজানো থাকবে।', 'FDR, DPS, savings certificates, shares, gold — all organised.')], ['bell', L('কিস্তি ও মেয়াদ ভুলবেন না', 'Never miss a due date'), L('সময় হলে অ্যাপ নিজেই মনে করিয়ে দেবে।', 'The app reminds you on time.')], ['lock', L('আপনার তথ্য আপনারই', 'Your data stays yours'), L('এনক্রিপ্ট করা, ইন্টারনেট ছাড়াও চলে।', 'Encrypted, and works offline.')]];
+acts.introNext = () => { introStep++; if (introStep >= 3) { try { localStorage.setItem('sti_intro', '1'); } catch {} introStep = 0; } show(); };
+acts.introSkip = () => { try { localStorage.setItem('sti_intro', '1'); } catch {} introStep = 0; show(); };
 export function show() {
   $('#app').innerHTML = '';
+  if (!seen()) { const [ic, t, d] = INTRO()[introStep]; $('#authRoot').innerHTML = `<div class="auth page intro"><button class="chip langsw" data-act="introSkip">${esc(L('এড়িয়ে যান', 'Skip'))}</button><div class="hero2">${LOGO(72)}<div class="introic">${icon(ic)}</div><h1>${esc(t)}</h1><p class="tag">${esc(d)}</p></div><div class="dots">${[0, 1, 2].map(i => `<i class="${i === introStep ? 'on' : ''}"></i>`).join('')}</div><button class="btn block" data-act="introNext">${esc(introStep === 2 ? L('শুরু করুন', 'Get started') : L('পরের', 'Next'))}</button></div>`; return; }
   const fresh = authKey !== 'login' + mode; authKey = 'login' + mode;
   const signup_ = mode === 'signup';
   $('#authRoot').innerHTML = `<div class="auth page${fresh ? ' stg' : ''}">
@@ -89,7 +94,7 @@ submits.forgotGo = async f => {
 
 /* ----- who is this for? (first run, or no remembered profile) ----- */
 export function createProfile(name, extra = {}) {
-  const rec = put('profiles', { id: newId(), c: Date.now(), name: name.trim(), lang: getLang(), theme: 'gold', mode: 'dark', hasTin: true, ...extra });
+  const rec = put('profiles', { id: newId(), c: Date.now(), name: name.trim(), lang: getLang(), theme: 'emerald', mode: 'light', hasTin: true, ...extra });
   return rec;
 }
 export function pickProfile() {

@@ -92,5 +92,5 @@ export const DEFAULT_SETTINGS = {
   slabs: DEFAULT_SLABS,
 };
 
-export const DEFAULT_PROFILE = { lang: 'bn', theme: 'teal', mode: 'auto', hasTin: true };
+export const DEFAULT_PROFILE = { lang: 'bn', theme: 'emerald', mode: 'light', hasTin: true };
 export const VAPID_PUB = 'BBCqsO5XRRXY_4XRbeLZSbZbou46qTkiKunKWbMMw9jQg0UcwVqsOCAETrF0ZoOJX1VnOdEQjcX0mpO4mQ0bU_8';   // public half only

@@ -16,9 +16,9 @@ export const card = x => {
   const { a, r } = x, n = nowOf(x), [, col] = typeUI(a.type), pr = progressOf(x), late = r.prog?.overdue > 0, live = r.kind === 'open';
   const sub = [bankShort(a.bank), last4(a)].filter(Boolean).join(' · ');
   const dl = r.daysLeft, cd = r.maturity && a.status !== 'closed' ? (r.matured ? ['bad', L('⚠️ মেয়াদ শেষ', '⚠️ Matured')] : dl <= 0 ? ['ok', L('✅ আজ মেয়াদ', '✅ Matures today')] : dl <= 45 ? ['warn', L(`⏳ ${fN(dl)} দিনে`, `⏳ in ${fN(dl)} days`)] : null) : null;
-  return `<button class="acc" style="--tc:${col};${brandStyle(a.bank)}" data-act="go" data-to="a/${esc(a.id)}"><div class="hd">${bankBadge(a)}<div class="nm"><b>${esc(accTitle(a))}${a.nick ? '' : hintBtn(a.type)}</b><small>${esc(sub || holders(a))}</small></div>
-    <div class="am"><b>${esc(fmtMoney(Math.round(live ? n.value : n.invested)))}</b><small>${esc(live ? L('আজকের ব্যালেন্স', 'balance today') : r.kind === 'inst' ? L('জমা', 'deposited') : L('আসল', 'principal'))}</small></div>${pr != null ? ring(pr, { size: 44, color: col, late }) : ''}</div>
-    <div class="ft"><span>${cd ? `<span class="cd ${cd[0]}">${esc(cd[1])}</span> ` : ''}${late ? `<span class="badge bad">${esc(L('কিস্তি বাকি', 'overdue'))}</span> ` : ''}${cd && r.kind !== 'inst' ? '' : esc(statusLine(x))}</span></div></button>`;
+  const st = (cd && r.kind !== 'inst') ? '' : statusLine(x);
+  return `<button class="acc crw" style="--tc:${col};${brandStyle(a.bank)}" data-act="go" data-to="a/${esc(a.id)}">${bankBadge(a)}<span class="nm"><b>${esc(accTitle(a))}${a.nick ? '' : hintBtn(a.type)}</b><small>${esc(sub || holders(a))}</small>${cd || late || st ? `<small class="stt">${cd ? `<span class="cd ${cd[0]}">${esc(cd[1])}</span> ` : ''}${late ? `<span class="badge bad">${esc(L('কিস্তি বাকি', 'overdue'))}</span> ` : ''}${esc(st)}</small>` : ''}</span>
+    <span class="am"><b>${esc(fmtMoney(Math.round(live ? n.value : n.invested)))}</b><small>${esc(live ? L('আজকের ব্যালেন্স', 'balance today') : r.kind === 'inst' ? L('জমা', 'deposited') : L('আসল', 'principal'))}</small></span>${pr != null ? ring(pr, { size: 42, color: col, late }) : '<span></span>'}</button>`;
 };
 const filt = () => ui.filter || {};
 function shown() {
@@ -27,13 +27,14 @@ function shown() {
   return activeRows().filter(x => (!f.cat || GROUPS.find(g => g.id === f.cat)?.types.includes(x.a.type)) && (!f.type || x.a.type === f.type) && (!f.bank || bankShort(x.a.bank) === f.bank) && (!f.when || (f.when === 'none' ? !x.r.maturity : x.r.maturity && x.r.maturity <= lim)) && (!q || [x.a.bank, x.a.nick, x.a.accNo, x.a.holder1, x.a.holder2, x.a.org, typeName(x.a.type)].join(' ').toLowerCase().includes(q)))
     .sort((a, b) => (a.r.maturity || '9999').localeCompare(b.r.maturity || '9999'));
 }
-export function html() {
+export const segAC = on => `<div class="seg pill" style="margin-bottom:12px"><button class="${on === 'a' ? 'on' : ''}" data-act="go" data-to="assets">${esc(L('চলমান', 'Active'))}</button><button class="${on === 'c' ? 'on' : ''}" data-act="go" data-to="archive">${esc(L('বন্ধ', 'Closed'))}</button></div>`;
+export function body() {
   const f = filt(), all = activeRows(), list = shown(), WH = whenOpts(), chips = [f.cat && ['cat', L(GROUPS.find(g => g.id === f.cat)?.bn, GROUPS.find(g => g.id === f.cat)?.en)], f.type && ['type', typeName(f.type)], f.bank && ['bank', f.bank], f.when && ['when', WH.find(w => w[0] === f.when)?.[1]], f.group && ['group', groupOpts().find(g => g[0] === f.group)?.[1]]].filter(Boolean), nAct = chips.length;
-  const body = `<div class="seg" style="margin-bottom:12px"><button class="on" data-act="go" data-to="accounts">${esc(L('চালু হিসাব', 'Active'))}</button><button class="" data-act="go" data-to="archive">${esc(L('বন্ধ হওয়া', 'Closed'))}</button></div><div class="tools"><div class="sr">${icon('search')}<input type="search" data-input="q" value="${esc(f.q || '')}" placeholder="${esc(L('খুঁজুন…', 'Search…'))}"></div><button class="btn soft fsb" data-act="fSheet" aria-label="${esc(L('ফিল্টার ও সাজান', 'Filter & sort'))}">${icon('sliders')}${nAct ? `<i class="fdot">${esc(fN(nAct, 0))}</i>` : ''}</button></div>
+  return `${segAC('a')}<div class="tools"><div class="sr">${icon('search')}<input type="search" data-input="q" value="${esc(f.q || '')}" placeholder="${esc(L('খুঁজুন…', 'Search…'))}"></div><button class="btn soft fsb" data-act="fSheet" aria-label="${esc(L('ফিল্টার ও সাজান', 'Filter & sort'))}">${icon('sliders')}${nAct ? `<i class="fdot">${esc(fN(nAct, 0))}</i>` : ''}</button></div>
     ${nAct ? `<div class="chips">${chips.map(([k, t]) => `<button class="chip on" data-act="fClear" data-k="${k}">${esc(t)} ✕</button>`).join('')}<button class="link sm" data-act="fClear" data-k="all">${esc(L('সব মুছুন', 'Clear all'))}</button></div>` : ''}
     <div id="accList">${listHTML(list, all.length)}</div>`;
-  return { title: '', body };
 }
+export function html() { return { title: '', body: body() }; }
 const MNm = ['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'], MNe = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const mlab = k => `${L(MNm[+k.slice(5) - 1], MNe[+k.slice(5) - 1])} ${fN(+k.slice(0, 4), 0).replace(/,/g, '')}`;
 function listHTML(list, total) {
@@ -44,7 +45,7 @@ function listHTML(list, total) {
     const m = new Map(); for (const x of list) { const k = key(x); (m.get(k) || m.set(k, []).get(k)).push(x); }
     return [...m.entries()].sort((p, q) => g === 'month' ? p[0].localeCompare(q[0]) : q[1].reduce((s0, x) => s0 + nowOf(x).value, 0) - p[1].reduce((s0, x) => s0 + nowOf(x).value, 0)).map(([k, xs]) => `<div class="sec"><h3>${esc(g === 'month' && /^\d{4}-/.test(k) ? mlab(k) : k)}</h3><span class="badge">${esc(fmtMoney(Math.round(xs.reduce((s0, x) => s0 + nowOf(x).value, 0))))}</span></div>${xs.map(card).join('')}`).join('');
   }
-  if (list.length) return list.map(card).join('');
+  if (list.length) { const sec = GROUPS.map(gr => [gr, list.filter(x => gr.types.includes(x.a.type))]).filter(([, xs]) => xs.length); const known = new Set(GROUPS.flatMap(gr => gr.types)), rest = list.filter(x => !known.has(x.a.type)); if (sec.length > 1 || rest.length) return sec.map(([gr, xs]) => `<div class="sec"><h3>${esc(L(gr.bn, gr.en))}</h3><span class="badge">${esc(fmtMoney(Math.round(xs.reduce((s0, x) => s0 + nowOf(x).value, 0))))}</span></div>${xs.map(card).join('')}`).join('') + (rest.length ? rest.map(card).join('') : ''); return list.map(card).join(''); }
   return `<div class="card empty">${emo('hello', 104)}<h3>${esc(total ? L('কিছু পাওয়া যায়নি', 'Nothing found') : L('এখনো কোনো হিসাব নেই', 'No accounts yet'))}</h3><button class="btn" data-act="go" data-to="add">${icon('plus')} ${esc(L('নতুন হিসাব', 'Add account'))}</button></div>`;
 }
 let tm;

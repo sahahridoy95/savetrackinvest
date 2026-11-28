@@ -1,7 +1,7 @@
 // Credit cards: a liability tracker kept apart from savings. Spend / payment entries, limit, rate with dated changes, annual fee, EMI plans (payable from a savings/current account), guarantors.
 import { L, fmtMoney, fmtDate, fmtNum, fmtPct } from '../i18n.js';
 import { esc, todayISO, normDigits, parseNum } from '../util.js';
-import { icon, acts, submits, inputs, fld, sheet, closeSheet, confirmSheet, toast, kv } from '../ui.js';
+import { icon, crow, ring, acts, submits, inputs, fld, sheet, closeSheet, confirmSheet, toast, kv } from '../ui.js';
 import { live, put, remove, newId, settings, addSugg } from '../store.js';
 import { profile, walletRows, accRows } from '../data.js';
 import { brandOf, brandStyle, bankKey } from '../brand.js';
@@ -32,16 +32,11 @@ const face = (c, list, cls = '') => { const il = logoOf(c.bank), nl = c.network 
     <div class="cfm"><span class="chip3"></span><svg class="nfc" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 7q4 5 0 10M12 5q6 7 0 14M16 3q8 9 0 18"/></svg></div>
     <div class="cfn">${esc(grouped(c))}</div>
     <div class="cfb"><span class="cfh"><small>${esc(L('কার্ডধারী', 'CARD HOLDER'))}</small><b>${esc((c.holder || '').toUpperCase())}</b></span>${exp ? `<span class="cfe"><small>${esc(L('মেয়াদ', 'VALID THRU'))}</small><b>${esc(exp)}</b></span>` : ''}<span class="cfw">${nl ? `<img src="${nl}" alt="">` : `<b>${esc(nn)}</b>`}</span></div></div>`; };
-let openId = '';
-acts.cardOpen = el => { openId = openId === el.dataset.id ? '' : el.dataset.id; rerender(); };
-
-/* ---------- list ---------- */
+/* ---------- list: a wallet stack of real-looking cards; tap one to open its page ---------- */
 export const Cards = { html() {
   const t = todayISO(), list = mine(), tot = list.reduce((s, c) => s + Math.max(0, outstanding(c)), 0);
-  const row = c => { const o = Math.max(0, outstanding(c)), lim = num(c.limit), pc = lim ? Math.min(100, Math.round(o / lim * 100)) : 0, du = dueInfo(c, t), op = openId === c.id;
-    return `<div class="card crow2" style="${cstyle(c, list)}"><button class="crow" data-act="cardOpen" data-id="${esc(c.id)}"><span class="cdot">${icon('card')}</span><span class="cmain"><b>${esc(label(c))}</b><small>${c.last4 ? '•••• ' + esc(c.last4) + ' · ' : ''}${du && o > 0 ? esc(L(`${fmtNum(du.days)} দিনে দেয়`, `due in ${du.days} d`)) : esc(L('বকেয়া নেই', 'Nothing due'))}</small><span class="bar"><i style="width:${pc}%"></i></span></span><span class="cr"><b>${esc(fmtMoney(Math.round(o)))}</b><small>${esc(L('বকেয়া', 'owed'))}</small></span><span class="chv2 ${op ? 'up' : ''}">${icon('down')}</span></button>
-    ${op ? `<div class="cpeek"><button class="cfbtn" data-act="go" data-to="card/${esc(c.id)}" aria-label="${esc(L('বিস্তারিত', 'Details'))}">${face(c, list)}</button><small class="mut" style="text-align:center;display:block;margin-top:6px">${esc(L('কার্ডে চাপ দিলে বিস্তারিত', 'Tap the card for details'))}</small></div>` : ''}</div>`; };
-  return { title: L('কার্ড', 'Cards'), body: `${list.length ? `<div class="card"><div class="chv"><b>${esc(fmtMoney(Math.round(tot)))}</b><small>${esc(L('সব কার্ডে মোট বকেয়া (সঞ্চয়ের হিসাবে ধরা হয় না)', 'Total owed on all cards (not part of your savings)'))}</small></div></div>${list.map(row).join('')}` : `<div class="empty"><p>${esc(L('এখনো কোনো ক্রেডিট কার্ড যোগ করা হয়নি।', 'No credit card yet.'))}</p></div>`}<button class="btn block" data-act="cardForm">${icon('plus')} ${esc(L('ক্রেডিট কার্ড যোগ করুন', 'Add a credit card'))}</button>` };
+  const stack = c => `<button class="wc" data-act="go" data-to="card/${esc(c.id)}" aria-label="${esc(label(c))}">${face(c, list)}</button>`;
+  return { title: L('কার্ড', 'Cards'), body: `${list.length ? `<div class="card"><div class="chv"><b>${esc(fmtMoney(Math.round(tot)))}</b><small>${esc(L('সব কার্ডে মোট বকেয়া (সঞ্চয়ের হিসাবে ধরা হয় না)', 'Total owed on all cards (not part of your savings)'))}</small></div></div><div class="wstack">${list.map(stack).join('')}</div><small class="mut" style="display:block;text-align:center;margin:8px 0 12px">${esc(L('কার্ডে চাপ দিলে বিস্তারিত', 'Tap a card for details'))}</small>` : `<div class="empty"><p>${esc(L('এখনো কোনো ক্রেডিট কার্ড যোগ করা হয়নি।', 'No credit card yet.'))}</p></div>`}<button class="btn block" data-act="cardForm">${icon('plus')} ${esc(L('ক্রেডিট কার্ড যোগ করুন', 'Add a credit card'))}</button>` };
 } };
 
 const lbtn = (t, name) => `<label class="btn soft block" style="margin-bottom:8px;cursor:pointer">${icon('upload')} ${esc(t)}<input type="file" accept="image/*" hidden data-change="logoFile" data-bank="${esc(name)}"></label>`;
@@ -51,7 +46,7 @@ export const Card = { html(id) {
   const c = getC(id); if (!c) return { title: L('কার্ড', 'Cards'), body: `<div class="empty"><p>${esc(L('কার্ডটি পাওয়া যায়নি।', 'Card not found.'))}</p></div>` };
   const t = todayISO(), o = outstanding(c), lim = num(c.limit), av = available(c, t), pc = lim ? Math.max(0, Math.min(100, Math.round(Math.max(0, o) / lim * 100))) : 0, rt = rateOn(c, t), nr = nextRate(c, t), du = dueInfo(c, t), fe = feeInfo(c, t), ex = expiring(c, t);
   const emis = (c.emis || []).map(e => ({ e, m: emiOf(e, t) })), wname = id => accRows().find(x => x.a.id === id)?.a;
-  return { title: label(c), body: `<section class="hero" style="${cstyle(c, mine())}"><small>${esc(L('এখন বকেয়া', 'Owed now'))}</small><div class="big">${esc(fmtMoney(Math.round(Math.max(0, o))))}</div><div class="cbar"><i style="width:${pc}%"></i></div><div class="cmeta"><span>${esc(L('ব্যবহারযোগ্য ', 'Available '))}<b>${esc(fmtMoney(Math.round(av)))}</b></span><span>${esc(L('সীমা ', 'Limit '))}<b>${esc(fmtMoney(lim))}</b></span></div></section>
+  return { title: label(c), body: `<section class="hero" style="${cstyle(c, mine())}"><div class="hring"><b>${esc(fmtNum(pc))}%</b><small>${esc(L('সীমা ব্যবহৃত', 'of limit'))}</small></div><small>${esc(L('এখন বকেয়া', 'Owed now'))}</small><div class="big">${esc(fmtMoney(Math.round(Math.max(0, o))))}</div><div class="cbar"><i style="width:${pc}%"></i></div><div class="cmeta"><span>${esc(L('ব্যবহারযোগ্য ', 'Available '))}<b>${esc(fmtMoney(Math.round(av)))}</b></span><span>${esc(L('সীমা ', 'Limit '))}<b>${esc(fmtMoney(lim))}</b></span></div></section>
   <div class="cgrid">${tile(L('সুদের হার', 'Rate'), esc(fmtPct(rt)) + '<small>' + esc(L(' বার্ষিক', ' p.a.')) + '</small>')}${tile(L('কার্ড', 'Card'), c.number ? esc(grouped(c)) : c.last4 ? '•••• ' + esc(c.last4) : '—')}${tile(L('মেয়াদ', 'Expiry'), c.expiry ? esc(c.expiry.slice(5) + '/' + c.expiry.slice(2, 4)) : '—', ex != null && ex < 60 ? 'warn' : '')}</div>
   ${du && o > 0 ? `<section class="card">${kv(L('পরের পেমেন্টের শেষ দিন', 'Next due date'), esc(fmtDate(du.date)) + ` (${esc(L(`${fmtNum(du.days)} দিন`, du.days + ' d'))})`)}${kv(L('পুরো বিল', 'Full bill'), esc(fmtMoney(Math.round(du.amt))))}${kv(L('ন্যূনতম', 'Minimum'), esc(fmtMoney(Math.round(du.min))))}<small class="mut">${esc(L(`পুরোটা না দিলে মাসে সুদ ≈ ${fmtMoney(Math.round(du.monthlyInterest))}`, `If not paid in full: interest ≈ ${fmtMoney(Math.round(du.monthlyInterest))} a month`))}</small></section>` : ''}
   ${fe ? `<section class="card">${kv(L('বার্ষিক ফি', 'Annual fee'), esc(fmtMoney(fe.amt)))}${kv(L('পরের নবায়ন', 'Next renewal'), esc(fmtDate(fe.date)) + ` (${esc(L(`${fmtNum(fe.days)} দিন`, fe.days + ' d'))})`)}</section>` : ''}

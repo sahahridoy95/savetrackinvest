@@ -1,4 +1,6 @@
 // Menu and the pages behind it: archive, backup & security, settings, profiles, about, records.
+import { segAC } from './accounts.js';
+import * as PeopleP from './people.js';
 import { brandOf } from '../brand.js';
 import { trashList, restoreTrash, S, ui, put, remove, profiles, profileById, live, settings, saveSettings, changePin, makeRecovery, hasRecovery, logout, forgetDevice, newId } from '../store.js';
 import { emo } from '../faces.js';
@@ -53,7 +55,7 @@ const binBox = () => { const l = trashList(); return l.length ? `<div class="sec
 acts.binBack = el => { restoreTrash(el.dataset.id); rerender(); toast(L('ফেরত এসেছে ✓', 'Restored ✓')); };
 export const Archive = { html() {
   const list = closedRows();
-  return { title: L('আর্কাইভ', 'Archive'), body: `<div class="seg" style="margin-bottom:12px"><button class="" data-act="go" data-to="accounts">${esc(L('চালু হিসাব', 'Active'))}</button><button class="on" data-act="go" data-to="archive">${esc(L('বন্ধ হওয়া', 'Closed'))}</button></div>` + (list.length ? (() => { const sm = settings().fyStartMonth || 7, by = {}; for (const x of list) (by[fyOf(x.a.closedAt || todayISO(), sm)] ||= []).push(x); return Object.keys(by).sort((p, q) => q - p).map(y => `<div class="sec"><h3>${esc(sm === 1 ? fmtNum(y) : L(`কর-বছর ${fmtNum(y)}–${fmtNum(+y + 1)}`, `Tax year ${y}–${+y + 1}`))}</h3></div>${by[y].map(card).join('')}`).join(''); })() : `<div class="card empty">${emo('sleep', 104)}<h3>${esc(L('আর্কাইভ খালি', 'Archive is empty'))}</h3><p class="mut">${esc(L('বন্ধ করা হিসাব এখানে জমা হবে।', 'Closed accounts will appear here.'))}</p></div>`) + binBox() };
+  return { title: L('আর্কাইভ', 'Archive'), body: `${segAC('c')}` + (list.length ? (() => { const sm = settings().fyStartMonth || 7, by = {}; for (const x of list) (by[fyOf(x.a.closedAt || todayISO(), sm)] ||= []).push(x); return Object.keys(by).sort((p, q) => q - p).map(y => `<div class="sec"><h3>${esc(sm === 1 ? fmtNum(y) : L(`কর-বছর ${fmtNum(y)}–${fmtNum(+y + 1)}`, `Tax year ${y}–${+y + 1}`))}</h3></div>${by[y].map(card).join('')}`).join(''); })() : `<div class="card empty">${emo('sleep', 104)}<h3>${esc(L('আর্কাইভ খালি', 'Archive is empty'))}</h3><p class="mut">${esc(L('বন্ধ করা হিসাব এখানে জমা হবে।', 'Closed accounts will appear here.'))}</p></div>`) + binBox() };
 } };
 
 /* ---------------- Security ---------------- */
@@ -86,13 +88,14 @@ submits.pinGo = async f => {
 acts.doLogout = async () => { if (await confirmSheet({ title: L('লগআউট করবেন?', 'Log out?'), text: L('তথ্য মুছবে না। আবার পিন দিয়ে ঢুকতে হবে।', 'Data stays. You will need your PIN again.'), ok: L('লগআউট', 'Log out') })) logout(); };
 
 /* ---------------- Settings ---------------- */
-const ACC = { gold: 'linear-gradient(135deg,#f8e2a0,#c8921f)', emerald: 'linear-gradient(135deg,#9bf5d3,#0fa578)', sapphire: 'linear-gradient(135deg,#b4c6ff,#3d62e8)', rose: 'linear-gradient(135deg,#ffc0cf,#e0456f)', violet: 'linear-gradient(135deg,#d9ccff,#6d3fe0)', slate: 'linear-gradient(135deg,#e6eaf4,#6f7a94)' };
+const ACC = { emerald: ['সবুজ বাংলা', 'Green Bangla', 'linear-gradient(135deg,#9bf5d3,#0fa578)'], sapphire: ['সাগর', 'Ocean', 'linear-gradient(135deg,#b4c6ff,#3d62e8)'], sunset: ['সূর্যাস্ত', 'Sunset', 'linear-gradient(135deg,#ffd0a8,#e8590c)'], violet: ['বেগুনি', 'Violet', 'linear-gradient(135deg,#d9ccff,#6d3fe0)'], rose: ['গোলাপ', 'Rose', 'linear-gradient(135deg,#ffc0cf,#e0456f)'], gold: ['সোনালি', 'Gold', 'linear-gradient(135deg,#f8e2a0,#c8921f)'] };
 export const Settings = { html() {
   const p = profile(), st = settings(), fm = st.fyStartMonth || 7, MN = L(['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'].join('|'), 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec').split('|');
   return { title: '', body: `<div class="sec"><h3>${esc(L('দেখতে', 'Look & feel'))}</h3></div><div class="card">
     <div class="set"><b>${esc(L('ভাষা', 'Language'))}</b><div class="seg" style="min-width:150px"><button data-act="setLang" data-v="bn" class="${getLang() === 'bn' ? 'on' : ''}">বাংলা</button><button data-act="setLang" data-v="en" class="${getLang() === 'en' ? 'on' : ''}">English</button></div></div>
-    <div class="set"><b>${esc(L('থিম', 'Theme'))}</b><div class="seg" style="min-width:230px">${[['auto', L('অটো', 'Auto')], ['light', icon('sun')], ['dark', icon('moon')]].map(([v, t]) => `<button data-act="setMode" data-v="${v}" class="${(p?.mode || 'dark') === v ? 'on' : ''}">${v === 'auto' || v === 'black' ? esc(t) : t}</button>`).join('')}</div></div>
-    <div class="set"><b>${esc(L('রং', 'Colour'))}</b><div class="row">${Object.entries(ACC).map(([k, c]) => `<button class="swatch ${(p?.theme || 'gold') === k ? 'on' : ''}" style="--g:${c}" data-act="setAccent" data-v="${k}" aria-label="${k}"></button>`).join('')}</div></div>
+    <div class="set"><b>${esc(L('মোড', 'Mode'))}</b><div class="seg pill" style="min-width:230px">${[['light', L('দিন', 'Light')], ['dark', L('রাত', 'Dark')], ['auto', L('অটো', 'Auto')]].map(([v, t]) => `<button data-act="setMode" data-v="${v}" class="${(p?.mode || 'light') === v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div></div>
+    <div class="set"><b>${esc(L('লেখার আকার', 'Text size'))}</b><div class="seg pill" style="min-width:230px">${[[0, L('সাধারণ', 'Normal')], [1, L('বড় লেখা', 'Large')]].map(([v, t]) => `<button data-act="setBig" data-v="${v}" class="${(p?.bigText ? 1 : 0) === v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div></div>
+    <div class="set" style="display:block"><b>${esc(L('রঙের থিম', 'Colour theme'))}</b><div class="thm">${Object.entries(ACC).map(([k, c]) => `<button class="thb ${(p?.theme || 'emerald') === k ? 'on' : ''}" data-act="setAccent" data-v="${k}"><span class="swatch" style="--g:${c[2]}"></span><small>${esc(L(c[0], c[1]))}</small></button>`).join('')}</div></div>
   </div>${installCard()}<div class="sec"><h3>${esc(L('কাজ ও নিয়ম', 'Work & rules'))}</h3></div><div class="card">
     <div class="set"><div><b>${esc(L('পরিশোধ হয়েছে ধরে নিন', 'Assume payments are done'))}</b><small>${esc(L('লিংক করা হিসাবে তারিখ এলে নিজে নিশ্চিত হবে, ফেরত নেওয়া যাবে', 'On the due date, linked accounts update by themselves; undo is offered'))}</small></div><button class="sw ${st.autoFlow ? 'on' : ''}" data-act="setAuto" aria-label="auto"></button></div>
     <div class="set"><div><b>${esc(L('টিআইএন সার্টিফিকেট আছে', 'TIN certificate'))}</b><small>${esc(L('নতুন হিসাবে ডিফল্ট: কর ১০% / নেই হলে ১৫%', 'Default for new accounts: tax 10% / 15% if none'))}</small></div><button class="sw ${p?.hasTin !== false ? 'on' : ''}" data-act="setTin" aria-label="tin"></button></div>
@@ -104,6 +107,7 @@ export const Settings = { html() {
 changes.fyStart = el => { TaxP.resetFy(); saveSettings({ fyStartMonth: Number(el.value) || 7 }); toast(L('কর-বছর বদলেছে ✓', 'Tax year updated ✓')); };
 const upd = patch => { const p = profile(); put('profiles', { ...p, ...patch }); applyLook(); rerender(); };
 acts.setLang = el => { const l = el.dataset.v; setLang(l); dev.set({ lang: l }); upd({ lang: l });  };
+acts.setBig = el => upd({ bigText: el.dataset.v === '1' });
 acts.setMode = el => upd({ mode: el.dataset.v });
 acts.setAccent = el => upd({ theme: el.dataset.v });
 acts.setTin = () => upd({ hasTin: profile().hasTin === false });
@@ -166,8 +170,8 @@ export async function bioOffer() {
 let recTab = 'tax';
 acts.recTab = el => { recTab = el.dataset.v; rerender(); };
 export const Records = { html() {
-  const t = recTab === 'all' ? { body: allBox(), after: null } : recTab === 'nom' ? NomP.html() : TaxP.html();
-  const seg = `<div class="seg" style="margin-bottom:14px">${[['tax', L('কর-বছর', 'Tax year')], ['nom', L('আর্থিক তথ্যপত্র', 'Financial record')], ['all', L('সব হিসাব', 'All accounts')]].map(([v, n]) => `<button data-act="recTab" data-v="${v}" class="${recTab === v ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>`;
+  const t = recTab === 'all' ? { body: allBox(), after: null } : recTab === 'lb' ? PeopleP.Pstmt.html() : recTab === 'nom' ? NomP.html() : TaxP.html();
+  const seg = `<div class="seg" style="margin-bottom:14px">${[['tax', L('কর-বছর', 'Tax year')], ['nom', L('আর্থিক তথ্যপত্র', 'Financial record')], ['all', L('সব হিসাব', 'All accounts')], ['lb', L('ধার/দেনা', 'Lend / borrow')]].map(([v, n]) => `<button data-act="recTab" data-v="${v}" class="${recTab === v ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>`;
   return { title: L('রেকর্ড ও স্টেটমেন্ট', 'Records & statements'), body: seg + t.body, after: t.after };
 } };
 

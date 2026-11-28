@@ -39,7 +39,7 @@ import { startCloud } from './cloud.js';
 import { initUpdates } from './update.js';
 
 const MAIN = ['home', 'assets', 'liabs', 'accounts', 'funds', 'cards', 'loans', 'lends', 'borrows', 'menu', 'settings'];
-const TAB = { dev: 'menu', badges: 'menu', accounts: 'assets', pstmt: 'assets', funds: 'assets', lends: 'assets', cards: 'liabs', loans: 'liabs', borrows: 'liabs', settings: 'menu' };            // which bottom tab stays lit on a sub-page
+const TAB = { dev: 'menu', badges: 'menu', accounts: 'assets', archive: 'assets', pstmt: 'assets', funds: 'assets', lends: 'assets', cards: 'liabs', loans: 'liabs', borrows: 'liabs', settings: 'menu' };            // which bottom tab stays lit on a sub-page
 const CRUMB = { accounts: ['assets', 'সম্পদ', 'Assets'], funds: ['assets', 'সম্পদ', 'Assets'], cards: ['liabs', 'দায়', 'Liabilities'], loans: ['liabs', 'দায়', 'Liabilities'], borrows: ['liabs', 'দায়', 'Liabilities'], pstmt: ['assets', 'সম্পদ', 'Assets'], lends: ['assets', 'সম্পদ', 'Assets'] };
 const PEEK = {
   backup: ['shield', 'আপনার ডেটা আমি আগলে রাখি', 'I keep your data safe'], security: ['shield', 'লক ঠিক রাখুন, নিশ্চিন্তে থাকুন', 'Keep the lock on and relax'],
@@ -58,14 +58,14 @@ let route = { name: 'home', id: '' }, lastKey = '';
 /* ---------- theme (per profile + per device) ---------- */
 export function applyLook() {
   const p = profileById(S.profileId), d = dev.get(), h = document.documentElement;
-  const accents = ['gold', 'emerald', 'sapphire', 'rose', 'violet', 'slate'];
-  h.dataset.accent = accents.includes(p?.theme) ? p.theme : 'gold';
-  const mode = p?.mode || 'dark';
+  const accents = ['emerald', 'sapphire', 'sunset', 'violet', 'rose', 'gold', 'slate'];
+  h.dataset.accent = accents.includes(p?.theme) ? p.theme : 'emerald';
+  const mode = p?.mode || 'light';
   h.dataset.scheme = mode === 'dark' || mode === 'black' || (mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; h.dataset.black = mode === 'black' ? 'on' : '';
-  { const hr = new Date().getHours(); h.dataset.tod = hr >= 5 && hr < 11 ? 'morning' : hr < 16 ? 'day' : hr < 19 ? 'eve' : 'night'; }
   { const mo = new Date().getMonth() + 1; h.dataset.season = mo >= 6 && mo <= 9 ? 'rain' : mo === 12 || mo <= 2 ? 'winter' : 'summer'; }
-  h.dataset.size = 'm'; h.dataset.motion = 'on';
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', h.dataset.scheme === 'dark' ? '#050816' : '#f5f2ea');
+  h.dataset.size = p?.bigText ? 'l' : 'm'; h.dataset.motion = 'on';
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', h.dataset.scheme === 'dark' ? '#0a1b19' : '#eef5ef');
+  try { screen.orientation?.lock?.('portrait').catch(() => {}); } catch {}
 }
 
 /* ---------- router ---------- */
