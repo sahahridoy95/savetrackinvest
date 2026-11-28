@@ -65,7 +65,7 @@ export function applyLook() {
   const mode = p?.mode || 'light';
   h.dataset.scheme = mode === 'dark' || mode === 'black' || (mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; h.dataset.black = mode === 'black' ? 'on' : '';
   { const mo = new Date().getMonth() + 1; h.dataset.season = mo >= 6 && mo <= 9 ? 'rain' : mo === 12 || mo <= 2 ? 'winter' : 'summer'; }
-  h.dataset.size = p?.bigText ? 'l' : 'm'; h.dataset.motion = (matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 2)) ? 'off' : 'on';
+  h.dataset.motion = (matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 2)) ? 'off' : 'on';
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', h.dataset.scheme === 'dark' ? '#0a1b19' : '#eef5ef');
   try { screen.orientation?.lock?.('portrait').catch(() => {}); } catch {}
 }

@@ -94,7 +94,6 @@ export const Settings = { html() {
   return { title: '', body: `<div class="sec"><h3>${esc(L('দেখতে', 'Look & feel'))}</h3></div><div class="card">
     <div class="set"><b>${esc(L('ভাষা', 'Language'))}</b><div class="seg" style="min-width:150px"><button data-act="setLang" data-v="bn" class="${getLang() === 'bn' ? 'on' : ''}">বাংলা</button><button data-act="setLang" data-v="en" class="${getLang() === 'en' ? 'on' : ''}">English</button></div></div>
     <div class="set"><b>${esc(L('মোড', 'Mode'))}</b><div class="seg pill" style="min-width:230px">${[['light', L('দিন', 'Light')], ['dark', L('রাত', 'Dark')], ['auto', L('অটো', 'Auto')]].map(([v, t]) => `<button data-act="setMode" data-v="${v}" class="${(p?.mode || 'light') === v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div></div>
-    <div class="set"><b>${esc(L('লেখার আকার', 'Text size'))}</b><div class="seg pill" style="min-width:230px">${[[0, L('সাধারণ', 'Normal')], [1, L('বড় লেখা', 'Large')]].map(([v, t]) => `<button data-act="setBig" data-v="${v}" class="${(p?.bigText ? 1 : 0) === v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div></div>
     <div class="set" style="display:block"><b>${esc(L('রঙের থিম', 'Colour theme'))}</b><div class="thm">${Object.entries(ACC).map(([k, c]) => `<button class="thb ${(p?.theme || 'emerald') === k ? 'on' : ''}" data-act="setAccent" data-v="${k}"><span class="swatch" style="--g:${c[2]}"></span><small>${esc(L(c[0], c[1]))}</small></button>`).join('')}</div></div>
   </div>${installCard()}<div class="sec"><h3>${esc(L('কাজ ও নিয়ম', 'Work & rules'))}</h3></div><div class="card">
     <div class="set"><div><b>${esc(L('পরিশোধ হয়েছে ধরে নিন', 'Assume payments are done'))}</b><small>${esc(L('লিংক করা হিসাবে তারিখ এলে নিজে নিশ্চিত হবে, ফেরত নেওয়া যাবে', 'On the due date, linked accounts update by themselves; undo is offered'))}</small></div><button class="sw ${st.autoFlow ? 'on' : ''}" data-act="setAuto" aria-label="auto"></button></div>
@@ -107,7 +106,6 @@ export const Settings = { html() {
 changes.fyStart = el => { TaxP.resetFy(); saveSettings({ fyStartMonth: Number(el.value) || 7 }); toast(L('কর-বছর বদলেছে ✓', 'Tax year updated ✓')); };
 const upd = patch => { const p = profile(); put('profiles', { ...p, ...patch }); applyLook(); rerender(); };
 acts.setLang = el => { const l = el.dataset.v; setLang(l); dev.set({ lang: l }); upd({ lang: l });  };
-acts.setBig = el => upd({ bigText: el.dataset.v === '1' });
 acts.setMode = el => upd({ mode: el.dataset.v });
 acts.setAccent = el => upd({ theme: el.dataset.v });
 acts.setTin = () => upd({ hasTin: profile().hasTin === false });
