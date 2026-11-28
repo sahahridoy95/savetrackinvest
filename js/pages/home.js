@@ -37,7 +37,7 @@ function todo(i) {
   if (i.kind === 'decision') { tx = L('মেয়াদ শেষ হয়েছে', 'Matured'); sm = `${name} · ${fmtDate(i.date)}`; btn = `<button class="btn xs" data-act="go" data-to="a/${esc(a.id)}">${esc(L('দেখুন', 'Open'))}</button>`; }
   else if (i.kind === 'installment') {
     const d = i.days; tx = d < 0 ? L('কিস্তি বাকি', 'Instalment overdue') : d === 0 ? L('আজ কিস্তির দিন', 'Instalment due today') : L(`${fmtNum(d)} দিন পরে কিস্তি`, `Instalment in ${fmtNum(d)} days`);
-    sm = `${name} · ${fmtMoney(r.amts?.[(r.nextNo || 1) - 1] ?? a.principal)}`; btn = `<button class="btn xs" data-act="paidNext" data-id="${esc(a.id)}" data-no="${r.nextNo || ''}">${icon('check')} ${esc(L('দিয়েছি', 'Paid'))}</button>`;
+    sm = `${name} · ${fmtMoney(r.amts?.[(r.nextNo || 1) - 1] ?? a.principal)}`; btn = `<button class="btn xs" data-act="paidNext" data-id="${esc(a.id)}" data-no="${r.nextNo || ''}">${icon('check')} ${esc(L('হয়েছে', 'Done'))}</button>`;
   } else { tx = i.days === 0 ? L('আজ মেয়াদ শেষ', 'Matures today') : L(`${fmtNum(i.days)} দিনে মেয়াদ শেষ`, `Matures in ${fmtNum(i.days)} days`); sm = `${name} · ${fmtDate(i.date)}`; btn = `<button class="btn xs soft" data-act="go" data-to="a/${esc(a.id)}">${icon('next')}</button>`; }
   const hot = i.kind === 'decision' || i.days < 0;
   return `<div class="todo${hot ? ' hot' : ''}"><span class="dot" style="--c:${hot ? 'var(--bad)' : col}">${icon(i.kind === 'decision' ? 'bell' : ic)}</span><div class="tx"><b>${esc(tx)}</b><small>${esc(sm)}</small></div>${btn}</div>`;

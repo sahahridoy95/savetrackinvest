@@ -741,3 +741,20 @@ html[data-motion=off] *{animation-duration:.01ms!important}
 .recap .rcl{display:flex;align-items:center;gap:8px;margin-bottom:12px}.recap .rcb{font-size:2.6rem;font-weight:800;margin:4px 0 14px;color:#ffe08a}.recap .rcg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.recap .rcg>div{background:rgba(255,255,255,.14);border-radius:16px;padding:10px}.recap .rcg small{display:block;opacity:.85}.recap .rcg b{font-size:1.02rem}
 .dchip{white-space:nowrap}.hero .cmeta{flex-wrap:wrap;gap:6px 10px}
 .ctip{background:var(--bg)!important;border:1px solid var(--line)}
+/* v3: real mockup layouts */
+.today .tph{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left}
+.today .tph .big{text-align:left}.today .tph .ring{flex:none;color:#fff}.today .tph .ring b{color:#fff;font-size:.95rem}
+.today .tph .ring .tr{stroke:rgba(255,255,255,.28)}.today .tph .ring .pg{stroke:#fff}
+.todo{background:var(--card,var(--bg));border:1px solid var(--line);border-left:5px solid var(--c,var(--ac));border-radius:16px;padding:12px 14px;box-shadow:0 6px 16px rgba(0,0,0,.06)}
+.todo.hot{border-left-color:var(--bad)}
+.todo .dot{background:color-mix(in srgb,var(--c,var(--ac)) 16%,var(--bg));color:var(--c,var(--ac))}
+.todo .tx b{font-weight:800}.todo .btn.xs{border-radius:999px;padding:7px 14px;background:var(--ac);color:#fff}
+.todo .btn.xs.soft{background:color-mix(in srgb,var(--ac) 12%,var(--bg));color:var(--ac)}
+.lst{background:var(--bg);border:1px solid var(--line);border-radius:22px;box-shadow:0 8px 22px rgba(0,0,0,.06);overflow:hidden}
+.lst>.crw{border:0;border-radius:0;box-shadow:none;background:transparent;margin:0;border-bottom:1px solid var(--line)}
+.lst>.crw:last-child{border-bottom:0}.lst>.crw::before,.lst>.crw::after{display:none}
+.crw{border-radius:0!important;box-shadow:none!important;margin:0!important;background:var(--bg)!important;border:1px solid var(--line)!important;border-top-width:0!important}
+.crw::before,.crw::after{display:none!important}
+.crw:not(.crw+.crw){border-top-width:1px!important;border-radius:22px 22px 0 0!important}
+.crw:not(:has(+.crw)){border-radius:0 0 22px 22px!important}
+.crw:not(.crw+.crw):not(:has(+.crw)){border-radius:22px!important}
