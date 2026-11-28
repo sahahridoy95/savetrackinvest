@@ -184,3 +184,13 @@ export function valueAt(e, list = activeRows()) {
 
 /** one account as it stands on a given date: nowOf() computed for that day */
 export function nowAt(x, e) { const st = settings(), accs = activeRows().map(y => y.a), sRates = assignSanchayaRates(accs, st); return nowOf({ a: x.a, r: analyze(x.a, { settings: st, today: e, sRates, sAccs: accs }) }); }
+
+/* how complete an account's information is: only fields that apply to its type count; returns {pct, missing[]} */
+export const completeness = a => {
+  const liab = a.type === 'loan', bond = a.type === 'prizebond', checks = [['bank', 'ব্যাংক / প্রতিষ্ঠান', !!a.bank]];
+  if (!bond) checks.push(['accNo', 'হিসাব নম্বর', !!a.accNo], ['branch', 'শাখা', !!a.branch], ['holder1', 'হিসাবধারীর নাম', !!(a.holder1 || a.org)]);
+  if (!bond && !liab && a.type !== 'mfs') checks.push(['nominee', 'নমিনি', !!(a.nominee || (a.noms && a.noms.length))]);
+  if (!bond && !liab) checks.push(['payTo', 'সুদ/মেয়াদের টাকা কোন হিসাবে আসবে', !!a.payTo]);
+  const miss = checks.filter(c => !c[2]).map(c => c[1]);
+  return { pct: Math.round((checks.length - miss.length) / checks.length * 100), missing: miss };
+};

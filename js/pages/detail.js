@@ -3,7 +3,7 @@ import { put, remove, undoRemove, settings } from '../store.js';
 import { emo } from '../faces.js';
 import { L, fmtMoney, fmtDate, fmtNum, fmtPct, fmtTerm, typeName } from '../i18n.js';
 import { esc, todayISO, parseNum, normDigits, isISO } from '../util.js';
-import { $, acts, inputs, submits, icon, kv, bar, fld, sheet, closeSheet, confirmSheet, toast, changes } from '../ui.js';
+import { $, acts, inputs, submits, ring, icon, kv, bar, fld, sheet, closeSheet, confirmSheet, toast, changes } from '../ui.js';
 import { dev } from '../device.js';
 import { printDoc } from '../printdoc.js';
 import { stmtPaper } from '../paper.js';
@@ -12,7 +12,7 @@ import { go, rerender, back } from '../main.js';
 import { detail as fundDetail } from './funds.js';
 import { detail as walletDetail } from './wallet.js';
 import { isWallet } from '../flow.js';
-import { accRows, walletRows, activeRows, lienMap } from '../data.js';
+import { accRows, walletRows, activeRows, lienMap, completeness } from '../data.js';
 import { applyFlow } from './wallet.js';
 import { earlyRate, rulesOf } from '../sanchaya.js';
 import { bondDetail } from './bond.js';
@@ -30,12 +30,13 @@ export function html(id) {
   if (isWallet(x.a) && x.a.status !== 'closed') return walletDetail(x);
   const { a, r } = x, n = nowOf(x), p = r.prog, closed = a.status === 'closed', [, col] = typeUI(a.type), today = todayISO();
   const pct = p?.pct, late = p?.overdue > 0;
+  const cp = completeness(a), cpCard = !closed && cp.pct < 100 ? `<section class="card cpl">${ring(cp.pct / 100, { size: 48 })}<div><b>${esc(L(`তথ্য ${fmtNum(cp.pct)}% সম্পূর্ণ`, `Details ${cp.pct}% complete`))}</b><small class="mut">${esc(L('বাকি: ', 'Missing: ') + cp.missing.join(', '))}</small></div><button class="btn xs soft" data-act="go" data-to="edit/${esc(a.id)}">${esc(L('যোগ করুন', 'Add'))}</button></section>` : '';
   const head = `<div class="dhead">${headBadge(a)}<div style="min-width:0"><h2>${esc(accTitle(a))}${nameEditBtn(a)}</h2><div class="ac">${esc([bankShort(a.bank), a.branch].filter(Boolean).join(' · '))}${a.accNo ? ` · <button class="link" style="padding:0;text-decoration:none" data-act="copyNo" data-v="${esc(a.accNo)}">${esc(a.accNo)} ${icon('copy')}</button>` : ''}</div></div></div>`;
   const NOREN = ['mis', 'dps', 'double', 'triple'].includes(a.type);   // these cannot auto-renew: at maturity they are broken and opened again
   const quick = r.matured && !closed ? (NOREN ? `<button class="btn xs" style="margin-top:10px" data-act="closeNew" data-id="${esc(a.id)}">${icon('refresh')} ${esc(L('মেয়াদ শেষ — ভেঙে নতুন করে খুলুন', 'Matured — close and open a new one'))}</button>` : `<button class="btn xs" style="margin-top:10px" data-act="renewQuick" data-id="${esc(a.id)}">${icon('refresh')} ${esc(L('একই শর্তে নবায়ন (এক ট্যাপ)', 'Renew on same terms (one tap)'))}</button>`) : '';
   const state = closed ? `<span class="badge">${esc(L('বন্ধ · ', 'Closed · '))}${esc(fmtDate(a.closedAt))}</span>` : r.matured ? `<span class="badge bad">${esc(L('মেয়াদ শেষ — নবায়ন বা বন্ধ করুন', 'Matured — renew or close'))}</span>` : late ? `<span class="badge bad">${esc(L('কিস্তি বাকি আছে', 'Instalment overdue'))}</span>` : '';
   const left = r.kind === 'inst' && p ? L(`${fmtNum(p.done)} / ${fmtNum(p.total)} কিস্তি জমা`, `${fmtNum(p.done)} / ${fmtNum(p.total)} paid`) : pct != null ? L(`${fmtNum(Math.round(pct * 100))}% সময় পার`, `${fmtNum(Math.round(pct * 100))}% of the term`) : '';
-  const todayCard = `<section class="today"><div class="lab">${esc(L('বর্তমান পরিমাণ', 'Current amount'))}</div><div class="big" data-count="${Math.round(n.value)}">${esc(fmtMoney(Math.round(n.value)))}</div>
+  const todayCard = cpCard + `<section class="today"><div class="lab">${esc(L('বর্তমান পরিমাণ', 'Current amount'))}</div><div class="big" data-count="${Math.round(n.value)}">${esc(fmtMoney(Math.round(n.value)))}</div>
     ${pct != null ? `${mileBar(x, late)}<div class="tl2"><span>${esc(fmtDate(r.start))}${r.maturity ? ' → ' + esc(fmtDate(r.maturity)) : ''}</span><span>${esc(left)}</span></div>` : ''}${state ? `<div class="st">${state}${quick}</div>` : ''}</section>
     <section class="card">${kv(r.kind === 'inst' ? L('এ পর্যন্ত জমা দিয়েছেন', 'Paid in so far') : L('জমা', 'Deposited'), esc(fmtMoney(n.invested)))}
       ${r.kind === 'lump' && p?.type === 'payout' ? kv(L('এ পর্যন্ত সুদ পেয়েছেন', 'Interest received so far'), esc(fmtMoney(p.paidAmt))) : kv(L('আজ পর্যন্ত সুদ', 'Interest so far'), '+ ' + esc(fmtMoney(n.earned)))}

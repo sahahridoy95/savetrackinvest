@@ -66,6 +66,8 @@ const MULTS = [1.5, 2, 3];
 const multFld = d => { const other = d.multOther || (d.mult !== '' && d.mult != null && !MULTS.includes(Number(d.mult))); return `<div class="fld"><span class="lb">${esc(L('মেয়াদ শেষে কত গুণ?', 'Times at maturity'))}</span><div class="chips">${MULTS.map(m => `<button type="button" class="chip ${!other && Number(d.mult) === m ? 'on' : ''}" data-act="setMult" data-v="${m}">${m}x</button>`).join('')}<button type="button" class="chip ${other ? 'on' : ''}" data-act="setMult" data-v="">${esc(L('অন্য', 'Other'))}</button></div>${other ? `<input name="mult" value="${esc(d.mult)}" inputmode="decimal" placeholder="${esc(L('যেমন ২.৫', 'e.g. 2.5'))}" data-input="addPrev" style="margin-top:8px">` : `<input type="hidden" name="mult" value="${esc(d.mult)}">`}</div>`; };
 acts.setMult = el => { read(); const v = el.dataset.v; if (v === '') { draft.multOther = true; draft.mult = MULTS.includes(Number(draft.mult)) ? '' : draft.mult; } else { draft.multOther = false; draft.mult = v; } rerender(); };
 
+const lastBank = t => { const r = activeRows().filter(x => x.a.type === t && x.a.bank).sort((a, b) => (b.a.c || 0) - (a.a.c || 0))[0]; return r ? r.a.bank : ''; };
+acts.useBank = el => { read(); draft.bank = el.dataset.v; rerender(); };
 function form() {
   const d = draft, s = spec(d.type), [ic, col] = typeUI(d.type), banks = [...new Set([...suggestions('bank'), ...BANKS_BD])], people = suggestions('person');
   const scheme = s.sanch ? `<div class="fld"><span class="lb">${esc(L('কোন সঞ্চয়পত্র?', 'Which certificate?'))}</span><div class="chips">${SCHEME_KEYS.map(k => `<button type="button" class="chip ${d.scheme === k ? 'on' : ''}" data-act="setScheme" data-v="${k}">${esc(L(...SCH_L[k]))}</button>`).join('')}<button type="button" class="chip ${d.scheme === '' ? 'on' : ''}" data-act="setScheme" data-v="">${esc(L('অন্য', 'Other'))}</button></div></div>` : '';
@@ -76,7 +78,9 @@ function form() {
   return `<div class="steps"><i class="on"></i><i class="on"></i></div>
   <div class="row" style="margin-bottom:14px"><span class="tcard" style="width:auto;display:flex;gap:10px;align-items:center;cursor:default;box-shadow:none;padding:8px 14px 8px 8px"><span class="tic" style="--c:${col};margin:0;width:34px;height:34px">${icon(ic)}</span><b>${esc(typeName(d.type))}</b></span>${editing ? '' : `<button class="link" data-act="changeKind">${esc(L('বদলান', 'Change'))}</button>`}</div>
   <form id="addForm" data-submit="addSave" autocomplete="off" novalidate>
+   <div class="tier"><i class="t1"></i>${esc(L('জরুরি তথ্য', 'Essential'))}</div>
    <section class="card">
+    ${!d.bank && !editing && lastBank(d.type) ? `<button type="button" class="chip" data-act="useBank" data-v="${esc(lastBank(d.type))}" style="margin:0 0 8px">${esc(L('আগের বার: ', 'Last time: ') + lastBank(d.type))}</button>` : ''}
     ${fld(s.bond ? L('কোথা থেকে কেনা (ব্যাংক/শাখা)', 'Bought from (bank/branch)') : L('ব্যাংক / প্রতিষ্ঠান', 'Bank / institution'), `<input name="bank" value="${esc(d.bank)}" list="dlBank" required data-input="addPrev" data-change="bankPredict">`)}
     ${s.bond || d.type === 'pf' ? '' : `<div class="fld"><span class="lb">${esc(L('হিসাবের মালিকানা', 'Ownership'))}</span><div class="seg">${(d.type === 'mfs' ? [['single', L('পার্সোনাল (একক)', 'Personal (single)')], ['corporate', L('মার্চেন্ট (কর্পোরেট)', 'Merchant (corporate)')]] : [['single', L('একক', 'Single')], ['joint', L('যৌথ', 'Joint')], ['corporate', L('কর্পোরেট', 'Company')]]).map(([v, t]) => `<button type="button" data-act="setOwn" data-v="${v}" class="${d.accType === v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div><input type="hidden" name="accType" value="${esc(d.accType)}"></div>`}
     <div data-own="single joint" ${s.bond ? 'hidden' : ''}>${fld(L('হিসাবধারীর নাম', 'Account holder'), `<input name="holder1" value="${esc(d.holder1)}" list="dlPerson">`)}</div>
@@ -84,6 +88,7 @@ function form() {
     <div data-own="corporate">${fld(L('প্রতিষ্ঠানের নাম', 'Organisation'), `<input name="org" value="${esc(d.org)}">`)}</div>
     ${s.bond || d.type === 'loan' ? '' : nomFields({ noms: d.nominee2 ? [{ n: d.nominee, p: d.nomPct }, { n: d.nominee2, p: 0 }] : d.nominee ? [{ n: d.nominee, p: 100 }] : [] })}
    </section>
+   <div class="tier"><i class="t2"></i>${esc(L('হিসাবের জন্য (টাকার অঙ্ক ও সময়)', 'For the calculation (amount & dates)'))}</div>
    <section class="card">
     ${scheme}
     ${s.bond ? '' : fld(lab(d.type, s), `<input name="principal" value="${esc(d.principal)}" inputmode="decimal" required data-input="addPrev" ${editing ? '' : 'autofocus'}>`)}
@@ -95,7 +100,7 @@ function form() {
    ${s.bond ? fld(L('বন্ডের সিরিজ ও নম্বর (প্রতি লাইনে একটি)', 'Bond series & number (one per line)'), `<textarea name="bondNos" rows="4" required data-input="addPrev" placeholder="${esc(L('যেমন:\nঘ ০৩৪৫৬৭৮\nচ ১২৩৪৫৬৭', 'e.g.\nA 0345678\nB 1234567'))}">${esc(d.bondNos || '')}</textarea>`, L('প্রতিটি ১০০ টাকা; কারো নামে নয়, নমিনি/সুদ/মেয়াদ নেই', 'Each ৳100; no name, nominee, interest or term')) : ''}
    </section>
    <div class="prev" id="prev"></div>
-   ${s.bond ? '' : `<details class="card"><summary>${esc(L('আরও তথ্য (ঐচ্ছিক)', 'More details (optional)'))}</summary><div style="margin-top:12px">
+   ${s.bond ? '' : `<details class="card"><summary><i class="t3"></i> ${esc(L('আরও তথ্য (ঐচ্ছিক)', 'More details (optional)'))}</summary><div style="margin-top:12px">
     ${s.bond ? '' : fld(L('হিসাব নম্বর', 'Account number'), `<input name="accNo" value="${esc(d.accNo)}" inputmode="numeric">`)}
     ${fld(L('শাখা', 'Branch'), `<input name="branch" value="${esc(d.branch)}">`)}
     ${d.type === 'loan' ? fld(L('গ্যারান্টর (ঐচ্ছিক)', 'Guarantor (optional)'), `<input name="guarantor" value="${esc(d.guarantor || '')}" list="dlPerson">`) + fld(L('জামানত / মর্টগেজ (ঐচ্ছিক)', 'Collateral / mortgage (optional)'), `<input name="collateral" value="${esc(d.collateral || '')}" placeholder="${esc(L('যেমন: গাড়ি, ফ্ল্যাট, জমি', 'e.g. car, flat, land'))}">`) + lienBox(d) : ''}
@@ -182,6 +187,7 @@ submits.addSave = async f => {
     errs.forEach(k => $(`[name=${k === 'term' ? 'ty' : k === 'nominee' ? 'nomPct' : k}]`)?.closest('.fld')?.classList.add('bad'));
     e.innerHTML = `${icon('warn')} ${esc(L('এই ঘরগুলো পূরণ করুন: ', 'Please fill: ') + errs.map(k => names[k]).join(', '))}`; const f1 = $(`[name=${errs[0] === 'term' ? 'ty' : errs[0]}]`); f1?.focus(); f1?.closest('.fld')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return;
   }
+  if (!editing) { const same = activeRows().find(x => x.a.type === acc.type && (x.a.bank || '') === (acc.bank || '') && Number(x.a.principal) === Number(acc.principal) && (x.a.start || '') === (acc.start || '')); if (same && !(await confirmSheet({ title: L('একই হিসাব আগে থেকেই আছে', 'Looks like a duplicate'), text: L('একই ব্যাংক, ধরন, টাকা ও তারিখের একটি হিসাব আগে থেকেই আছে। তবুও যোগ করবেন?', 'An account with the same bank, type, amount and date already exists. Add anyway?'), ok: L('হ্যাঁ, যোগ করুন', 'Yes, add') }))) return; }
   if (!editing && ((acc.rate > 25) || (acc.principal > 0 && acc.principal < 100))) { if (!(await confirmSheet({ title: L('সংখ্যাটা ঠিক আছে তো?', 'Is this number right?'), text: acc.rate > 25 ? L(`সুদের হার ${acc.rate}% খুব বেশি মনে হচ্ছে।`, `A rate of ${acc.rate}% looks very high.`) : L('টাকার পরিমাণ খুব কম মনে হচ্ছে।', 'The amount looks very small.'), ok: L('হ্যাঁ, ঠিক আছে', 'Yes, it is right') }))) return; }
   if (acc.scheme) {                         // savings-certificate limits, per person
     const { a, all } = ctxFor(acc), p = plan(a, all.filter(x => x.id !== a.id), rulesOf(settings()), settings());

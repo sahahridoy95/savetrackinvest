@@ -9,7 +9,7 @@ import { badgeChips } from '../badges.js';
 import { esc, todayISO } from '../util.js';
 import { icon, acts, tickSvg, sheet } from '../ui.js';
 import { clsCard, clsSheetHtml } from '../cls.js';
-import { sipAmtOn, activeRows, totals, alerts, profile, typeUI, hiddenCount, rows, find, accTitle, bankShort, history, sipDue, isFund, pendingFlow, shortfalls, accRows, fundRows } from '../data.js';
+import { sipAmtOn, activeRows, totals, alerts, profile, typeUI, hiddenCount, rows, find, accTitle, bankShort, history, sipDue, isFund, pendingFlow, shortfalls, accRows, fundRows, completeness } from '../data.js';
 import { applyFlow, KIND } from './wallet.js';
 import { diffDays } from '../util.js';
 import { go, rerender } from '../main.js';
@@ -117,11 +117,12 @@ export function html() {
     ${wishCard(p)}${profAsk(p)}
     ${tdl.length ? `<div class="sec"><h3>${esc(L('করণীয়', 'To do'))}</h3><span class="badge warn">${esc(fmtNum(tdl.length + n2))}</span></div><div class="card tday"><div class="th">${emo('point', 54)}<div><b>${esc(L('আজ কী করবেন', 'Today'))}</b><small class="mut">${esc(L('শুধু আজকের কাজ — হয়ে গেলে সরে যাবে', 'Only today’s items — they vanish once done'))}</small></div></div>${tdl.join('')}</div>${renewMany()}` : (n2 ? `<div class="sec"><h3>${esc(L('করণীয়', 'To do'))}</h3><span class="badge warn">${esc(fmtNum(n2))}</span></div>` : '')}
     ${n2 ? sf2.map(shortTodo).join('') + flowGroup(pf2) + sd2.map(sipTodo).join('') + al2.map(todo).join('') : ''}
-    ${infos.slice(0, 2).join('')}
+    ${infos.slice(0, 2).join('')}${incompleteHint()}
     ${clsCard()}
     ${inflowCard()}<div class="sec"><h3>${esc(L('কোথায় রাখা আছে', 'Where it sits'))}</h3></div><button class="tapcard" data-act="go" data-to="chart/alloc" style="display:block;width:100%;padding:0;background:none;border:0;text-align:inherit;color:inherit">${donut(t, false)}</button>${hiddenCount() ? note(hiddenCount()) : ''}`;
   return { title: '', body, after: el => { bindEarn(el); refreshToday(); } };
 }
+const incompleteHint = () => { const bad = activeRows().filter(x => completeness(x.a).pct < 70); return bad.length ? `<button class="card hintc" data-act="go" data-to="a/${esc(bad[0].a.id)}"><b>${esc(L(`${fmtNum(bad.length)}টি হিসাবের তথ্য অসম্পূর্ণ`, `${bad.length} account(s) need more details`))}</b><small class="mut">${esc(L('নমিনি, হিসাব নম্বর ইত্যাদি যোগ করে নিন', 'Add nominee, account number etc.'))}</small></button>` : ''; };
 /* first week of a month: what changed during the month that just ended */
 function monthCard() {
   try {

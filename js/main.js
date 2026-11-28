@@ -35,7 +35,9 @@ import { offerPush, syncPush } from './push.js';
 import { autoBackup } from './autobak.js';
 import * as People from './pages/people.js';
 import { snapToday } from './snap.js';
-import { startCloud } from './cloud.js';
+import { startCloud, onCloud, cloud } from './cloud.js';
+const paintDot = () => { const e = document.getElementById('sdot'); if (e) { e.dataset.s = cloud.state; e.title = ({ ok: L('সিঙ্ক হয়েছে', 'Synced'), syncing: L('সিঙ্ক হচ্ছে…', 'Syncing…'), offline: L('অফলাইন — ইন্টারনেট এলে নিজে সিঙ্ক হবে', 'Offline — will sync when online') })[cloud.state] || ''; } };
+onCloud(paintDot); setInterval(paintDot, 3000);
 import { initUpdates } from './update.js';
 
 const MAIN = ['home', 'assets', 'liabs', 'accounts', 'funds', 'cards', 'loans', 'lends', 'borrows', 'menu', 'settings'];
@@ -63,7 +65,7 @@ export function applyLook() {
   const mode = p?.mode || 'light';
   h.dataset.scheme = mode === 'dark' || mode === 'black' || (mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; h.dataset.black = mode === 'black' ? 'on' : '';
   { const mo = new Date().getMonth() + 1; h.dataset.season = mo >= 6 && mo <= 9 ? 'rain' : mo === 12 || mo <= 2 ? 'winter' : 'summer'; }
-  h.dataset.size = p?.bigText ? 'l' : 'm'; h.dataset.motion = 'on';
+  h.dataset.size = p?.bigText ? 'l' : 'm'; h.dataset.motion = (matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 2)) ? 'off' : 'on';
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', h.dataset.scheme === 'dark' ? '#0a1b19' : '#eef5ef');
   try { screen.orientation?.lock?.('portrait').catch(() => {}); } catch {}
 }
@@ -84,7 +86,7 @@ acts.back = el => back(el?.dataset?.to);
 function header() {
   const p = profileById(S.profileId), name = p?.name || '';
   if (MAIN.includes(route.name)) {
-    return `<header class="top"><button class="brandmark" data-act="homeRefresh" aria-label="${esc(L('হোমে যান', 'Go home'))}">${LOGO(34)}<b class="gold">Save, Track, &amp; Invest</b></button>
+    return `<header class="top"><button class="brandmark" data-act="homeRefresh" aria-label="${esc(L('হোমে যান', 'Go home'))}">${LOGO(34)}<b class="gold">Save, Track, &amp; Invest</b><i id="sdot" class="sdot"></i></button>
       <button class="ib" data-act="toggleHide" aria-label="${esc(L('অঙ্ক লুকান', 'Hide amounts'))}">${icon(isHidden() ? 'eyeoff' : 'eye')}</button>
       <button class="ib" data-act="openSearch" aria-label="${esc(L('খুঁজুন', 'Search'))}">${icon('search')}</button>
       <button class="ib" data-act="lockNow" aria-label="${esc(L('লক করুন', 'Lock'))}">${icon('lock')}</button>
