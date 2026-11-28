@@ -19,7 +19,7 @@ export const card = x => {
   const sub = [bankShort(a.bank), last4(a)].filter(Boolean).join(' · ');
   const dl = r.daysLeft, cd = r.maturity && a.status !== 'closed' ? (r.matured ? ['bad', L('⚠️ মেয়াদ শেষ', '⚠️ Matured')] : dl <= 0 ? ['ok', L('✅ আজ মেয়াদ', '✅ Matures today')] : dl <= 45 ? ['warn', L(`⏳ ${fN(dl)} দিনে`, `⏳ in ${fN(dl)} days`)] : null) : null;
   const st = (cd && r.kind !== 'inst') ? '' : statusLine(x);
-  const rib = a.status !== 'closed' && lienOf(a.id) ? L('🔒 লিয়েনে', '🔒 Lien') : cd && cd[0] === 'warn' ? L('শিগগির শেষ', 'Ending soon') : '';
+  const rib = a.status !== 'closed' && lienOf(a.id) ? L('🔒 লিয়েনে', '🔒 Lien') : '';
   return `<button class="acc crw" style="--tc:${col};${brandStyle(a.bank)}" data-act="go" data-to="a/${esc(a.id)}">${rib ? `<i class="rib">${esc(rib)}</i>` : ''}${bankBadge(a)}<span class="nm"><b>${esc(accTitle(a))}${a.nick ? '' : hintBtn(a.type)}</b><small>${esc(sub || holders(a))}</small>${cd || late || st ? `<small class="stt">${cd ? `<span class="cd ${cd[0]}">${esc(cd[1])}</span> ` : ''}${late ? `<span class="badge bad">${esc(L('কিস্তি বাকি', 'overdue'))}</span> ` : ''}${esc(st)}</small>` : ''}</span>
     <span class="am"><b>${esc(fmtMoney(Math.round(live ? n.value : n.invested)))}</b><small>${esc(live ? L('আজকের ব্যালেন্স', 'balance today') : r.kind === 'inst' ? L('জমা', 'deposited') : L('আসল', 'principal'))}</small></span>${pr != null ? ring(pr, { size: 42, color: col, late }) : '<span></span>'}</button>`;
 };

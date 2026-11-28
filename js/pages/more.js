@@ -32,9 +32,7 @@ import { addDemo, demoCount, removeDemo } from '../demo.js';
 /* ---------------- Menu ---------------- */
 const TILES = [
   ['records', 'receipt', '#e8590c', ['রেকর্ড ও স্টেটমেন্ট', 'Records & statements'], ['আর্থিক তথ্যপত্র ও কর-বছর', 'Financial & tax-year statements']],
-  ['today', 'check', '#e8590c', ['আজ কী করব', 'What to do today'], ['আজ ও এই মাসের সব করণীয় এক জায়গায়', 'Everything due, grouped by day']],
-  ['recap', 'chart', '#12b886', ['বছরের সারাংশ', 'Year recap'], ['গত ১২ মাসের হিসাব, শেয়ার করা যায়', 'Last 12 months in a card, shareable']],
-  ['calendar', 'cal', '#1098ad', ['ক্যালেন্ডার', 'Calendar'], ['কিস্তি ও মেয়াদের দিন এক নজরে', 'Due dates at a glance']],
+  ['today', 'check', '#e8590c', ['আজ · ক্যালেন্ডার · সারাংশ', 'Today · Calendar · Recap'], ['করণীয়, তারিখ ও বছরের হিসাব এক জায়গায়', 'To-do, dates and year summary together']],
   ['backup', 'lock', '#1c7ed6', ['নিরাপত্তা ও তথ্য', 'Security & data'], ['অটো-ব্যাকআপ, পিন, আঙুলের ছাপ, ইমেইল রিকভারি', 'Backup, PIN, fingerprint, email recovery']],
   ['settings', 'sliders', '#2f9e44', ['সেটিংস', 'Settings'], ['ভাষা, থিম, রং, কর-বছর ও নিয়ম', 'Language, theme, colour, tax year & rules']],
   ['about', 'info', '#845ef7', ['অ্যাপ সম্পর্কে', 'About the app'], ['সংস্করণ, আপডেট, গোপনীয়তা', 'Version, update, privacy']],

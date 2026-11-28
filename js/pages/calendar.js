@@ -1,7 +1,7 @@
 // Calendar: a month grid with a dot on every day something is due (instalments, maturities, EMIs); tap a day to list them.
 import { L, fmtNum, fmtMoney, fmtDate } from '../i18n.js';
 import { esc, todayISO } from '../util.js';
-import { icon, acts } from '../ui.js';
+import { icon, acts, triTabs } from '../ui.js';
 import { accRows, accTitle } from '../data.js';
 import { remindersOf } from '../calc.js';
 import { rerender, go } from '../main.js';
@@ -23,7 +23,7 @@ export const Calendar = { html() {
     return `<button class="cd${d === t ? ' today' : ''}${d === sel ? ' sel' : ''}" data-act="calDay" data-d="${d}"><b>${fmtNum(k + 1)}</b><span>${its.slice(0, 3).map(i => `<u style="background:${COL[i.kind] || '#888'}"></u>`).join('')}</span></button>`; })];
   const list = sel ? (by[sel] || []) : items;
   const kn = KN();
-  return { title: L('ক্যালেন্ডার', 'Calendar'), body: `<div class="card"><div class="calh"><button class="ib" data-act="calMove" data-d="-1" aria-label="prev">${icon('back')}</button><b>${esc(L(MN[m - 1][0], MN[m - 1][1]))} ${fmtNum(y)}</b><button class="ib" data-act="calMove" data-d="1" aria-label="next" style="transform:scaleX(-1)">${icon('back')}</button></div>
+  return { title: L('ক্যালেন্ডার', 'Calendar'), body: triTabs('calendar') + `<div class="card"><div class="calh"><button class="ib" data-act="calMove" data-d="-1" aria-label="prev">${icon('back')}</button><b>${esc(L(MN[m - 1][0], MN[m - 1][1]))} ${fmtNum(y)}</b><button class="ib" data-act="calMove" data-d="1" aria-label="next" style="transform:scaleX(-1)">${icon('back')}</button></div>
     <div class="calg">${L('রবি|সোম|মঙ্গল|বুধ|বৃহ|শুক্র|শনি', 'Sun|Mon|Tue|Wed|Thu|Fri|Sat').split('|').map(w => `<small>${esc(w)}</small>`).join('')}${cells.join('')}</div></div>
     <div class="sec"><h3>${esc(sel ? fmtDate(sel) : L('এই মাসে', 'This month'))}</h3></div>
     ${list.length ? list.map(i => `<button class="acc crw" style="--tc:${COL[i.kind] || '#888'}" data-act="go" data-to="a/${esc(i.a.id)}"><span class="tic" style="--c:${COL[i.kind] || '#888'}">${icon('cal')}</span><span class="nm"><b>${esc(accTitle(i.a))}</b><small>${esc(kn[i.kind] || '')} · ${esc(fmtDate(i.date))}</small></span><span class="am"><b></b></span><span class="gnx">${icon('next')}</span></button>`).join('') : `<div class="card empty"><p class="mut">${esc(L('এই দিনে বা মাসে কিছু নেই।', 'Nothing here.'))}</p></div>`}` };
