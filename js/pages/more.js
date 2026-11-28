@@ -32,6 +32,7 @@ import { addDemo, demoCount, removeDemo } from '../demo.js';
 /* ---------------- Menu ---------------- */
 const TILES = [
   ['records', 'receipt', '#e8590c', ['রেকর্ড ও স্টেটমেন্ট', 'Records & statements'], ['আর্থিক তথ্যপত্র ও কর-বছর', 'Financial & tax-year statements']],
+  ['calendar', 'cal', '#1098ad', ['ক্যালেন্ডার', 'Calendar'], ['কিস্তি ও মেয়াদের দিন এক নজরে', 'Due dates at a glance']],
   ['backup', 'lock', '#1c7ed6', ['নিরাপত্তা ও তথ্য', 'Security & data'], ['অটো-ব্যাকআপ, পিন, আঙুলের ছাপ, ইমেইল রিকভারি', 'Backup, PIN, fingerprint, email recovery']],
   ['settings', 'sliders', '#2f9e44', ['সেটিংস', 'Settings'], ['ভাষা, থিম, রং, কর-বছর ও নিয়ম', 'Language, theme, colour, tax year & rules']],
   ['about', 'info', '#845ef7', ['অ্যাপ সম্পর্কে', 'About the app'], ['সংস্করণ, আপডেট, গোপনীয়তা', 'Version, update, privacy']],

@@ -1,7 +1,7 @@
 // Chart pages: every graph opens on its own page, where it can be tapped / dragged. The Home screen only shows quiet summary cards.
 import { L, fmtMoney, fmtShort, fmtNum, fmtDate, typeName } from '../i18n.js';
 import { esc, todayISO } from '../util.js';
-import { icon, acts, $ } from '../ui.js';
+import { icon, acts, inputs, $ } from '../ui.js';
 import { activeRows, totals, history, accTitle, alerts, typeUI } from '../data.js';
 import { donut } from './home.js';
 import { liabParts, liabHistory } from './hub.js';
@@ -40,7 +40,7 @@ function wealth() {
   <div class="tl3" id="cvL">${legend}</div>
   <div class="tcrow"><span class="mut sm">${esc(L('আঙুল টেনে যেকোনো মাসের মান দেখুন', 'Drag along the lines to see any month'))}</span></div>
   <div class="chg ${diff >= 0 ? 'up' : 'dn'}"><span>${esc(L('এই সময়ে পরিবর্তন', 'Change in this period'))}</span><b>${diff >= 0 ? '+' : '−'}${esc(fmtMoney(Math.round(Math.abs(diff))))}${a > 0 ? ` · ${esc(fmtNum(Math.abs(pc).toFixed(0)))}%` : ''}</b></div>
-  ${soonBand()}</div>${(() => { const lb = liabParts(); return lb.total ? netCard(pts[n].v, lb.total) : ''; })()}`,
+  ${soonBand()}</div>${(() => { const lb = liabParts(); return lb.total ? netCard(pts[n].v, lb.total) : ''; })()}${forecast(pts[n].v)}`,
   after: root => { const sv = root.querySelector('#bigspark'); if (!sv) return; const P = JSON.parse(sv.dataset.pts), hl = sv.dataset.hasl === '1';
     const mv = e => { const r = sv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 320; let k = 0, best = 1e9; P.forEach((p, i) => { const dd = Math.abs(p[4] - x); if (dd < best) { best = dd; k = i; } });
       const c = sv.querySelector('#cvX'); c.setAttribute('x1', P[k][4]); c.setAttribute('x2', P[k][4]); c.style.opacity = 1;
@@ -48,6 +48,12 @@ function wealth() {
       $('#cvD').textContent = fmtDate(P[k][0]) + (hl ? ` · ${L('সম্পদ', 'Assets')} ${fmtMoney(P[k][1])} · ${L('দায়', 'Liab.')} ${fmtMoney(P[k][2])}` : ''); };
     sv.addEventListener('pointerdown', mv); sv.addEventListener('pointermove', mv); sv.addEventListener('click', mv); sv.style.touchAction = 'pan-y'; } };
 }
+
+/* ----- forecast: today's wealth grown at the average rate of the accounts that pay interest; no new deposits assumed ----- */
+const avgRate = () => { const r = activeRows().filter(x => Number(x.a.rate) > 0 && Number(x.a.principal) > 0); const w = r.reduce((s, x) => s + Number(x.a.principal), 0); return w ? r.reduce((s, x) => s + Number(x.a.rate) * Number(x.a.principal), 0) / w : 0; };
+const fcVal = (v, y) => Math.round(v * Math.pow(1 + avgRate() / 100, y));
+function forecast(v) { const r = avgRate(); if (!r || v <= 0) return ''; return `<div class="card" id="fc" data-v="${Math.round(v)}" data-r="${r}"><div class="chv"><b id="fcV">${esc(fmtMoney(fcVal(v, 5)))}</b><small id="fcT">${esc(L('৫ বছর পরে (আন্দাজ)', 'In 5 years (estimate)'))}</small></div><input type="range" min="1" max="10" value="5" data-input="fcRange" style="width:100%"><small class="mut">${esc(L(`গড় সুদের হার ${fmtNum(r.toFixed(1))}% ধরে, নতুন জমা ছাড়া — শুধু আন্দাজ, নিশ্চিত নয়`, `At an average ${r.toFixed(1)}% a year, no new deposits — an estimate only`))}</small></div>`; }
+inputs.fcRange = el => { const c = document.getElementById('fc'); if (!c) return; const y = Number(el.value); $('#fcV').textContent = fmtMoney(Math.round(Number(c.dataset.v) * Math.pow(1 + Number(c.dataset.r) / 100, y))); $('#fcT').textContent = L(`${fmtNum(y)} বছর পরে (আন্দাজ)`, `In ${y} years (estimate)`); };
 
 /* ----- money coming: bars split into interest / principal, tap a month ----- */
 function inflowPage() {

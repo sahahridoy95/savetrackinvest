@@ -706,3 +706,13 @@ html[data-motion=off] *{animation-duration:.01ms!important}
 .thb{border:0;background:none;padding:3px;border-radius:50%;cursor:pointer}.thb .swatch{width:30px;height:30px;display:block}.thb.on{box-shadow:0 0 0 2px var(--ac),0 4px 12px color-mix(in srgb,var(--ac) 40%,transparent)}
 :root[data-scheme=light] .dock button.t.on{color:color-mix(in srgb,var(--ac) 62%,#000)}
 :root[data-scheme=light] .dock button.t{font-weight:700}
+.calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.calg>small{color:var(--mut);font-size:.7rem;padding:4px 0}
+.cd{border:0;background:none;border-radius:12px;padding:6px 0 4px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;color:var(--ink);min-height:44px}
+.cd b{font-size:.86rem}.cd span{display:flex;gap:2px;height:5px}.cd u{width:5px;height:5px;border-radius:50%}
+.cd.today{background:color-mix(in srgb,var(--ac) 16%,transparent);font-weight:700}.cd.sel{background:var(--acg);color:var(--ac-ink)}
+/* curved coloured header band behind every page's top (follows the chosen theme) */
+#app::before{content:'';position:absolute;left:0;right:0;top:0;height:178px;z-index:-1;pointer-events:none;border-radius:0 0 44px 44px;
+ background:radial-gradient(120px 90px at 88% 20%,color-mix(in srgb,var(--ac) 30%,transparent),transparent 70%),linear-gradient(170deg,color-mix(in srgb,var(--ac) 26%,transparent),color-mix(in srgb,var(--ac) 5%,transparent) 75%,transparent)}
+/* corner ribbon for lien / soon-ending rows */
+.crw{position:relative;overflow:hidden}.rib{position:absolute;top:9px;right:-26px;transform:rotate(38deg);background:linear-gradient(90deg,#f2b134,#ffd36b);color:#4a3200;font-size:.58rem;font-weight:800;padding:2px 28px;letter-spacing:.2px;pointer-events:none}

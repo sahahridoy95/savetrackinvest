@@ -6,18 +6,21 @@ import { hintBtn } from '../typehelp.js';
 import { esc } from '../util.js';
 import { icon, acts, inputs, changes, submits, sheet, closeSheet, fld } from '../ui.js';
 import { todayISO, addDays } from '../util.js';
-import { GROUPS, accRows as activeRows, nowOf, statusLine, progressOf, typeUI, accTitle, bankBadge, last4, holders, bankShort } from '../data.js';
+import { GROUPS, accRows as activeRows, nowOf, statusLine, lienMap, progressOf, typeUI, accTitle, bankBadge, last4, holders, bankShort } from '../data.js';
 import { rerender } from '../main.js';
 import { ring } from '../ui.js';
 import { brandStyle } from '../brand.js';
 import { fmtNum as fN } from '../i18n.js';
 
+let _lm = null, _lt = 0;
+const lienOf = id => { if (!_lm || Date.now() - _lt > 300) { _lm = lienMap(); _lt = Date.now(); } return _lm[id]; };
 export const card = x => {
   const { a, r } = x, n = nowOf(x), [, col] = typeUI(a.type), pr = progressOf(x), late = r.prog?.overdue > 0, live = r.kind === 'open';
   const sub = [bankShort(a.bank), last4(a)].filter(Boolean).join(' · ');
   const dl = r.daysLeft, cd = r.maturity && a.status !== 'closed' ? (r.matured ? ['bad', L('⚠️ মেয়াদ শেষ', '⚠️ Matured')] : dl <= 0 ? ['ok', L('✅ আজ মেয়াদ', '✅ Matures today')] : dl <= 45 ? ['warn', L(`⏳ ${fN(dl)} দিনে`, `⏳ in ${fN(dl)} days`)] : null) : null;
   const st = (cd && r.kind !== 'inst') ? '' : statusLine(x);
-  return `<button class="acc crw" style="--tc:${col};${brandStyle(a.bank)}" data-act="go" data-to="a/${esc(a.id)}">${bankBadge(a)}<span class="nm"><b>${esc(accTitle(a))}${a.nick ? '' : hintBtn(a.type)}</b><small>${esc(sub || holders(a))}</small>${cd || late || st ? `<small class="stt">${cd ? `<span class="cd ${cd[0]}">${esc(cd[1])}</span> ` : ''}${late ? `<span class="badge bad">${esc(L('কিস্তি বাকি', 'overdue'))}</span> ` : ''}${esc(st)}</small>` : ''}</span>
+  const rib = a.status !== 'closed' && lienOf(a.id) ? L('🔒 লিয়েনে', '🔒 Lien') : cd && cd[0] === 'warn' ? L('শিগগির শেষ', 'Ending soon') : '';
+  return `<button class="acc crw" style="--tc:${col};${brandStyle(a.bank)}" data-act="go" data-to="a/${esc(a.id)}">${rib ? `<i class="rib">${esc(rib)}</i>` : ''}${bankBadge(a)}<span class="nm"><b>${esc(accTitle(a))}${a.nick ? '' : hintBtn(a.type)}</b><small>${esc(sub || holders(a))}</small>${cd || late || st ? `<small class="stt">${cd ? `<span class="cd ${cd[0]}">${esc(cd[1])}</span> ` : ''}${late ? `<span class="badge bad">${esc(L('কিস্তি বাকি', 'overdue'))}</span> ` : ''}${esc(st)}</small>` : ''}</span>
     <span class="am"><b>${esc(fmtMoney(Math.round(live ? n.value : n.invested)))}</b><small>${esc(live ? L('আজকের ব্যালেন্স', 'balance today') : r.kind === 'inst' ? L('জমা', 'deposited') : L('আসল', 'principal'))}</small></span>${pr != null ? ring(pr, { size: 42, color: col, late }) : '<span></span>'}</button>`;
 };
 const filt = () => ui.filter || {};
