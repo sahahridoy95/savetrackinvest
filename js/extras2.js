@@ -80,7 +80,9 @@ acts.installApp = async () => { if (!deferred) return; deferred.prompt(); try { 
 
 /* ---- a friendly note when something breaks, with one tap to copy the details ---- */
 let shown = false;
+const STALE = /does not provide an export|Importing a module script failed|dynamically imported module|Unexpected token/;
 function oops(msg, stack) {
+  if (STALE.test(String(msg))) { try { if (!sessionStorage.getItem('sti_rl')) { sessionStorage.setItem('sti_rl', '1'); caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))).finally(() => navigator.serviceWorker?.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))).finally(() => location.reload())); return; } } catch { /* fall through */ } }
   if (shown) return; shown = true;
   const b = document.createElement('div'); b.id = 'oops'; b.innerHTML = `<span>${esc(L('কিছু একটা ভুল হয়েছে। অ্যাপ চলছে, তবে ভুলের বিবরণ কপি করে পাঠাতে পারেন।', 'Something went wrong. The app keeps running — you can copy the details and send them.'))}</span><button class="btn xs" data-o="copy">${esc(L('কপি', 'Copy'))}</button><button class="btn xs soft" data-o="x">✕</button>`;
   b.addEventListener('click', e => { const t = e.target.closest('[data-o]')?.dataset.o; if (t === 'x') { b.remove(); shown = false; } if (t === 'copy') { try { navigator.clipboard.writeText(`${msg}\n${stack || ''}\n${navigator.userAgent}`); toast(L('কপি হয়েছে ✓', 'Copied ✓')); } catch { /* ignore */ } } });

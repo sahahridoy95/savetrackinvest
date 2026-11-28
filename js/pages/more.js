@@ -151,7 +151,7 @@ acts.profDel = async el => {
 /* ---------------- About ---------------- */
 export const About = { html() {
   return { title: L('অ্যাপ সম্পর্কে', 'About'), body: `<div class="card" style="text-align:center">${LOGO(84)}<h2 style="margin-top:12px">Save, Track, &amp; Invest</h2><p class="mut">${esc(L('সংস্করণ ', 'Version '))}${esc(localDigits(APP_VERSION))}</p></div>
-    <div class="card">${kv(L('ডেভেলপড বাই', 'Developed by'), 'theagency95')}${kv(L('ডেভেলপড উইথ', 'Developed with'), 'Claude · Vercel')}</div>
+    <div class="card">${kv(L('ডেভেলপার', 'Developer'), 'Hridoy Saha')}${kv(L('ডেভেলপড উইথ', 'Developed with'), 'Claude · Vercel')}</div>
     <div id="wnBox"></div>
     ${shareHtml()}
     <div class="card"><p class="mut sm">${esc(L('গোপনীয়তা: আপনার তথ্য ফোনেই পাসওয়ার্ড দিয়ে এনক্রিপ্ট হয়, তারপর নিরাপদ ক্লাউডে ব্যাকআপ হয় — পাসওয়ার্ড ছাড়া কেউ পড়তে পারে না। ছবি ও PDF এই ডিভাইসেই পড়া হয়।', 'Privacy: your data is encrypted on the phone with your password, then backed up to a secure cloud — nobody can read it without the password. Photos and PDFs are read on the device.'))}</p><a class="btn soft block" style="margin-top:10px" href="mailto:sahahridoy95@gmail.com?subject=${encodeURIComponent('Save, Track, & Invest — ' + APP_VERSION)}">${icon('mail')} ${esc(L('সমস্যা জানান', 'Report a problem'))}</a></div>
