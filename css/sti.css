@@ -819,3 +819,7 @@ html[data-motion=off] *{animation-duration:.01ms!important}
 
 .screen .pin{text-align:center;letter-spacing:.7em;font-size:1.6rem;font-weight:800;color:var(--ac);padding-left:.7em}
 .todo .btn.xs{background:color-mix(in srgb,var(--ac) 62%,#000)!important;color:#fff!important}
+
+.dtabs{display:flex;gap:6px;padding:4px;margin:10px 0;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--ac) 8%,var(--bg))}
+.dtabs button{flex:1;border:0;background:transparent;color:inherit;font-weight:700;padding:9px 6px;border-radius:999px;font-size:.86rem}
+.dtabs button.on{background:color-mix(in srgb,var(--ac) 62%,#000);color:#fff}
