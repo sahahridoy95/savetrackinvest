@@ -53,7 +53,7 @@ export function html(id) {
     const grp = sect(L('সম্পদ', 'Assets'), true) + GROUPS.map(g => `${sect(L(g.bn, g.en))}<div class="kinds">${g.types.filter(k => !HIDDEN_TYPES.includes(k)).map(btn).join('')}${g.id === 'bank' ? `<button class="kind" data-act="lendForm" data-dir="lend"><span class="tic" style="--c:#12b886">${icon('user')}</span>${esc(L('ব্যক্তিকে ধার দেওয়া', 'Lent to a person'))}</button>` : ''}</div>`).join('') + sect(L('দায়', 'Liabilities'), true) + `${sect(L('কার্ড', 'Cards'))}<div class="kinds"><button class="kind" data-act="cardForm"><span class="tic" style="--c:#7048e8">${icon('card')}</span>${esc(L('ক্রেডিট কার্ড', 'Credit card'))}</button></div>${sect(L('ঋণ', 'Loan'))}<div class="kinds"><button class="kind" data-act="pickKind" data-k="loan"><span class="tic" style="--c:#e8590c">${icon('coin')}</span>${esc(L('ব্যাংক ও প্রতিষ্ঠান থেকে', 'From bank & institution'))}</button><button class="kind" data-act="lendForm" data-dir="borrow"><span class="tic" style="--c:#f08c00">${icon('user')}</span>${esc(L('ব্যক্তির কাছ থেকে', 'From a person'))}</button></div>`;
     return { title, body: `<div class="steps"><i class="on"></i><i></i></div><h2>${esc(L('কী যোগ করবেন?', 'What are you adding?'))}</h2><input class="kfind" data-input="kindFind" placeholder="${esc(L('খুঁজুন — যেমন FDR, ঋণ, শেয়ার', 'Search — e.g. FDR, loan, shares'))}" autocomplete="off">${recent().filter(k => !HIDDEN_TYPES.includes(k)).length ? sect(L('সাম্প্রতিক', 'Recent')) + `<div class="kinds">${recent().filter(k => !HIDDEN_TYPES.includes(k)).map(btn).join('')}</div>` : ''}${grp}${importCard()}` };
   }
-  return { title, body: form(), after: () => { preview(); } };
+  return { title, body: form(), after: () => { preview(); try { if (!editing) wizard(); } catch (e) { console.error(e); } } };
 }
 export function startCopy(a) { editing = null; draft = { ...toDraft(a), accNo: '', start: todayISO() }; step = 2; }
 const recent = () => { try { return JSON.parse(localStorage.getItem('sti_recent') || '[]'); } catch { return []; } };
@@ -227,3 +227,26 @@ changes.bankPredict = el => {
 acts.dayQ = el => { const f = document.querySelector('[name=start]'); if (!f) return; const v = Number(el.dataset.v), d = v === -30 ? addMonths(todayISO(), -1) : addDays(todayISO(), v); f.value = d; f.dispatchEvent(new Event('input', { bubbles: true })); preview(); };
 
 changes.freqPick = el => { const b = document.getElementById('payBox'); if (b) { b.hidden = el.value === 'maturity'; if (b.hidden) { const c = b.querySelector('input'); if (c) c.checked = false; } } preview(); };
+
+/* one step at a time: amount & dates first, then the essentials; the save button shows on the last step */
+function wizard() {
+  const f = document.getElementById('addForm'); if (!f || f.dataset.wz) return; f.dataset.wz = '1';
+  const kids = [...f.children], groups = []; let cur = null;
+  for (const k of kids) { if (k.classList.contains('tier')) { cur = { els: [k], t2: !!k.querySelector('.t2') }; groups.push(cur); } else if (k.classList.contains('sticky')) { cur = null; } else if (cur) cur.els.push(k); }
+  if (groups.length < 2) return;
+  groups.sort((a, b) => (b.t2 ? 1 : 0) - (a.t2 ? 1 : 0));
+  const sticky = f.querySelector('.sticky'), bar = document.createElement('div'); bar.className = 'wzbar'; f.prepend(bar);
+  const nav = document.createElement('div'); nav.className = 'wznav'; f.insertBefore(nav, sticky);
+  let i = 0;
+  const show = () => {
+    groups.forEach((g, k) => g.els.forEach(e => { e.hidden = k !== i; }));
+    bar.innerHTML = groups.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
+    sticky.hidden = i !== groups.length - 1;
+    nav.innerHTML = (i > 0 ? `<button type="button" class="btn soft" data-wz="-1">← ${esc(L('আগের', 'Back'))}</button>` : '') + (i < groups.length - 1 ? `<button type="button" class="btn" data-wz="1">${esc(L('পরের ধাপ', 'Next'))} →</button>` : '');
+    window.scrollTo({ top: 0 });
+  };
+  nav.addEventListener('click', e => { const b = e.target.closest('[data-wz]'); if (!b) return; const d = Number(b.dataset.wz);
+    if (d > 0) { const bad = [...groups[i].els.flatMap(el => [...el.querySelectorAll('input[required],select[required]')])].find(x => !x.closest('[hidden]') && !x.checkValidity()); if (bad) { bad.reportValidity(); return; } }
+    i = Math.max(0, Math.min(groups.length - 1, i + d)); show(); });
+  show();
+}

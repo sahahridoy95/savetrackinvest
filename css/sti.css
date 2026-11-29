@@ -773,7 +773,7 @@ html[data-motion=off] *{animation-duration:.01ms!important}
 .today .mb u b{font-weight:800}.today .mb .mbt{--tr:rgba(255,255,255,.3)}
 .hero .chev,.hero [class*=chev],.hero details summary::after{color:#fff!important;opacity:1!important}
 .hero small,.hero .mut{color:rgba(255,255,255,.9)!important}
-[data-pg=assets] .hero .lab::after{content:"";position:absolute;right:-6px;bottom:-4px;width:112px;height:130px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 140'%3E%3Cpath d='M60 138V70' stroke='%23fff' stroke-width='6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M60 100C42 96 34 86 32 74M60 86C76 82 84 72 86 60M60 118c-14-2-24-8-28-18' stroke='%23fff' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='60' cy='46' r='34' fill='%23fff'/%3E%3Ccircle cx='32' cy='66' r='20' fill='%23fff'/%3E%3Ccircle cx='88' cy='62' r='22' fill='%23fff'/%3E%3Ccircle cx='60' cy='46' r='6' fill='%23f2b134'/%3E%3Ccircle cx='40' cy='62' r='5' fill='%23f2b134'/%3E%3Ccircle cx='82' cy='52' r='5' fill='%23f2b134'/%3E%3C/svg%3E") no-repeat right bottom/contain;opacity:.12;pointer-events:none}
+[data-pg=assets] .hero .lab::after{content:"";position:absolute;right:10px;bottom:8px;width:104px;height:122px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 140'%3E%3Cellipse cx='60' cy='134' rx='38' ry='5' fill='%23000' opacity='.18'/%3E%3Cpath d='M56 134c1-20 1-36-1-54h10c-2 18-2 34-1 54z' fill='%238a5a2b'/%3E%3Cpath d='M60 100c-10-4-16-10-18-18M61 92c9-3 15-9 17-17' stroke='%238a5a2b' stroke-width='4' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='60' cy='44' r='32' fill='%2334a853'/%3E%3Ccircle cx='34' cy='64' r='22' fill='%232e9a4a'/%3E%3Ccircle cx='88' cy='62' r='24' fill='%2338b259'/%3E%3Ccircle cx='60' cy='70' r='20' fill='%232b8f46'/%3E%3Ccircle cx='50' cy='36' r='7' fill='%2352c878' opacity='.7'/%3E%3Ccircle cx='62' cy='38' r='6' fill='%23ffc233'/%3E%3Ccircle cx='38' cy='62' r='5.5' fill='%23ffc233'/%3E%3Ccircle cx='86' cy='52' r='6' fill='%23ffc233'/%3E%3Ccircle cx='70' cy='74' r='5' fill='%23ffc233'/%3E%3Ccircle cx='52' cy='78' r='5' fill='%23ffc233'/%3E%3C/svg%3E") no-repeat right bottom/contain;opacity:1;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
 .hero .lab{position:static}
 .hero,.today,.recap{position:relative;overflow:hidden}
 
@@ -823,3 +823,10 @@ html[data-motion=off] *{animation-duration:.01ms!important}
 .dtabs{display:flex;gap:6px;padding:4px;margin:10px 0;border:1px solid var(--line);border-radius:999px;background:color-mix(in srgb,var(--ac) 8%,var(--bg))}
 .dtabs button{flex:1;border:0;background:transparent;color:inherit;font-weight:700;padding:9px 6px;border-radius:999px;font-size:.86rem}
 .dtabs button.on{background:color-mix(in srgb,var(--ac) 62%,#000);color:#fff}
+
+.wzbar{display:flex;gap:5px;margin:0 0 12px}.wzbar i{flex:1;height:5px;border-radius:5px;background:color-mix(in srgb,var(--ac) 20%,var(--line))}.wzbar i.on{background:var(--ac)}
+.wznav{display:flex;gap:8px;margin:12px 0}.wznav .btn{flex:1;background:linear-gradient(135deg,color-mix(in srgb,var(--ac) 70%,#000),color-mix(in srgb,var(--ac) 45%,#000));color:#fff}.wznav .btn.soft{background:color-mix(in srgb,var(--ac) 10%,var(--bg));color:var(--ac)}
+
+:root{--tree:none}
+
+#story .sshare{align-self:flex-start;border:0;border-radius:99px;padding:12px 20px;font-weight:800;background:#fff3c4;color:#4a3500}
