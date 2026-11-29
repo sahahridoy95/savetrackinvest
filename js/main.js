@@ -61,7 +61,7 @@ let route = { name: 'home', id: '' }, lastKey = '';
 /* ---------- theme (per profile + per device) ---------- */
 export function applyLook() {
   const p = profileById(S.profileId), d = dev.get(), h = document.documentElement;
-  const accents = ['emerald', 'sapphire', 'sunset', 'violet', 'rose', 'gold', 'slate'];
+  const accents = ['emerald', 'sapphire', 'violet', 'slate', 'ash'];
   h.dataset.accent = accents.includes(p?.theme) ? p.theme : 'emerald';
   const mode = p?.mode || 'light';
   h.dataset.scheme = mode === 'dark' || mode === 'black' || (mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; h.dataset.black = mode === 'black' ? 'on' : '';
@@ -111,11 +111,12 @@ function render() {
   document.title = (out.title ? out.title + ' · ' : '') + 'Save, Track, & Invest';
   out.after?.($('main'));
   countUp(root, v => fmtMoney(Math.round(v)));
-  if (route.name === 'home') setTimeout(coach, 900);
+  if (route.name === 'home') setTimeout(() => waitCoach(0), 3400);
   setTimeout(() => { try { autoBondCheck(); syncPush(); autoBackup(); More.purgeArchive(); if (!location.hash.replace('#', '').startsWith('/add')) offerPush(); } catch (e) { console.error(e); } }, 4000);
 }
 /* first-time coach marks: three short spotlight steps, shown once */
 let coachStep = -1;
+const waitCoach = n => { if (coachStep >= 0) return; try { if (localStorage.getItem('sti_coach') === '1') return; } catch {} if (document.querySelector('#story,#sheet,.screen,#coach')) { if (n < 24) setTimeout(() => waitCoach(n + 1), 1500); return; } coach(); };
 const COACH = () => [['.dock .plus', L('এখান থেকে নতুন হিসাব যোগ করুন — FDR, DPS, ঋণ, কার্ড সব।', 'Add any new account from here — FDR, DPS, loans, cards.')], ['.dock button.t:nth-child(2)', L('সম্পদ পাতায় সব হিসাব সাজানো থাকে।', 'All your assets are listed on this page.')], ['.hero', L('এখানে আপনার মোট সম্পদ ও গত ১২ মাসের গতি দেখা যায়।', 'Your total wealth and 12-month trend live here.')]];
 function coach() {
   let seen = true; try { seen = localStorage.getItem('sti_coach') === '1'; } catch {}

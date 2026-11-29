@@ -26,7 +26,7 @@ export function show(done) {
   el.innerHTML = `<div class="screen"><div class="box stg">${LOGO(72)}<h2>${esc((() => { const h = new Date().getHours(); return h < 5 ? L('শুভ রাত্রি', 'Good night') : h < 12 ? L('শুভ সকাল', 'Good morning') : h < 17 ? L('শুভ দুপুর', 'Good afternoon') : h < 20 ? L('শুভ সন্ধ্যা', 'Good evening') : L('শুভ রাত্রি', 'Good night'); })())}, ${esc(S.user?.name || '')}</h2><p class="mut" style="margin:4px 0 18px">${esc(L('আপনার PIN দিন', 'Enter your PIN'))}</p>
     <form data-submit="unlock"><input name="p" type="password" class="pin" autocomplete="current-password" placeholder="••••" required autofocus><p class="err" id="lkErr"></p>
     <button class="btn block" type="submit">${esc(L('খুলুন', 'Unlock'))}</button></form>
-    ${bioOn() ? `<button class="btn soft block" data-act="lockBio" style="margin-top:12px">${icon('finger')} ${esc(L('ফিঙ্গারপ্রিন্ট / ফেস', 'Fingerprint / Face'))}</button>` : ''}
+    ${bioOn() ? `<button class="btn soft block bioic" data-act="lockBio" aria-label="${esc(L('ফিঙ্গারপ্রিন্ট', 'Fingerprint'))}" style="margin-top:12px">${icon('finger')}</button>` : ''}
     <button class="link" data-act="lockOut" style="margin-top:12px">${esc(L('অন্য ইউজার / লগআউট', 'Switch user / log out'))}</button></div></div>`;
   if (bioOn()) setTimeout(() => acts.lockBio({ auto: true }), 350);
 }

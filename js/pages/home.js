@@ -113,7 +113,7 @@ export function html() {
   const pts = history(12), many = pts.some(x => x.v > 0), n = al.length + sd.length + pf.length + sf.length;
   const infos = [monthCard(), milestone(t.value), yearEnd(), concNote(), weekCard()].filter(Boolean);
   const body = `${greet(p)}
-    <section class="hero"><i class="sun"></i><div class="lab">${esc(L('আজ পর্যন্ত আপনার মোট সম্পদ', 'YOUR WEALTH TODAY'))}</div><div class="big" data-count="${Math.round(t.value)}">${esc(fmtMoney(Math.round(t.value)))}</div>
+    <section class="hero"><div class="lab">${esc(L('আজ পর্যন্ত আপনার মোট সম্পদ', 'YOUR WEALTH TODAY'))}</div><div class="big" data-count="${Math.round(t.value)}">${esc(fmtMoney(Math.round(t.value)))}</div>
       ${many ? `<button class="sparkbtn" data-act="go" data-to="chart/wealth">${tri(pts)}${sparkNote(pts)}</button>` : ''}${earnLine()}${todayPrices(t.value)}<div class="two"><div class="mini"><small>${esc(L('নিজে জমা দিয়েছেন', 'You put in'))}</small><b>${esc(fmtShort(t.invested))}</b></div><div class="mini"><small>${esc(L('আজ পর্যন্ত আয়', 'Earned so far'))}</small><b>${esc(t.earned >= 0 ? '+ ' : '− ')}${esc(fmtShort(Math.abs(t.earned)))}</b></div></div></section>
     ${wishCard(p)}${profAsk(p)}
     ${tdl.length ? `<div class="sec"><h3>${esc(L('করণীয়', 'To do'))}</h3><span class="badge warn">${esc(fmtNum(tdl.length + n2))}</span></div><div class="card tday"><div class="th">${emo('point', 54)}<div><b>${esc(L('আজ কী করবেন', 'Today'))}</b><small class="mut">${esc(L('শুধু আজকের কাজ — হয়ে গেলে সরে যাবে', 'Only today’s items — they vanish once done'))}</small></div></div>${tdl.join('')}</div>${renewMany()}` : (n2 ? `<div class="sec"><h3>${esc(L('করণীয়', 'To do'))}</h3><span class="badge warn">${esc(fmtNum(n2))}</span></div>` : '')}
@@ -123,7 +123,7 @@ export function html() {
     ${inflowCard()}<div class="sec"><h3>${esc(L('কোথায় রাখা আছে', 'Where it sits'))}</h3></div><button class="tapcard" data-act="go" data-to="chart/alloc" style="display:block;width:100%;padding:0;background:none;border:0;text-align:inherit;color:inherit">${donut(t, false)}</button>${hiddenCount() ? note(hiddenCount()) : ''}`;
   return { title: '', body, after: el => { bindEarn(el); refreshToday(); } };
 }
-const incompleteHint = () => { if ((dev.get().hintHide || '') > todayISO()) return ''; const bad = activeRows().filter(x => completeness(x.a).pct < 70); return bad.length ? `<div class="card hintc"><button class="x" data-act="hintHide" aria-label="x">${icon('x')}</button><button class="hl" data-act="go" data-to="a/${esc(bad[0].a.id)}"><b>${esc(L(`${fmtNum(bad.length)}টি হিসাবের তথ্য অসম্পূর্ণ`, `${bad.length} account(s) need more details`))}</b><small class="mut">${esc(L('নমিনি, হিসাব নম্বর ইত্যাদি যোগ করে নিন', 'Add nominee, account number etc.'))}</small></button>` : ''; };
+const incompleteHint = () => { if ((dev.get().hintHide || '') > todayISO()) return ''; const bad = activeRows().filter(x => completeness(x.a).pct < 70); return bad.length ? `<div class="card hintc"><button class="x" data-act="hintHide" aria-label="x">${icon('x')}</button><button class="hl" data-act="go" data-to="a/${esc(bad[0].a.id)}"><b>${esc(L(`${fmtNum(bad.length)}টি হিসাবের তথ্য অসম্পূর্ণ`, `${bad.length} account(s) need more details`))}</b><small class="mut">${esc(L('নমিনি, হিসাব নম্বর ইত্যাদি যোগ করে নিন', 'Add nominee, account number etc.'))}</small></button></div>` : ''; };
 /* first week of a month: what changed during the month that just ended */
 function monthCard() {
   try {

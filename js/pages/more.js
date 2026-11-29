@@ -69,7 +69,7 @@ export const Security = { html() {
     <div class="set"><div><b>${esc(L('রিকভারি কোড', 'Recovery code'))}</b><small>${esc(hasRecovery() ? L('বানানো আছে', 'Made') : L('বানানো হয়নি — পিন ভুললে ডেটা ফেরত পাবেন না', 'Not made — you could lose data if you forget the PIN'))}</small></div><button class="btn xs soft" data-act="recMake">${esc(hasRecovery() ? L('নতুন', 'Renew') : L('বানান', 'Make'))}</button></div>
     <div class="set"><div><b>${esc(L('পিন বদলান', 'Change PIN'))}</b></div><button class="btn xs soft" data-act="pinChange">${icon('key')}</button></div>
     <div class="set"><div><b>${esc(L('সব হিসাব মুছুন', 'Delete all accounts'))}</b><small>${esc(L('আগে রিস্টোর পয়েন্ট রাখা হয়', 'A restore point is kept first'))}</small></div><button class="btn xs soft" style="color:var(--bad)" data-act="deleteAll">${icon('trash')}</button></div></div>
-    <div class="row2"><button class="btn soft" data-act="lockNow">${icon('lock')} ${esc(L('এখনই তালা', 'Lock now'))}</button><button class="btn soft" data-act="doLogout">${icon('out')} ${esc(L('লগআউট', 'Log out'))}</button></div>`, after: () => bioSupported().then(v => { const b = $('#bioRow'); if (b) b.hidden = !v; }) };
+    `, after: () => bioSupported().then(v => { const b = $('#bioRow'); if (b) b.hidden = !v; }) };
 } };
 acts.bioToggle = async el => {
   if (bioOn()) { dev.set({ bio: '', bioUser: '' }); saveSettings({ bio: false }); toast(L('বন্ধ হয়েছে', 'Off')); return rerender(); }
@@ -88,7 +88,7 @@ submits.pinGo = async f => {
 acts.doLogout = async () => { if (await confirmSheet({ title: L('লগআউট করবেন?', 'Log out?'), text: L('তথ্য মুছবে না। আবার পিন দিয়ে ঢুকতে হবে।', 'Data stays. You will need your PIN again.'), ok: L('লগআউট', 'Log out') })) logout(); };
 
 /* ---------------- Settings ---------------- */
-const ACC = { emerald: ['সবুজ বাংলা', 'Green Bangla', 'linear-gradient(135deg,#9bf5d3,#0fa578)'], sapphire: ['সাগর', 'Ocean', 'linear-gradient(135deg,#b4c6ff,#3d62e8)'], sunset: ['সূর্যাস্ত', 'Sunset', 'linear-gradient(135deg,#ffd0a8,#e8590c)'], violet: ['বেগুনি', 'Violet', 'linear-gradient(135deg,#d9ccff,#6d3fe0)'], rose: ['গোলাপ', 'Rose', 'linear-gradient(135deg,#ffc0cf,#e0456f)'], gold: ['সোনালি', 'Gold', 'linear-gradient(135deg,#f8e2a0,#c8921f)'] };
+const ACC = { emerald: ['সবুজ বাংলা', 'Green Bangla', 'linear-gradient(135deg,#9bf5d3,#0fa578)'], sapphire: ['সাগর', 'Ocean', 'linear-gradient(135deg,#b4c6ff,#3d62e8)'], violet: ['বেগুনি', 'Violet', 'linear-gradient(135deg,#d9ccff,#6d3fe0)'], slate: ['সুরমা', 'Surma', 'linear-gradient(135deg,#c3d0e0,#4b5f80)'], ash: ['ধূসর', 'Ash', 'linear-gradient(135deg,#d4d7db,#5b6068)'] };
 export const Settings = { html() {
   const p = profile(), st = settings(), fm = st.fyStartMonth || 7, MN = L(['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'].join('|'), 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec').split('|');
   return { title: '', body: `<div class="sec"><h3>${esc(L('দেখতে', 'Look & feel'))}</h3></div><div class="card">
@@ -130,7 +130,7 @@ export const Profiles = { html() {
       </div>` : '';
   return { title: L('কার হিসাব?', 'Whose accounts?'), body: `${me ? `<section class="acc pmain" style="--tc:var(--ok)"><div class="phd" role="button" tabindex="0" data-act="profToggle" aria-expanded="${profOpen}">${avatarHtml(me, 'avatar big')}<span class="nm"><b>${esc(me.name)}</b><small>${esc(L(`${fmtNum(cnt(me.id))}টি হিসাব`, `${cnt(me.id)} accounts`))}</small></span><span class="badge ok">${esc(L('চালু', 'Active'))}</span><button class="ib sm" data-act="profEdit" data-id="${esc(me.id)}" aria-label="${esc(L('সম্পাদনা', 'Edit'))}">${icon('edit')}</button><span class="chv2 ${profOpen ? 'up' : ''}">${icon('next')}</span></div>${profOpen ? detail : ''}</section>` : ''}
     ${others.length ? `<div class="sec"><h3>${esc(L('অন্যান্য প্রোফাইল', 'Other profiles'))}</h3></div><div class="card plist">${others.map(p => `<button class="prow" data-act="enterProf2" data-id="${esc(p.id)}">${avatarHtml(p)}<span class="nm"><b>${esc(p.name)}</b><small>${esc(L(`${fmtNum(cnt(p.id))}টি হিসাব`, `${cnt(p.id)} accounts`))}</small></span><span class="go">${icon('next')}</span></button>`).join('')}</div>` : ''}
-    <button class="btn block" data-act="profNew">${icon('plus')} ${esc(L('নতুন প্রোফাইল', 'New profile'))}</button>` };
+    <button class="btn block" data-act="profNew">${icon('plus')} ${esc(L('নতুন প্রোফাইল', 'New profile'))}</button><button class="btn soft block" data-act="doLogout" style="margin-top:10px">${icon('out')} ${esc(L('লগআউট', 'Log out'))}</button>` };
 } };
 acts.profToggle = () => { profOpen = !profOpen; rerender(); };
 acts.profNew = () => sheet(`<form data-submit="profAdd" novalidate><h3>${esc(L('নতুন প্রোফাইল', 'New profile'))}</h3>${fld(L('নাম (যেমন স্ত্রীর নাম)', 'Name (e.g. spouse)'), '<input name="n" required autocomplete="off">')}${profFields()}<p class="err" id="pfErr"></p><button class="btn block" type="submit">${icon('plus')} ${esc(L('যোগ করুন', 'Add'))}</button></form>`);
