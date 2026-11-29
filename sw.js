@@ -1,5 +1,5 @@
 /* Service worker: offline support. VERSION and FILES are filled in by `node tools/stamp.mjs`. */
-const VERSION = '0479f4aed4';
+const VERSION = '1b7820d722';
 const FILES = [
   "./",
   "./rules.json",
@@ -71,12 +71,14 @@ const FILES = [
   "./js/sanchaya.js",
   "./js/snap.js",
   "./js/store.js",
+  "./js/stories.js",
   "./js/translit.js",
   "./js/typehelp.js",
   "./js/ui.js",
   "./js/update.js",
   "./js/util.js",
   "./js/weather.js",
+  "./js/words.js",
   "./manifest.webmanifest"
 ];
 const CACHE = 'sti-' + VERSION;

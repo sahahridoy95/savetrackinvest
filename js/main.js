@@ -23,6 +23,8 @@ import { autoFlow, autoBar } from './pages/wallet.js';
 import { Need } from './pages/extras.js';
 import * as Nominee from './pages/nominee.js';
 import * as Lock from './pages/lock.js';
+import { maybeStories } from './stories.js';
+import './words.js';
 import * as Funds from './pages/funds.js';
 import * as Charts from './pages/charts.js';
 import * as Cards from './pages/cards.js';
@@ -146,7 +148,7 @@ document.addEventListener('submit', e => { const f = e.target.closest('[data-sub
 acts.toggleHide = () => { setHide(!isHidden()); rerender(); };
 
 /* ---------- session / profile ---------- */
-export const offers = () => { if (!S.profileId || $('#sheet')) return; More.bioOffer(); };
+export const offers = () => { if (!S.profileId || $('#sheet')) return; More.bioOffer(); try { maybeStories(); } catch (e) { console.error(e); } };
 /** Three quiet cards, once per device: what the app does, in pictures. */
 export function introOnce() {
   if (dev.get().introSeen) return offers(); dev.set({ introSeen: true });
