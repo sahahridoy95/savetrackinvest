@@ -841,3 +841,18 @@ html[data-motion=off] *{animation-duration:.01ms!important}
 
 .lgr{position:relative;flex:none;width:56px;height:56px;display:grid;place-items:center}.lgr>.ring{position:absolute;inset:0;margin:0}.lgr>:not(.ring){transform:scale(.74)}
 .acc .nm{display:flex;flex-direction:column;align-items:flex-start;text-align:left}.acc .nm>*{align-self:flex-start;text-align:left;margin-left:0}
+/* v5: no patterns on cards (credit cards keep theirs), no glass/transparent looks */
+.hero::before,.hero::after,.today::after,.grp::before,.orb{display:none!important}
+.hero{background:var(--hero)!important;background-image:var(--hero)!important}
+.hero .sun{background:#ffd24d!important;opacity:1!important;box-shadow:none!important;filter:none!important;width:70px;height:70px;top:14px;right:18px}
+.hero .lab,.hero .tx,.hero small,.hero .mut{text-shadow:none}
+.card,.acc,.todo,.lst,.set,.kind,.act,.mt,.hchip,.dtabs,.tri,.fyrow,.cbub,.dock,.sheet,.ctip{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.dock{background:var(--bg)!important}
+.stamp{background:var(--bg)!important}
+#story .row{background:#0b6e5c!important}#story .bars i{background:#4a9d8b}#story .bars i.on{background:#fff}#story .sx{background:#0b6e5c!important}
+.hero .mini,.hero .cmeta>*,.hero .hchip{background:color-mix(in srgb,#000 22%,var(--ac) 78%)!important;border-color:transparent!important}
+.hero .dchip.g{background:#d9f7e4!important;color:#0b5b2e!important}.hero .dchip.b{background:#fde2dc!important;color:#8a1c0c!important}
+.tix .tk,.chip{backdrop-filter:none!important}
+.card::before,.card::after,.acc::before,.acc::after,.lst::after{background-image:none!important}
+.wc,.wc *{backdrop-filter:none}
+html:not([data-pg=assets]) .hero .lab::after{display:none!important}
