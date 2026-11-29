@@ -1,4 +1,5 @@
 // Credit cards: a liability tracker kept apart from savings. Spend / payment entries, limit, rate with dated changes, annual fee, EMI plans (payable from a savings/current account), guarantors.
+import { logoField } from '../logofield.js';
 import { L, fmtMoney, fmtDate, fmtNum, fmtPct } from '../i18n.js';
 import { esc, todayISO, normDigits, parseNum } from '../util.js';
 import { icon, crow, ring, acts, submits, inputs, fld, sheet, closeSheet, confirmSheet, toast, kv } from '../ui.js';
@@ -39,7 +40,7 @@ export const Cards = { html() {
   return { title: L('কার্ড', 'Cards'), body: `${list.length ? `<div class="card"><div class="chv"><b>${esc(fmtMoney(Math.round(tot)))}</b><small>${esc(L('সব কার্ডে মোট বকেয়া (সঞ্চয়ের হিসাবে ধরা হয় না)', 'Total owed on all cards (not part of your savings)'))}</small></div></div><div class="wstack">${list.map(stack).join('')}</div><small class="mut" style="display:block;text-align:center;margin:8px 0 12px">${esc(L('কার্ডে চাপ দিলে বিস্তারিত', 'Tap a card for details'))}</small>` : `<div class="empty"><p>${esc(L('এখনো কোনো ক্রেডিট কার্ড যোগ করা হয়নি।', 'No credit card yet.'))}</p></div>`}<p class="pluspt">${esc(L('নিচের (+) বাটন চাপুন', 'Tap the (+) below'))}</p>` };
 } };
 
-const lbtn = (t, name) => `<label class="btn soft block" style="margin-bottom:8px;cursor:pointer">${icon('upload')} ${esc(t)}<input type="file" accept="image/*" hidden data-change="logoFile" data-bank="${esc(name)}"></label>`;
+const lbtn = (t, name) => `<label class="btn soft xs" style="margin:0 8px 8px 0;cursor:pointer;display:inline-flex">${icon('upload')} ${esc(t)}<input type="file" accept="image/*" hidden data-change="logoFile" data-bank="${esc(name)}"></label>`;
 acts.cardPrint = el => { const c = getC(el.dataset.id); if (c) printDoc(() => cardPaper(c), L('কার্ডের স্টেটমেন্ট', 'Card statement')); };
 /* ---------- one card ---------- */
 export const Card = { html(id) {
@@ -68,7 +69,7 @@ export const Card = { html(id) {
 acts.cardForm = el => {
   const c = el?.dataset?.id ? getC(el.dataset.id) : null, banks = [...new Set(accRows().map(x => x.a.bank).filter(Boolean))];
   sheet(`<form data-submit="cardSave"><h3>${esc(c ? L('কার্ড সম্পাদনা', 'Edit card') : L('ক্রেডিট কার্ড যোগ', 'Add credit card'))}</h3><input type="hidden" name="id" value="${esc(c?.id || '')}">
-  ${fld(L('কার্ড ইস্যুকারী প্রতিষ্ঠান', 'Card issuer'), `<input name="bank" required list="dlBankC" value="${esc(c?.bank || '')}">`, L('ব্যাংক, নন-ব্যাংক আর্থিক প্রতিষ্ঠান বা অন্য কেউ হতে পারে', 'A bank, a non-bank lender or anyone else who issues cards'))}<datalist id="dlBankC">${banks.map(b => `<option value="${esc(b)}">`).join('')}</datalist>
+  ${fld(L('কার্ড ইস্যুকারী প্রতিষ্ঠান', 'Card issuer'), `<input name="bank" required list="dlBankC" value="${esc(c?.bank || '')}">`, L('ব্যাংক, নন-ব্যাংক আর্থিক প্রতিষ্ঠান বা অন্য কেউ হতে পারে', 'A bank, a non-bank lender or anyone else who issues cards'))}${logoField('bank', c?.bank || '')}<datalist id="dlBankC">${banks.map(b => `<option value="${esc(b)}">`).join('')}</datalist>
   <div class="row2">${fld(L('কার্ডের নেটওয়ার্ক', 'Card network'), `<select name="network">${NETS().map(([k, n]) => `<option value="${k}" ${(c?.network || 'visa') === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`)}${fld(L('কার্ডের ধরন (যেমন Platinum)', 'Card type (e.g. Platinum)'), `<input name="ctype" value="${esc(c?.ctype || c?.name || '')}">`)}</div>
   ${fld(L('কার্ডধারীর নাম', 'Cardholder name'), `<input name="holder" required value="${esc(c?.holder || profile()?.name || '')}">`)}
   <div>${fld(L('কার্ড নম্বর', 'Card number'), `<input name="number" data-input="cardNo" inputmode="numeric" autocomplete="off" maxlength="23" placeholder="0000 0000 0000 0000" value="${esc(c?.number ? grouped(c) : '')}">`, L('CVV রাখা হয় না — শুধু নম্বর দেখে নেওয়ার জন্য', 'CVV is never stored — the number is only here so you can look it up'))}${fld(L('মেয়াদ শেষ', 'Expiry'), `<input type="month" name="expiry" value="${esc(c?.expiry || '')}">`)}</div>

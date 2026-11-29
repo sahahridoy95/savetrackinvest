@@ -88,7 +88,7 @@ submits.pinGo = async f => {
 acts.doLogout = async () => { if (await confirmSheet({ title: L('লগআউট করবেন?', 'Log out?'), text: L('তথ্য মুছবে না। আবার পিন দিয়ে ঢুকতে হবে।', 'Data stays. You will need your PIN again.'), ok: L('লগআউট', 'Log out') })) logout(); };
 
 /* ---------------- Settings ---------------- */
-const ACC = { emerald: ['সবুজ বাংলা', 'Green Bangla', 'linear-gradient(135deg,#9bf5d3,#0fa578)'], sapphire: ['সাগর', 'Ocean', 'linear-gradient(135deg,#b4c6ff,#3d62e8)'], violet: ['বেগুনি', 'Violet', 'linear-gradient(135deg,#d9ccff,#6d3fe0)'], slate: ['সুরমা', 'Surma', 'linear-gradient(135deg,#c3d0e0,#4b5f80)'], ash: ['ধূসর', 'Ash', 'linear-gradient(135deg,#d4d7db,#5b6068)'] };
+const ACC = { emerald: ['সবুজ বাংলা', 'Green Bangla', 'linear-gradient(135deg,#9bf5d3,#0fa578)'], sapphire: ['সাগর', 'Ocean', 'linear-gradient(135deg,#b4c6ff,#3d62e8)'], violet: ['বেগুনি', 'Violet', 'linear-gradient(135deg,#d9ccff,#6d3fe0)'], ash: ['সুরমা', 'Surma', 'linear-gradient(135deg,#d4d7db,#5b6068)'] };
 export const Settings = { html() {
   const p = profile(), st = settings(), fm = st.fyStartMonth || 7, MN = L(['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'].join('|'), 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec').split('|');
   return { title: '', body: `<div class="sec"><h3>${esc(L('দেখতে', 'Look & feel'))}</h3></div><div class="card">

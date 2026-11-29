@@ -1,4 +1,5 @@
 // Money lent to a person (an asset) and money borrowed from a person (a liability). Interest and due date are optional; repayment can be full, partial, or written off.
+import { logoField, logoOfName } from '../logofield.js';
 import { L, fmtMoney, fmtDate, fmtNum } from '../i18n.js';
 import { esc, todayISO, normDigits, parseNum } from '../util.js';
 import { icon, acts, changes, submits, fld, sheet, closeSheet, confirmSheet, toast, kv, crow } from '../ui.js';
@@ -18,7 +19,7 @@ const today = () => todayISO();
 
 const row = l => { const t = T(l.dir), b = balance(l), od = overdue(l, today()), cl = l.status === 'closed' || b <= 0, tot = given(l) || 1;
   const sub = `${fmtDate(l.date)}${l.due ? ' · ' + L('ফেরতের কথা ', 'due ') + fmtDate(l.due) : ''}${od ? ' · ⚠ ' + L('মেয়াদ পেরিয়েছে', 'overdue') : ''}${cl ? ' · ' + L('শেষ', 'settled') : ''}`;
-  return crow({ ic: t.ic, col: t.col, title: l.person, sub, note: l.dir === 'lend' ? L(`ফেরত পেয়েছেন ${fmtMoney(back(l))}`, `received ${fmtMoney(back(l))}`) : L(`শোধ করেছেন ${fmtMoney(back(l))}`, `repaid ${fmtMoney(back(l))}`), amt: fmtMoney(Math.round(b)), pct: Math.min(1, (back(l) + off(l)) / tot), to: 'person/' + l.id, late: od }); };
+  return crow({ ic: t.ic, col: t.col, title: l.person, sub, logo: logoOfName(l.person), note: l.dir === 'lend' ? L(`ফেরত পেয়েছেন ${fmtMoney(back(l))}`, `received ${fmtMoney(back(l))}`) : L(`শোধ করেছেন ${fmtMoney(back(l))}`, `repaid ${fmtMoney(back(l))}`), amt: fmtMoney(Math.round(b)), pct: Math.min(1, (back(l) + off(l)) / tot), to: 'person/' + l.id, late: od }); };
 let lf = 'all', ls_ = 'new';
 const SORTS = [['new', L('নতুন', 'Newest')], ['amt', L('বড়', 'Largest')], ['due', L('মেয়াদ', 'Due')], ['name', L('নাম', 'Name')]];
 const listBar = () => `<div class="fyrow cmp"><select data-change="plF" aria-label="filter">${[['all', L('সব', 'All')], ['open', L('চলমান', 'Open')], ['over', L('বকেয়া', 'Late')], ['done', L('শেষ', 'Done')]].map(([k, t]) => `<option value="${k}" ${lf === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select><select data-change="plS" aria-label="sort">${SORTS.map(([k, t]) => `<option value="${k}" ${ls_ === k ? 'selected' : ''}>↕ ${esc(t)}</option>`).join('')}</select></div>`;
@@ -44,7 +45,7 @@ const sw = (k, t, on) => `<label class="set" style="cursor:pointer"><div><b>${es
 changes.lendSw = el => { const b = el.closest('form')?.querySelector(`[data-sw-box=${el.dataset.k}]`); if (b) b.hidden = !el.checked; };
 acts.lendForm = el => { const l = el?.dataset?.id ? getP(el.dataset.id) : null, dir = l?.dir || el?.dataset?.dir || 'lend', t = T(dir), pe = suggestions('person');
   sheet(`<form data-submit="lendSave"><h3>${esc(l ? L('সম্পাদনা', 'Edit') : dir === 'lend' ? L('ব্যক্তিকে ধার দেওয়া', 'Money lent to a person') : L('ব্যক্তির কাছ থেকে ধার', 'Money borrowed from a person'))}</h3><input type="hidden" name="id" value="${esc(l?.id || '')}"><input type="hidden" name="dir" value="${dir}">
-  ${fld(t.who, `<input name="person" required list="dlLoanP" value="${esc(l?.person || '')}">`)}<datalist id="dlLoanP">${pe.map(b => `<option value="${esc(b)}">`).join('')}</datalist>
+  ${fld(t.who, `<input name="person" required list="dlLoanP" value="${esc(l?.person || '')}">`)}<datalist id="dlLoanP">${pe.map(b => `<option value="${esc(b)}">`).join('')}</datalist>${logoField('person', l?.person || '')}
   <div class="row2">${fld(L('টাকা (৳)', 'Amount (৳)'), `<input name="amount" inputmode="decimal" required value="${esc(l?.amount || '')}">`)}${fld(L('তারিখ', 'Date'), `<input type="date" name="date" required value="${esc(l?.date || todayISO())}">`)}</div>
   ${fld(L('ফেরতের তারিখ (ঐচ্ছিক)', 'Due date (optional)'), `<input type="date" name="due" value="${esc(l?.due || '')}">`)}
   ${sw('rate', L('সুদ আছে?', 'Interest?'), Number(l?.rate) > 0)}<div data-sw-box="rate" ${Number(l?.rate) > 0 ? '' : 'hidden'}>${fld(L('সুদ % বার্ষিক', 'Interest % p.a.'), `<input name="rate" inputmode="decimal" value="${esc(l?.rate || '')}">`)}</div>

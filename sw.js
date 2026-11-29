@@ -1,5 +1,5 @@
 /* Service worker: offline support. VERSION and FILES are filled in by `node tools/stamp.mjs`. */
-const VERSION = 'd1d9b5089c';
+const VERSION = '465b297553';
 const FILES = [
   "./",
   "./rules.json",
@@ -32,6 +32,7 @@ const FILES = [
   "./js/db.js",
   "./js/demo.js",
   "./js/device.js",
+  "./js/dse.js",
   "./js/extras2.js",
   "./js/faces.js",
   "./js/float.js",
@@ -41,6 +42,7 @@ const FILES = [
   "./js/ledger.js",
   "./js/linkpick.js",
   "./js/loancalc.js",
+  "./js/logofield.js",
   "./js/main.js",
   "./js/mile.js",
   "./js/noms.js",
@@ -97,7 +99,12 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   if (/\/(rules|whatsnew)\.json$/.test(new URL(req.url).pathname)) { e.respondWith(fetch(req).catch(() => caches.match(req, { ignoreSearch: true }))); return; }
-  e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return res; }).catch(() => (req.mode === 'navigate' ? caches.match('./index.html') : Response.error()))));
+  const u = new URL(req.url), code = req.mode === 'navigate' || /\.(js|css|html|webmanifest)$/.test(u.pathname) || u.pathname.endsWith('/');
+  const fromNet = () => fetch(req, { cache: 'no-cache' }).then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return res; });
+  const fallback = () => caches.match(req, { ignoreSearch: true }).then(hit => hit || (req.mode === 'navigate' ? caches.match('./index.html') : Response.error()));
+  // code files: always the newest copy when online (3 s patience), the saved copy only when offline/slow; other files: saved copy first
+  if (code) e.respondWith(Promise.race([fromNet(), new Promise((_, rej) => setTimeout(rej, 3000))]).catch(fallback));
+  else e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fromNet().catch(fallback)));
 });
 
 // push reminders: a generic sentence only; tapping opens the app

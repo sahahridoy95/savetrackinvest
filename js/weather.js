@@ -28,7 +28,7 @@ export function weather() {
   if (!w || Date.now() - w.t > 6 * 36e5) return null;
   const kind = kindOf(w), k = kind === 'clear' ? (w.day ? 'clearD' : 'clearN') : kind, [emoji, bn, en] = LOOK[k];
   const em = w.day || ['clearN'].includes(k) === false ? emoji : (kind === 'cloud' ? '☁️' : emoji);
-  return { kind, emoji: em, bn, en, temp: Math.round(w.temp), day: w.day };
+  return { kind, emoji: em, bn, en, temp: Math.round(w.temp), day: w.day, hum: w.hum, wind: Math.round(w.wind || 0), feel: w.feel == null ? null : Math.round(w.feel) };
 }
 /** ask the phone for its place (once per 6 h at most); rounded to ~1 km, never sent anywhere but the weather request */
 function locate() {
@@ -47,11 +47,29 @@ export async function refreshWeather(force = false) {
   const g = geo();
   try {
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
-    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&current=temperature_2m,weather_code,is_day,wind_speed_10m&timezone=auto`, { signal: ctl.signal });
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${g.lat}&longitude=${g.lon}&current=temperature_2m,weather_code,is_day,wind_speed_10m,relative_humidity_2m,apparent_temperature&timezone=auto`, { signal: ctl.signal });
     clearTimeout(tm); if (!r.ok) return;
     const j = (await r.json()).current; if (!j) return;
-    cur = { t: Date.now(), code: j.weather_code, temp: j.temperature_2m, day: !!j.is_day, wind: j.wind_speed_10m || 0 };
+    cur = { t: Date.now(), code: j.weather_code, temp: j.temperature_2m, day: !!j.is_day, wind: j.wind_speed_10m || 0, hum: j.relative_humidity_2m, feel: j.apparent_temperature };
     try { localStorage.setItem(KEY, JSON.stringify(cur)); } catch { /* storage blocked */ }
     window.dispatchEvent(new Event('stiwx'));
   } catch { /* offline or blocked — last reading stays */ }
+}
+
+/** district + country of the phone's rounded position (free OpenStreetMap lookup, cached per ~1 km cell) */
+export async function placeName(bn = true) {
+  const g = geo(), k = 'sti_pl_' + g.lat + '_' + g.lon + (bn ? 'b' : 'e');
+  try { const c = JSON.parse(localStorage.getItem(k) || 'null'); if (c) return c; } catch { /* ignore */ }
+  if (!navigator.onLine) return null;
+  try {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=${bn ? 'bn' : 'en'}&lat=${g.lat}&lon=${g.lon}`, { signal: ctl.signal }); clearTimeout(tm);
+    if (!r.ok) return null; const a = (await r.json()).address || {};
+    const o = { district: a.state_district || a.county || a.city || a.town || a.state || '', country: a.country || '' };
+    try { localStorage.setItem(k, JSON.stringify(o)); } catch { /* ignore */ } return o;
+  } catch { return null; }
+}
+/** Hijri (Umm al-Qura) date; Bangladesh sights the moon locally, so it can differ by a day */
+export function hijri(d = new Date(), bn = true) {
+  try { return new Intl.DateTimeFormat(bn ? 'bn-BD-u-ca-islamic-umalqura' : 'en-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(d); } catch { return ''; }
 }

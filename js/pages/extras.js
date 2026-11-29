@@ -95,7 +95,7 @@ export function similarNote(x) {
 }
 
 /* ---------- the user's own bank logo → colours + monogram replaced (stays on this device) ---------- */
-const readSmall = async f => {
+export const readSmall = async f => {
   const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
   const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
   const c = document.createElement('canvas'), k = Math.min(1, 112 / Math.max(img.width, img.height)); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);

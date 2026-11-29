@@ -5,6 +5,7 @@ import { L, fmtMoney, fmtNum } from '../i18n.js';
 import { esc, parseNum, normDigits } from '../util.js';
 import { acts, submits, icon, fld, sheet, closeSheet, toast } from '../ui.js';
 import { cachedRates, refreshRates } from '../rates.js';
+import { refreshDse } from '../dse.js';
 import { rerender } from '../main.js';
 
 export const DEF = { flat: 18000, land: 9000000 };            // ৳ per sq ft / per শতাংশ (decimal) — rough Dhaka prime-area averages (user can change)
@@ -23,6 +24,6 @@ export function todayPrices(w) {
   const src = r ? `${L('সোনা-রুপা: goldbd.org (বাজুস দর) · ডলার: open.er-api.com · বিটকয়েন: CoinGecko · আনা হয়েছে: ', 'Gold/silver: goldbd.org (BAJUS) · USD: open.er-api.com · BTC: CoinGecko · fetched: ')}${new Date(r.t).toLocaleString()}` : L('দাম এখনো আনা হয়নি — ইন্টারনেট থাকলে নিজে আসবে।', 'Prices not loaded yet — they load by themselves when online.');
   return `<details class="tp"><summary>${icon('coin')} ${esc(L('আজকের দামে এই টাকায় কী কেনা যেত', 'What this would buy at today’s prices'))}</summary>${h}<p class="tpn">${esc(src)}</p><p class="tpn">${esc(own ? L('ফ্ল্যাট ও জমির দাম আপনার দেওয়া।', 'Flat and land prices are the ones you entered.') : L('ফ্ল্যাট ও জমির দাম ঢাকার অভিজাত এলাকার মোটামুটি গড় ধরা (অনুমান) — নিজের এলাকার দাম দিতে পারেন।', 'Flat and land use rough average prices of prime Dhaka areas (an estimate) — you can enter your own area’s price.'))}</p><button class="btn soft sm" data-act="realPrices">${icon('edit')} ${esc(L('ফ্ল্যাট/জমির দাম বদলান', 'Change flat/land prices'))}</button></details>`;
 }
-export async function refreshToday() { const before = cachedRates()?.t; const r = await refreshRates(); if (r && r.t !== before) rerender(); }
+export async function refreshToday() { const before = cachedRates()?.t; const r = await refreshRates(); const k = await refreshDse(); if ((r && r.t !== before) || k) rerender(); }
 acts.realPrices = () => { const rp = settings().realPrices || {}; sheet(`<form data-submit="realSave"><h3>${esc(L('ফ্ল্যাট ও জমির দাম', 'Flat and land prices'))}</h3>${fld(L('ফ্ল্যাট — প্রতি বর্গফুট (৳)', 'Flat — per sq ft (৳)'), `<input name="flat" inputmode="decimal" value="${esc(rp.flat > 0 ? rp.flat : '')}" placeholder="${DEF.flat}">`)}${fld(L('জমি — প্রতি শতাংশ (৳)', 'Land — per shatak/decimal (৳)'), `<input name="land" inputmode="decimal" value="${esc(rp.landS > 0 ? rp.landS : '')}" placeholder="${DEF.land}">`)}<p class="mut sm">${esc(L('ফাঁকা রাখলে ঢাকার গড় অনুমান ব্যবহার হবে।', 'Leave empty to use the Dhaka average estimate.'))}</p><div class="actions"><button class="btn" type="submit">${esc(L('সংরক্ষণ', 'Save'))}</button></div></form>`); };
 submits.realSave = f => { const fl = n$(f.flat.value), ld = n$(f.land.value); saveSettings({ realPrices: { flat: fl > 0 ? fl : 0, landS: ld > 0 ? ld : 0 } }); closeSheet(); toast(L('সংরক্ষিত ✓', 'Saved ✓')); rerender(); };

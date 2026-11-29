@@ -1,5 +1,5 @@
 // Lock screen (PIN or fingerprint/face) + biometric helpers.
-import { S, verifyPin, logout, saveSettings } from '../store.js';
+import { S, verifyPin, logout, saveSettings, noteKind, secretKind } from '../store.js';
 import { dev } from '../device.js';
 import { toB64, fromB64 } from '../crypto.js';
 import { L } from '../i18n.js';
@@ -20,21 +20,30 @@ export async function bioAuth() {
 }
 
 let onOpen = null, fails = 0;
+/* only the keys this user really has: PIN or password (whichever the secret is), and fingerprint if switched on */
+function methodBtns() {
+  const k = S.user ? secretKind(S.user.id) : '', b = (m, ic, t) => `<button class="lkb" data-act="lkPick" data-m="${m}" aria-label="${esc(t)}">${icon(ic)}<small>${esc(t)}</small></button>`;
+  return (k === 'pin' ? b('pin', 'dots', L('পিন', 'PIN')) : k === 'pw' ? b('pw', 'key', L('পাসওয়ার্ড', 'Password')) : b('pin', 'dots', L('পিন', 'PIN')) + b('pw', 'key', L('পাসওয়ার্ড', 'Password'))) + (bioOn() ? b('bio', 'finger', L('ফিঙ্গারপ্রিন্ট', 'Fingerprint')) : '');
+}
+acts.lkPick = el => {
+  const m = el.dataset.m; document.querySelectorAll('#lkM .lkb').forEach(x => x.classList.toggle('on', x === el));
+  if (m === 'bio') { $('#lkF').hidden = true; return acts.lockBio({}); }
+  const f = $('#lkF'), i = f.p; f.hidden = false; i.value = ''; i.type = 'password'; i.inputMode = m === 'pin' ? 'numeric' : 'text'; i.placeholder = m === 'pin' ? '••••••' : L('পাসওয়ার্ড', 'Password'); i.classList.toggle('pin', m === 'pin'); i.focus();
+};
 export function show(done) {
   onOpen = done;
   let el = $('#lockRoot'); if (!el) { el = document.createElement('div'); el.id = 'lockRoot'; document.body.appendChild(el); }
   el.innerHTML = `<div class="screen"><div class="box stg">${LOGO(72)}<h2>${esc((() => { const h = new Date().getHours(); return h < 5 ? L('শুভ রাত্রি', 'Good night') : h < 12 ? L('শুভ সকাল', 'Good morning') : h < 17 ? L('শুভ দুপুর', 'Good afternoon') : h < 20 ? L('শুভ সন্ধ্যা', 'Good evening') : L('শুভ রাত্রি', 'Good night'); })())}, ${esc(S.user?.name || '')}</h2><p class="mut" style="margin:4px 0 18px">${esc(L('আপনার PIN দিন', 'Enter your PIN'))}</p>
-    <form data-submit="unlock"><input name="p" type="password" class="pin" autocomplete="current-password" placeholder="••••" required autofocus><p class="err" id="lkErr"></p>
+    <div class="lkm" id="lkM">${methodBtns()}</div>
+    <form data-submit="unlock" id="lkF" hidden><input name="p" type="password" class="pin" autocomplete="current-password" required><p class="err" id="lkErr"></p>
     <button class="btn block" type="submit">${esc(L('খুলুন', 'Unlock'))}</button></form>
-    ${bioOn() ? `<button class="btn soft block bioic" data-act="lockBio" aria-label="${esc(L('ফিঙ্গারপ্রিন্ট', 'Fingerprint'))}" style="margin-top:12px">${icon('finger')}</button>` : ''}
-    <button class="link" data-act="lockOut" style="margin-top:12px">${esc(L('অন্য ইউজার / লগআউট', 'Switch user / log out'))}</button></div></div>`;
-  if (bioOn()) setTimeout(() => acts.lockBio({ auto: true }), 350);
+    <button class="link" data-act="lockOut" style="margin-top:16px">${esc(L('লগআউট / ইউজার বদল', 'Log out / Switch user'))}</button></div></div>`;
 }
 const open = () => { $('#lockRoot')?.remove(); fails = 0; onOpen?.(); };
 acts.lockBio = async (el) => { if (!$('#lockRoot')) return; if (await bioAuth()) open(); else if (el?.auto) return; else toast(L('ফিঙ্গারপ্রিন্টে খোলেনি। আবার চাপুন বা পিন দিন', 'Fingerprint failed. Tap again or enter your PIN')); };
 submits.unlock = async f => {
-  if (await verifyPin(f.p.value)) return open();
-  $('#lkErr').textContent = ++fails >= 5 ? L('অনেকবার ভুল হয়েছে। একটু অপেক্ষা করুন।', 'Too many tries. Wait a bit.') : L('পিন ঠিক নয়', 'Wrong PIN');
+  if (await verifyPin(f.p.value)) { if (S.user) noteKind(S.user.id, f.p.value); return open(); }
+  $('#lkErr').textContent = ++fails >= 5 ? L('অনেকবার ভুল হয়েছে। একটু অপেক্ষা করুন।', 'Too many tries. Wait a bit.') : L('পিন/পাসওয়ার্ড ঠিক নয়', 'Wrong PIN / password');
   f.p.value = ''; if (fails >= 5) { f.querySelector('button').disabled = true; setTimeout(() => { f.querySelector('button').disabled = false; fails = 0; }, 30000); }
 };
 acts.lockOut = async () => { $('#lockRoot')?.remove(); await logout(); };

@@ -185,6 +185,7 @@ export const userId = idOf;
 async function startSession(row, key, vault, pin) {
   S.user = { id: row.id, name: row.name, salt: row.salt, iter: row.iter, rec: row.rec };
   S.key = key; S.vault = vault; S.pin = pin ?? null; S.profileId = null;
+  if (pin != null) noteKind(row.id, pin);
   loadUi();
   await db.put('kv', { userId: row.id, key }, 'session');
   emit('login');
@@ -302,3 +303,7 @@ export async function forgetDevice() {
   emit('logout');
 }
 export const hasAnyUser = async () => (await db.keys('users')).length > 0;
+
+/** remember (on this device only) whether this user's secret is a numeric PIN or a text password, so the lock screen shows the right key */
+export function noteKind(id, secret) { try { const m = JSON.parse(localStorage.getItem('sti_kind') || '{}'); m[id] = /^\d+$/.test(secret) ? 'pin' : 'pw'; localStorage.setItem('sti_kind', JSON.stringify(m)); } catch { /* ignore */ } }
+export const secretKind = id => { try { return JSON.parse(localStorage.getItem('sti_kind') || '{}')[id] || ''; } catch { return ''; } };

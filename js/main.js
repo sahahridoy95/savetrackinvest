@@ -61,12 +61,13 @@ let route = { name: 'home', id: '' }, lastKey = '';
 /* ---------- theme (per profile + per device) ---------- */
 export function applyLook() {
   const p = profileById(S.profileId), d = dev.get(), h = document.documentElement;
-  const accents = ['emerald', 'sapphire', 'violet', 'slate', 'ash'];
-  h.dataset.accent = accents.includes(p?.theme) ? p.theme : 'emerald';
+  const accents = ['emerald', 'sapphire', 'violet', 'ash'];
+  const th = p?.theme === 'slate' ? 'ash' : p?.theme; h.dataset.accent = accents.includes(th) ? th : 'emerald';
   const mode = p?.mode || 'light';
   h.dataset.scheme = mode === 'dark' || mode === 'black' || (mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; h.dataset.black = mode === 'black' ? 'on' : '';
   { const mo = new Date().getMonth() + 1; h.dataset.season = mo >= 6 && mo <= 9 ? 'rain' : mo === 12 || mo <= 2 ? 'winter' : 'summer'; }
   h.dataset.motion = (matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 2)) ? 'off' : 'on';
+  try { localStorage.setItem('sti_look', JSON.stringify({ a: h.dataset.accent, s: h.dataset.scheme, b: h.dataset.black })); } catch { /* ignore */ }
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', h.dataset.scheme === 'dark' ? '#0a1b19' : '#eef5ef');
   try { screen.orientation?.lock?.('portrait').catch(() => {}); } catch {}
 }

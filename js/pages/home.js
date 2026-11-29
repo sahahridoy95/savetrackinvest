@@ -1,11 +1,11 @@
 // Home: the position today (with a real 12-month line), what needs doing now, and where the money sits.
 import { S, put, settings } from '../store.js';
 import { emo, today as occToday } from '../faces.js';
-import { weather } from '../weather.js';
+import { weather, placeName, hijri } from '../weather.js';
 import { dev } from '../device.js';
 import { earnLine, bindEarn } from '../extras2.js';
 import { put as putRec, profileById } from '../store.js';
-import { L, fmtMoney, fmtShort, fmtNum, fmtDate, bnDate, typeName } from '../i18n.js';
+import { L, getLang, fmtMoney, fmtShort, fmtNum, fmtDate, bnDate, typeName } from '../i18n.js';
 import { esc, todayISO } from '../util.js';
 import { icon, acts, tickSvg, sheet, stamp } from '../ui.js';
 import { clsCard, clsSheetHtml } from '../cls.js';
@@ -138,9 +138,23 @@ function monthCard() {
 const wishCard = p => { const w = occToday(); return w ? `<div class="card wish">${emo('cheer', 64, '', w.emoji)}<b>${esc(L(w.bn, w.en))}</b></div>` : ''; };
 const profAsk = p => p && !p.sex && !p.dob && !p.pfAsk ? `<div class="card wish">${emo('hello', 56)}<div style="flex:1"><b>${esc(L('জন্মতারিখ দিন, শুভেচ্ছা পাবেন', 'Add your birthday for a greeting'))}</b><small class="mut" style="display:block">${esc(L('জন্মদিনে আপনাকে শুভেচ্ছা জানানো হবে', 'We will wish you on your birthday'))}</small><div class="row2" style="margin-top:8px"><button class="btn xs" data-act="profEdit" data-id="${esc(p.id)}">${esc(L('দিচ্ছি', 'Add'))}</button><button class="btn xs soft" data-act="pfSkip" data-id="${esc(p.id)}">${esc(L('থাক', 'Not now'))}</button></div></div></div>` : '';
 acts.pfSkip = el => { const p = profileById(el.dataset.id); if (p) putRec('profiles', { ...p, pfAsk: 1 }); rerender(); };
-const wxChip = () => { const w = weather(), off = typeof navigator !== 'undefined' && navigator.onLine === false; if (!w && !off) return ''; return `<div class="wxchip" title="${esc(w ? L(w.bn, w.en) : '')}">${w ? `<span class="emo" style="font-size:1.25rem">${w.emoji}</span><b>${esc(fmtNum(w.temp))}°</b><small>${esc(L(w.bn, w.en))}</small>` : ''}${off ? '<span class="emo" style="font-size:1.1rem" title="offline">✈️</span>' : ''}</div>`; };
-const greet = p => `<div class="greet"><div><small>${esc(hello())}</small><b>${esc(p?.name || '')}</b><small class="dts">${esc(fmtDate(todayISO()))} · ${esc(bnDate(todayISO()))}</small></div>${wxChip()}</div>`;
+const wxChip = () => { const w = weather(), off = typeof navigator !== 'undefined' && navigator.onLine === false; if (!w && !off) return ''; return `<button class="wxchip" data-act="wxOpen" aria-label="${esc(L('আজকের তথ্য', 'Today'))}" title="${esc(w ? L(w.bn, w.en) : '')}">${w ? `<span class="emo" style="font-size:1.25rem">${w.emoji}</span><b>${esc(fmtNum(w.temp))}°</b><small>${esc(L(w.bn, w.en))}</small>` : ''}${off ? '<span class="emo" style="font-size:1.1rem" title="offline">✈️</span>' : ''}</button>`; };
+const greet = p => `<div class="greet"><div><small>${esc(hello())}</small><b>${esc(p?.name || '')}</b></div>${wxChip()}</div>`;
 const note = n => `<p class="mut sm" style="text-align:center;margin-top:14px">${esc(L(`${fmtNum(n)}টি ঋণ/শেয়ার জাতীয় হিসাব আপাতত লুকানো আছে — তথ্য সুরক্ষিত।`, `${fmtNum(n)} loan/share records are hidden for now — data is safe.`))}</p>`;
+acts.wxOpen = async () => {
+  const w = weather(), now = new Date(), bnL = getLang() !== 'en', row = (k, v) => v ? `<div class="set"><span class="mut">${esc(k)}</span><b>${esc(v)}</b></div>` : '';
+  const draw = pl => sheet(`<h3>${esc(L('আজকের তথ্য', 'Today'))}</h3><div class="lst" style="padding:4px 16px">
+    ${row(L('তারিখ (ইংরেজি)', 'Date'), now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}
+    ${row(L('তারিখ (বাংলা)', 'Bangla date'), bnDate(todayISO()))}
+    ${row(L('তারিখ (হিজরি, আনুমানিক)', 'Hijri (approx.)'), hijri(now, bnL))}
+    ${row(L('বার', 'Weekday'), now.toLocaleDateString(bnL ? 'bn-BD' : 'en-GB', { weekday: 'long' }))}
+    ${row(L('এলাকা', 'Region'), pl ? [pl.district, pl.country].filter(Boolean).join(', ') : L('খুঁজছি…', 'Looking…'))}
+    ${w ? row(L('আবহাওয়া', 'Weather'), `${w.emoji} ${L(w.bn, w.en)} · ${fmtNum(w.temp)}°`) : row(L('আবহাওয়া', 'Weather'), L('এখন পাওয়া যায়নি', 'Not available now'))}
+    ${w && w.feel != null ? row(L('অনুভূত তাপমাত্রা', 'Feels like'), fmtNum(w.feel) + '°') : ''}
+    ${w && w.hum != null ? row(L('আর্দ্রতা', 'Humidity'), fmtNum(Math.round(w.hum)) + '%') : ''}
+    ${w ? row(L('বাতাসের গতি', 'Wind speed'), fmtNum(w.wind) + ' ' + L('কিমি/ঘণ্টা', 'km/h')) : ''}</div>`);
+  draw(null); placeName(bnL).then(pl => { if (pl && document.querySelector('#sheet')) draw(pl); });
+};
 acts.demoAdd = () => { addDemo(S.profileId); rerender(); };
 
 acts.hintHide = () => { dev.set({ hintHide: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10) }); rerender(); };
