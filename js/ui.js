@@ -121,3 +121,5 @@ export function countUp(root, fmt) {
 export const ring = (pct, { size = 44, color = '', late = false, label = '' } = {}) => `<span class="ring${late ? ' late' : ''}" style="--s:${size}px;--p:${(131.9 * Math.max(0.02, Math.min(1, pct || 0))).toFixed(1)}${color ? `;--c:${color}` : ''}"><svg viewBox="0 0 50 50"><circle class="tr" cx="25" cy="25" r="21"/><circle class="pg" cx="25" cy="25" r="21"/></svg>${label ? `<b>${label}</b>` : ''}</span>`;
 export const tickSvg = '<svg viewBox="0 0 64 64" width="66" height="66"><circle cx="32" cy="32" r="30" fill="var(--ok)" opacity=".18"/><circle cx="32" cy="32" r="30" fill="none" stroke="var(--ok)" stroke-width="3"/><path class="tick" d="M19 33l9 9 17-19" fill="none" stroke="var(--ok)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
+
+export function stamp(t) { const e = document.createElement('div'); e.className = 'stamp'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 1300); }

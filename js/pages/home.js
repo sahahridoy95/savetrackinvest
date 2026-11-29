@@ -7,7 +7,7 @@ import { earnLine, bindEarn } from '../extras2.js';
 import { put as putRec, profileById } from '../store.js';
 import { L, fmtMoney, fmtShort, fmtNum, fmtDate, bnDate, typeName } from '../i18n.js';
 import { esc, todayISO } from '../util.js';
-import { icon, acts, tickSvg, sheet } from '../ui.js';
+import { icon, acts, tickSvg, sheet, stamp } from '../ui.js';
 import { clsCard, clsSheetHtml } from '../cls.js';
 import { sipAmtOn, activeRows, totals, alerts, profile, typeUI, hiddenCount, rows, find, accTitle, bankShort, history, sipDue, isFund, pendingFlow, shortfalls, accRows, fundRows, completeness } from '../data.js';
 import { applyFlow, KIND } from './wallet.js';
@@ -60,7 +60,7 @@ function sipTodo(x) {
   const late = Number(todayISO().slice(8)) - Number(a.sipDay) > 3;
   return `<div class="todo${late ? ' hot' : ''}"><span class="dot" style="--c:${late ? 'var(--bad)' : col}">${icon(ic)}</span><div class="tx"><b>${esc(Number(todayISO().slice(8)) - Number(a.sipDay) > 3 ? L('SIP বাকি পড়েছে', 'SIP is late') : L('এ মাসের SIP', 'This month’s SIP'))}</b><small>${esc(accTitle(a))} · ${esc(fmtMoney(sipAmtOn(a, todayISO().slice(0, 7))))}</small></div><button class="btn xs" data-act="sipBought" data-id="${esc(a.id)}">${icon('check')} ${esc(L('কিনেছি', 'Bought'))}</button></div>`;
 }
-acts.paidNext = el => { const x = find(el.dataset.id), no = Number(el.dataset.no); if (!x || !no) return; put('accounts', { ...x.a, pd: { ...(x.a.pd || {}), [no]: true } }); rerender(); };
+acts.paidNext = el => { const x = find(el.dataset.id), no = Number(el.dataset.no); if (!x || !no) return; put('accounts', { ...x.a, pd: { ...(x.a.pd || {}), [no]: true } }); stamp(L('পরিশোধিত ✓', 'Paid ✓')); rerender(); };
 acts.homeType = el => {
   const k = el.dataset.t, t = totals(activeRows()), v = t.byType[k]; if (!v) return;
   const pct = Math.round(v.value / (t.value || 1) * 100), top = Object.entries(t.byType).sort((a, b) => b[1].value - a[1].value)[0][0] === k;

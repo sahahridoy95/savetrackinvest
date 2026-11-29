@@ -23,7 +23,7 @@ let onOpen = null, fails = 0;
 export function show(done) {
   onOpen = done;
   let el = $('#lockRoot'); if (!el) { el = document.createElement('div'); el.id = 'lockRoot'; document.body.appendChild(el); }
-  el.innerHTML = `<div class="screen"><div class="box stg">${LOGO(72)}<h2>${esc(L('তালা দেওয়া আছে', 'Locked'))}</h2><p class="mut" style="margin:4px 0 18px">${esc(S.user?.name || '')}</p>
+  el.innerHTML = `<div class="screen"><div class="box stg">${LOGO(72)}<h2>${esc((() => { const h = new Date().getHours(); return h < 5 ? L('শুভ রাত্রি', 'Good night') : h < 12 ? L('শুভ সকাল', 'Good morning') : h < 17 ? L('শুভ দুপুর', 'Good afternoon') : h < 20 ? L('শুভ সন্ধ্যা', 'Good evening') : L('শুভ রাত্রি', 'Good night'); })())}, ${esc(S.user?.name || '')}</h2><p class="mut" style="margin:4px 0 18px">${esc(L('আপনার PIN দিন', 'Enter your PIN'))}</p>
     <form data-submit="unlock"><input name="p" type="password" class="pin" autocomplete="current-password" placeholder="••••" required autofocus><p class="err" id="lkErr"></p>
     <button class="btn block" type="submit">${esc(L('খুলুন', 'Unlock'))}</button></form>
     ${bioOn() ? `<button class="btn soft block" data-act="lockBio" style="margin-top:12px">${icon('finger')} ${esc(L('ফিঙ্গারপ্রিন্ট / ফেস', 'Fingerprint / Face'))}</button>` : ''}

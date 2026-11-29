@@ -27,7 +27,7 @@ const bo4 = s => (s ? '•••• ' + String(s).replace(/\s/g, '').slice(-4) :
 
 export const Funds = { html() {
   const gs = boGroups(), tv = gs.reduce((s, g) => s + g.value, 0), tc = gs.reduce((s, g) => s + g.cost, 0);
-  if (!gs.length) return { title: '', body: `<div class="card empty">${emo('think', 104)}<h3>${esc(L('মিউচুয়াল ফান্ড', 'Mutual funds'))}</h3><p class="mut">${esc(L('BO অ্যাকাউন্টের অধীনে ফান্ড যোগ করুন — SIP বা এককালীন।', 'Add funds under your BO account — SIP or lump sum.'))}</p><button class="btn" data-act="fundAdd">${icon('plus')} ${esc(L('ফান্ড যোগ করুন', 'Add a fund'))}</button></div>` };
+  if (!gs.length) return { title: '', body: `<div class="card empty">${emo('think', 104)}<h3>${esc(L('মিউচুয়াল ফান্ড', 'Mutual funds'))}</h3><p class="mut">${esc(L('BO অ্যাকাউন্টের অধীনে ফান্ড যোগ করুন — SIP বা এককালীন।', 'Add funds under your BO account — SIP or lump sum.'))}</p><p class="pluspt">${esc(L('নিচের (+) বাটন চাপুন', 'Tap the (+) below'))}</p></div>` };
   const hero = `<section class="hero"><div class="lab">${esc(L('ফান্ডে আজকের মূল্য', 'FUND VALUE TODAY'))}</div><div class="big" data-count="${Math.round(tv)}">${esc(fmtMoney(Math.round(tv)))}</div>
     <div class="two"><div class="mini"><small>${esc(L('বিনিয়োগ', 'Invested'))}</small><b>${esc(fmtShort(tc))}</b></div><div class="mini"><small>${esc(L('লাভ/ক্ষতি', 'Gain / loss'))}</small><b>${tv - tc >= 0 ? '+ ' : '− '}${esc(fmtShort(Math.abs(tv - tc)))}</b></div></div></section>`;
   const ff = ui.ffilter || {}, keep = x => (!ff.type || x.a.type === ff.type) && (!ff.pl || (ff.pl === 'gain' ? (x.r.prog?.pl || 0) >= 0 : (x.r.prog?.pl || 0) < 0)), fv = x => nowOf(x).value || 0;
