@@ -40,7 +40,8 @@ function todo(i) {
     sm = `${name} · ${fmtMoney(r.amts?.[(r.nextNo || 1) - 1] ?? a.principal)}`; btn = `<button class="btn xs" data-act="paidNext" data-id="${esc(a.id)}" data-no="${r.nextNo || ''}">${icon('check')} ${esc(L('হয়েছে', 'Done'))}</button>`;
   } else { tx = i.days === 0 ? L('আজ মেয়াদ শেষ', 'Matures today') : L(`${fmtNum(i.days)} দিনে মেয়াদ শেষ`, `Matures in ${fmtNum(i.days)} days`); sm = `${name} · ${fmtDate(i.date)}`; btn = `<button class="btn xs soft" data-act="go" data-to="a/${esc(a.id)}">${icon('next')}</button>`; }
   const hot = i.kind === 'decision' || i.days < 0;
-  return `<div class="todo${hot ? ' hot' : ''}"><span class="dot" style="--c:${hot ? 'var(--bad)' : col}">${icon(i.kind === 'decision' ? 'bell' : ic)}</span><div class="tx"><b>${esc(tx)}</b><small>${esc(sm)}</small></div>${btn}</div>`;
+  const zk = `${a.id}:${i.kind}`;
+  return `<div class="todo${hot ? ' hot' : ''}"><span class="dot" style="--c:${hot ? 'var(--bad)' : col}">${icon(i.kind === 'decision' ? 'bell' : ic)}</span><div class="tx"><b>${esc(tx)}</b><small>${esc(sm)}</small><div class="tz"><button class="chip" data-act="snzTodo" data-k="${esc(zk)}" data-d="1">⏰ ${esc(L('কাল', 'Tomorrow'))}</button><button class="chip" data-act="snzTodo" data-k="${esc(zk)}" data-d="7">${esc(L('সরান', 'Dismiss'))}</button></div></div>${btn}</div>`;
 }
 function shortTodo({ w, s }) {
   return `<div class="todo hot"><span class="dot" style="--c:var(--bad)">${icon('warn')}</span><div class="tx"><b>${esc(L('ব্যালেন্স কম পড়বে', 'Balance will run short'))}</b><small>${esc(accTitle(w.a))} · ${esc(fmtDate(s.date))} · ${esc(s.name)} · ${esc(fmtMoney(Math.abs(s.run)))} ${esc(L('ঘাটতি', 'short'))}</small></div><button class="btn xs soft" data-act="go" data-to="a/${esc(w.a.id)}">${icon('next')}</button></div>`;
@@ -101,7 +102,7 @@ import { todayPrices, refreshToday } from './real.js';
 import { liabHistory } from './hub.js';
 import { inflowCard, concNote, yearEnd, renewMany, milestone } from './homex.js';
 export function html() {
-  const p = profile(), list = activeRows(), t = totals(list), al = alerts(), sd = sipDue(), pf = pendingFlow(), sf = shortfalls();
+  const p = profile(), list = activeRows(), t = totals(list), al = alerts().filter(i => !snoozed(i)), sd = sipDue(), pf = pendingFlow(), sf = shortfalls();
   if (!rows().length) {
     const hid = hiddenCount();
     return { title: '', body: `${greet(p)}<div class="card empty">${emo('hello', 104)}<h3>${esc(L('শুরু করা যাক', "Let's begin"))}</h3><p class="mut">${esc(L('প্রথম সঞ্চয় বা বিনিয়োগ যোগ করুন — মাত্র ৩টি তথ্য লাগবে।', 'Add your first saving — just 3 details.'))}</p><ol class="wn" style="text-align:left;max-width:320px;margin:10px auto"><li>${esc(L('নিচের বড় (+) চাপুন', 'Tap the big (+) below'))}</li><li>${esc(L('ধরন বাছুন — নাম ও টাকার অঙ্ক দিন', 'Pick a type — enter the name and amount'))}</li><li>${esc(L('মেয়াদ ও কিস্তির তারিখ অ্যাপ নিজেই মনে করাবে', 'The app reminds you of maturity and instalment dates'))}</li></ol>
@@ -154,6 +155,9 @@ function tri(pts) {
 /* the next 30 days as ticket cards; tap one to open that account */
 const KC = { installment: '#e8590c', maturity: '#5b7cff', interest: '#12b886', payout: '#12b886' };
 function soonStrip() {
-  const list = alerts().filter(i => i.days > 0).sort((a, b) => a.days - b.days).slice(0, 8); if (!list.length) return '';
+  const list = alerts().filter(i => i.days > 7).sort((a, b) => a.days - b.days).slice(0, 8); if (!list.length) return '';
   return `<div class="sec"><h3>${esc(L('সামনের ৩০ দিন', 'Next 30 days'))}</h3></div><div class="tix">${list.map(i => `<button class="tk" style="--c:${KC[i.kind] || '#0a8a73'}" data-act="go" data-to="a/${esc(i.a.id)}"><b>${esc(fmtNum(Number(i.date.slice(8, 10))))}</b><small>${esc(L(['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'].join('|'), 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec').split('|')[Number(i.date.slice(5, 7)) - 1])}</small><span>${esc(accTitle(i.a))}</span></button>`).join('')}</div>`;
 }
+
+const snoozed = i => (dev.get().snz || {})[`${i.a.id}:${i.kind}`] > todayISO();
+acts.snzTodo = el => { const z = { ...(dev.get().snz || {}) }, d = new Date(Date.now() + Number(el.dataset.d || 1) * 864e5).toISOString().slice(0, 10); z[el.dataset.k] = d; for (const k of Object.keys(z)) if (z[k] <= todayISO()) delete z[k]; dev.set({ snz: z }); rerender(); };

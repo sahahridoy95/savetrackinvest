@@ -836,3 +836,5 @@ html[data-motion=off] *{animation-duration:.01ms!important}
 @keyframes sunUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:.55}}@media (prefers-reduced-motion:reduce){.hero .sun{animation:none}}
 [data-pg=assets] .lst,[data-pg=liabs] .lst{margin-top:-6px;border-radius:28px;box-shadow:0 -6px 22px rgba(0,0,0,.1)}
 [data-pg=assets] .lst::before,[data-pg=liabs] .lst::before{content:"";display:block;width:42px;height:4px;border-radius:4px;background:var(--line);margin:9px auto 2px}
+
+.todo .tz{display:flex;gap:6px;margin-top:6px}.todo .tz .chip{padding:3px 10px;font-size:.72rem;border-radius:99px;border:1px solid color-mix(in srgb,var(--ac) 30%,var(--line));background:color-mix(in srgb,var(--ac) 8%,var(--bg));color:var(--fg,inherit)}
