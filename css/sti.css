@@ -830,3 +830,9 @@ html[data-motion=off] *{animation-duration:.01ms!important}
 :root{--tree:none}
 
 #story .sshare{align-self:flex-start;border:0;border-radius:99px;padding:12px 20px;font-weight:800;background:#fff3c4;color:#4a3500}
+
+.cbub{position:absolute;z-index:3;width:140px;background:var(--bg);color:var(--fg,inherit);border:1px solid var(--line);border-radius:12px;padding:6px 9px;font-size:.72rem;line-height:1.35;box-shadow:0 8px 18px rgba(0,0,0,.18);pointer-events:none}.cbub b{display:block}.cbub span{display:block}
+.hero .sun{position:absolute;right:16px;top:-26px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,#ffe9a8 0,#ffc94d 45%,rgba(255,201,77,0) 72%);opacity:.55;pointer-events:none;animation:sunUp 1.2s ease-out both}
+@keyframes sunUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:.55}}@media (prefers-reduced-motion:reduce){.hero .sun{animation:none}}
+[data-pg=assets] .lst,[data-pg=liabs] .lst{margin-top:-6px;border-radius:28px;box-shadow:0 -6px 22px rgba(0,0,0,.1)}
+[data-pg=assets] .lst::before,[data-pg=liabs] .lst::before{content:"";display:block;width:42px;height:4px;border-radius:4px;background:var(--line);margin:9px auto 2px}

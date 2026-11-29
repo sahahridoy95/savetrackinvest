@@ -43,6 +43,9 @@ function wealth() {
   after: root => { const sv = root.querySelector('#bigspark'); if (!sv) return; const P = JSON.parse(sv.dataset.pts), hl = sv.dataset.hasl === '1';
     const mv = e => { const r = sv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 320; let k = 0, best = 1e9; P.forEach((p, i) => { const dd = Math.abs(p[4] - x); if (dd < best) { best = dd; k = i; } });
       const c = sv.querySelector('#cvX'); c.setAttribute('x1', P[k][4]); c.setAttribute('x2', P[k][4]); c.style.opacity = 1;
+      const host = sv.closest('.cwealth') || sv.parentElement; let bb = host.querySelector('.cbub'); if (!bb) { host.style.position = 'relative'; bb = document.createElement('div'); bb.className = 'cbub'; host.appendChild(bb); }
+      bb.innerHTML = `<b>${esc(fmtDate(P[k][0]))}</b><span>${esc(L('সম্পদ', 'Assets'))} ${esc(fmtMoney(P[k][1]))}</span>${hl ? `<span>${esc(L('দায়', 'Debt'))} ${esc(fmtMoney(P[k][2]))}</span><span>${esc(L('নিট', 'Net'))} ${esc(fmtMoney(P[k][3]))}</span>` : ''}`;
+      const hr = host.getBoundingClientRect(), sr = sv.getBoundingClientRect(), px = (P[k][4] / 320) * sr.width + (sr.left - hr.left); bb.style.left = Math.max(4, Math.min(px - 70, hr.width - 150)) + 'px'; bb.style.top = (sr.top - hr.top + 6) + 'px';
       $('#cvV').textContent = hl ? `${fmtMoney(P[k][3])}` : fmtMoney(P[k][1]);
       $('#cvD').textContent = fmtDate(P[k][0]) + (hl ? ` · ${L('সম্পদ', 'Assets')} ${fmtMoney(P[k][1])} · ${L('দায়', 'Liab.')} ${fmtMoney(P[k][2])}` : ''); };
     sv.addEventListener('pointerdown', mv); sv.addEventListener('pointermove', mv); sv.addEventListener('click', mv); sv.style.touchAction = 'pan-y'; } };
