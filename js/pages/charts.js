@@ -34,8 +34,7 @@ function wealth() {
   const dots = (c, vs) => vs.map((v, i) => i % Math.max(1, Math.round(vs.length / 12)) === 0 || i === n ? `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.4" fill="${c}"/>` : '').join('');
   const data = pts.map((p, i) => [p.d, Math.round(p.v), Math.round(dl[i]), Math.round(net[i]), X(i)]);
   const legend = LN.map(([c, t]) => `<span><i style="background:${c}"></i>${esc(t)}</span>`).join('');
-  return { title: L('সম্পদের গতি', 'Wealth over time'), body: `${tabs(months, [[12, L('১ বছর', '1 year')], [24, L('২ বছর', '2 years')], [36, L('৩ বছর', '3 years')]])}
-  <div class="card cwealth"><div class="chv"><b id="cvV">${esc(fmtMoney(Math.round(hasL ? b : pts[n].v)))}</b><small id="cvD">${esc(hasL ? L('নেট সম্পদ · আজ', 'Net worth · today') : L('আজ', 'Today'))}</small></div>
+  return { title: L('সম্পদের গতি', 'Wealth over time'), body: `  <div class="card cwealth"><div class="chv"><b id="cvV">${esc(fmtMoney(Math.round(hasL ? b : pts[n].v)))}</b><small id="cvD">${esc(hasL ? L('নেট সম্পদ · আজ', 'Net worth · today') : L('আজ', 'Today'))}</small></div>
   <svg class="bigspark tl" id="bigspark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-hasl="${hasL ? 1 : 0}" data-pts='${esc(JSON.stringify(data))}'>${zero}${LN.map(([c, , vs]) => `<path d="${path(vs)}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`).join('')}${LN.map(([c, , vs]) => dots(c, vs)).join('')}<line id="cvX" x1="0" x2="0" y1="4" y2="${H - 8}" stroke="var(--tx)" stroke-opacity=".5" style="opacity:0"/></svg>
   <div class="tl3" id="cvL">${legend}</div>
   <div class="tcrow"><span class="mut sm">${esc(L('আঙুল টেনে যেকোনো মাসের মান দেখুন', 'Drag along the lines to see any month'))}</span></div>

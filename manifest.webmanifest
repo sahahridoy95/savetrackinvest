@@ -8,7 +8,6 @@
   "scope": "./",
   "shortcuts": [
     { "name": "নতুন হিসাব / New account", "short_name": "নতুন", "url": "./#/add" },
-    { "name": "আজকের কাজ / Today", "short_name": "আজ", "url": "./#/today" },
     { "name": "খুঁজুন / Search", "short_name": "খুঁজুন", "url": "./#/search" },
     { "name": "ধার / দেনা / Lend & borrow", "short_name": "ধার", "url": "./#/lends" }
   ],

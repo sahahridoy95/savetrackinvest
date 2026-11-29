@@ -32,7 +32,6 @@ import { addDemo, demoCount, removeDemo } from '../demo.js';
 /* ---------------- Menu ---------------- */
 const TILES = [
   ['records', 'receipt', '#e8590c', ['রেকর্ড ও স্টেটমেন্ট', 'Records & statements'], ['আর্থিক তথ্যপত্র ও কর-বছর', 'Financial & tax-year statements']],
-  ['today', 'check', '#e8590c', ['আজ · ক্যালেন্ডার · সারাংশ', 'Today · Calendar · Recap'], ['করণীয়, তারিখ ও বছরের হিসাব এক জায়গায়', 'To-do, dates and year summary together']],
   ['backup', 'lock', '#1c7ed6', ['নিরাপত্তা ও তথ্য', 'Security & data'], ['অটো-ব্যাকআপ, পিন, আঙুলের ছাপ, ইমেইল রিকভারি', 'Backup, PIN, fingerprint, email recovery']],
   ['settings', 'sliders', '#2f9e44', ['সেটিংস', 'Settings'], ['ভাষা, থিম, রং, কর-বছর ও নিয়ম', 'Language, theme, colour, tax year & rules']],
   ['about', 'info', '#845ef7', ['অ্যাপ সম্পর্কে', 'About the app'], ['সংস্করণ, আপডেট, গোপনীয়তা', 'Version, update, privacy']],
@@ -97,9 +96,7 @@ export const Settings = { html() {
     <div class="set"><b>${esc(L('মোড', 'Mode'))}</b><div class="seg pill" style="min-width:230px">${[['light', L('দিন', 'Light')], ['dark', L('রাত', 'Dark')], ['auto', L('অটো', 'Auto')]].map(([v, t]) => `<button data-act="setMode" data-v="${v}" class="${(p?.mode || 'light') === v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div></div>
     <div class="set"><b>${esc(L('রং', 'Colour'))}</b><div class="thm">${Object.entries(ACC).map(([k, c]) => `<button class="thb ${(p?.theme || 'emerald') === k ? 'on' : ''}" data-act="setAccent" data-v="${k}" aria-label="${esc(L(c[0], c[1]))}"><span class="swatch" style="--g:${c[2]}"></span></button>`).join('')}</div></div>
   </div>${installCard()}<div class="sec"><h3>${esc(L('কাজ ও নিয়ম', 'Work & rules'))}</h3></div><div class="card">
-    <div class="set"><div><b>${esc(L('পরিশোধ হয়েছে ধরে নিন', 'Assume payments are done'))}</b><small>${esc(L('লিংক করা হিসাবে তারিখ এলে নিজে নিশ্চিত হবে, ফেরত নেওয়া যাবে', 'On the due date, linked accounts update by themselves; undo is offered'))}</small></div><button class="sw ${st.autoFlow ? 'on' : ''}" data-act="setAuto" aria-label="auto"></button></div>
-    <div class="set"><div><b>${esc(L('টিআইএন সার্টিফিকেট আছে', 'TIN certificate'))}</b><small>${esc(L('নতুন হিসাবে ডিফল্ট: কর ১০% / নেই হলে ১৫%', 'Default for new accounts: tax 10% / 15% if none'))}</small></div><button class="sw ${p?.hasTin !== false ? 'on' : ''}" data-act="setTin" aria-label="tin"></button></div>
-    <div class="set"><div><b>${esc(L('কর-বছর শুরু', 'Tax year starts'))}</b><small>${esc(L('নিয়ম বদলালে এখানে মাস বদলে নিন (জুলাই–জুন বা এপ্রিল–মার্চ)', 'Change the month if the rule changes (Jul–Jun or Apr–Mar)'))}</small></div><select data-change="fyStart" style="min-width:96px">${MN.map((m, i) => `<option value="${i + 1}" ${fm === i + 1 ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></div></div>
+    <div class="set"><div><b>${esc(L('পরিশোধ হয়েছে ধরে নিন', 'Assume payments are done'))}</b><small>${esc(L('লিংক করা হিসাবে তারিখ এলে নিজে নিশ্চিত হবে, ফেরত নেওয়া যাবে', 'On the due date, linked accounts update by themselves; undo is offered'))}</small></div><button class="sw ${st.autoFlow ? 'on' : ''}" data-act="setAuto" aria-label="auto"></button></div></div>
   <div class="card">
     <div class="set"><div><b>${esc(L('মনে রাখা নামের তালিকা', 'Remembered names'))}</b><small>${esc(L('ভুল বা এলোমেলো নাম সাজেশন থেকে বাদ দিন', 'Remove wrong or random names from suggestions'))}</small></div><button class="btn xs soft" data-act="suggSheet">${esc(L('দেখুন', 'Manage'))}</button></div></div>`
   };
@@ -171,7 +168,9 @@ acts.recTab = el => { recTab = el.dataset.v; rerender(); };
 export const Records = { html() {
   const t = recTab === 'all' ? { body: allBox(), after: null } : recTab === 'lb' ? PeopleP.Pstmt.html() : recTab === 'nom' ? NomP.html() : TaxP.html();
   const seg = `<div class="seg" style="margin-bottom:14px">${[['tax', L('কর-বছর', 'Tax year')], ['nom', L('আর্থিক তথ্যপত্র', 'Financial record')], ['all', L('সব হিসাব', 'All accounts')], ['lb', L('ধার/দেনা', 'Lend / borrow')]].map(([v, n]) => `<button data-act="recTab" data-v="${v}" class="${recTab === v ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>`;
-  return { title: L('রেকর্ড ও স্টেটমেন্ট', 'Records & statements'), body: seg + t.body, after: t.after };
+  const sm = settings().fyStartMonth || 7, MN = L('জানু|ফেব্রু|মার্চ|এপ্রিল|মে|জুন|জুলাই|আগস্ট|সেপ্টে|অক্টো|নভে|ডিসে', 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec').split('|');
+  const fy = `<div class="fyrow"><span>${esc(L('কর-বছর শুরু', 'Tax year starts'))}</span><select data-change="fyStart">${MN.map((m, i) => `<option value="${i + 1}" ${sm === i + 1 ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></div>`;
+  return { title: L('রেকর্ড ও স্টেটমেন্ট', 'Records & statements'), body: fy + seg + t.body, after: t.after };
 } };
 
 /* ---------- Security & data page: cloud sync is automatic, so only a status line is shown ---------- */

@@ -1,5 +1,5 @@
 /* Service worker: offline support. VERSION and FILES are filled in by `node tools/stamp.mjs`. */
-const VERSION = 'e6f83f0010';
+const VERSION = '0479f4aed4';
 const FILES = [
   "./",
   "./rules.json",
@@ -47,7 +47,6 @@ const FILES = [
   "./js/pages/add.js",
   "./js/pages/auth.js",
   "./js/pages/bond.js",
-  "./js/pages/calendar.js",
   "./js/pages/cards.js",
   "./js/pages/charts.js",
   "./js/pages/detail.js",
@@ -61,10 +60,8 @@ const FILES = [
   "./js/pages/nominee.js",
   "./js/pages/people.js",
   "./js/pages/real.js",
-  "./js/pages/recap.js",
   "./js/pages/search.js",
   "./js/pages/tax.js",
-  "./js/pages/today.js",
   "./js/pages/wallet.js",
   "./js/paper.js",
   "./js/printdoc.js",

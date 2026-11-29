@@ -2,6 +2,7 @@
 import { S, put, settings } from '../store.js';
 import { emo, today as occToday } from '../faces.js';
 import { weather } from '../weather.js';
+import { dev } from '../device.js';
 import { earnLine, bindEarn } from '../extras2.js';
 import { put as putRec, profileById } from '../store.js';
 import { L, fmtMoney, fmtShort, fmtNum, fmtDate, bnDate, typeName } from '../i18n.js';
@@ -104,7 +105,7 @@ export function html() {
   if (!rows().length) {
     const hid = hiddenCount();
     return { title: '', body: `${greet(p)}<div class="card empty">${emo('hello', 104)}<h3>${esc(L('শুরু করা যাক', "Let's begin"))}</h3><p class="mut">${esc(L('প্রথম সঞ্চয় বা বিনিয়োগ যোগ করুন — মাত্র ৩টি তথ্য লাগবে।', 'Add your first saving — just 3 details.'))}</p><ol class="wn" style="text-align:left;max-width:320px;margin:10px auto"><li>${esc(L('নিচের বড় (+) চাপুন', 'Tap the big (+) below'))}</li><li>${esc(L('ধরন বাছুন — নাম ও টাকার অঙ্ক দিন', 'Pick a type — enter the name and amount'))}</li><li>${esc(L('মেয়াদ ও কিস্তির তারিখ অ্যাপ নিজেই মনে করাবে', 'The app reminds you of maturity and instalment dates'))}</li></ol>
-      <button class="btn" data-act="go" data-to="add">${icon('plus')} ${esc(L('নতুন হিসাব', 'Add account'))}</button><div style="margin-top:14px"><button class="link" data-act="demoAdd">${esc(L('আগে ডেমো দেখে নিই', 'Try demo data first'))}</button></div></div>${hid ? note(hid) : ''}` };
+      <div style="margin-top:14px"><button class="link" data-act="demoAdd">${esc(L('আগে ডেমো দেখে নিই', 'Try demo data first'))}</button></div></div>${hid ? note(hid) : ''}` };
   }
   const isT = x => x && x.days === 0, tdl = [...sf.filter(isT).map(shortTodo), ...pf.filter(isT).map(flowTodo), ...sd.filter(isT).map(sipTodo), ...al.filter(isT).map(todo)];
   const sf2 = sf.filter(x => !isT(x)), pf2 = pf.filter(x => !isT(x)), sd2 = sd.filter(x => !isT(x)), al2 = al.filter(x => !isT(x)), n2 = sf2.length + pf2.length + sd2.length + al2.length;
@@ -112,16 +113,16 @@ export function html() {
   const infos = [monthCard(), milestone(t.value), yearEnd(), concNote(), weekCard()].filter(Boolean);
   const body = `${greet(p)}
     <section class="hero"><div class="lab">${esc(L('আজ পর্যন্ত আপনার মোট সম্পদ', 'YOUR WEALTH TODAY'))}</div><div class="big" data-count="${Math.round(t.value)}">${esc(fmtMoney(Math.round(t.value)))}</div>
-      ${many ? `<button class="sparkbtn" data-act="go" data-to="chart/wealth">${spark(pts)}${sparkNote(pts)}</button>` : ''}${earnLine()}${todayPrices(t.value)}<div class="two"><div class="mini"><small>${esc(L('নিজে জমা দিয়েছেন', 'You put in'))}</small><b>${esc(fmtShort(t.invested))}</b></div><div class="mini"><small>${esc(L('আজ পর্যন্ত আয়', 'Earned so far'))}</small><b>${esc(t.earned >= 0 ? '+ ' : '− ')}${esc(fmtShort(Math.abs(t.earned)))}</b></div></div></section>
+      ${many ? `<button class="sparkbtn" data-act="go" data-to="chart/wealth">${tri(pts)}${sparkNote(pts)}</button>` : ''}${earnLine()}${todayPrices(t.value)}<div class="two"><div class="mini"><small>${esc(L('নিজে জমা দিয়েছেন', 'You put in'))}</small><b>${esc(fmtShort(t.invested))}</b></div><div class="mini"><small>${esc(L('আজ পর্যন্ত আয়', 'Earned so far'))}</small><b>${esc(t.earned >= 0 ? '+ ' : '− ')}${esc(fmtShort(Math.abs(t.earned)))}</b></div></div></section>
     ${wishCard(p)}${profAsk(p)}
     ${tdl.length ? `<div class="sec"><h3>${esc(L('করণীয়', 'To do'))}</h3><span class="badge warn">${esc(fmtNum(tdl.length + n2))}</span></div><div class="card tday"><div class="th">${emo('point', 54)}<div><b>${esc(L('আজ কী করবেন', 'Today'))}</b><small class="mut">${esc(L('শুধু আজকের কাজ — হয়ে গেলে সরে যাবে', 'Only today’s items — they vanish once done'))}</small></div></div>${tdl.join('')}</div>${renewMany()}` : (n2 ? `<div class="sec"><h3>${esc(L('করণীয়', 'To do'))}</h3><span class="badge warn">${esc(fmtNum(n2))}</span></div>` : '')}
     ${n2 ? sf2.map(shortTodo).join('') + flowGroup(pf2) + sd2.map(sipTodo).join('') + al2.map(todo).join('') : ''}
-    ${infos.slice(0, 2).join('')}${incompleteHint()}
+    ${soonStrip()}${infos.slice(0, 2).join('')}${incompleteHint()}
     ${clsCard()}
     ${inflowCard()}<div class="sec"><h3>${esc(L('কোথায় রাখা আছে', 'Where it sits'))}</h3></div><button class="tapcard" data-act="go" data-to="chart/alloc" style="display:block;width:100%;padding:0;background:none;border:0;text-align:inherit;color:inherit">${donut(t, false)}</button>${hiddenCount() ? note(hiddenCount()) : ''}`;
   return { title: '', body, after: el => { bindEarn(el); refreshToday(); } };
 }
-const incompleteHint = () => { const bad = activeRows().filter(x => completeness(x.a).pct < 70); return bad.length ? `<button class="card hintc" data-act="go" data-to="a/${esc(bad[0].a.id)}"><b>${esc(L(`${fmtNum(bad.length)}টি হিসাবের তথ্য অসম্পূর্ণ`, `${bad.length} account(s) need more details`))}</b><small class="mut">${esc(L('নমিনি, হিসাব নম্বর ইত্যাদি যোগ করে নিন', 'Add nominee, account number etc.'))}</small></button>` : ''; };
+const incompleteHint = () => { if ((dev.get().hintHide || '') > todayISO()) return ''; const bad = activeRows().filter(x => completeness(x.a).pct < 70); return bad.length ? `<div class="card hintc"><button class="x" data-act="hintHide" aria-label="x">${icon('x')}</button><button class="hl" data-act="go" data-to="a/${esc(bad[0].a.id)}"><b>${esc(L(`${fmtNum(bad.length)}টি হিসাবের তথ্য অসম্পূর্ণ`, `${bad.length} account(s) need more details`))}</b><small class="mut">${esc(L('নমিনি, হিসাব নম্বর ইত্যাদি যোগ করে নিন', 'Add nominee, account number etc.'))}</small></button>` : ''; };
 /* first week of a month: what changed during the month that just ended */
 function monthCard() {
   try {
@@ -140,3 +141,19 @@ const wxChip = () => { const w = weather(), off = typeof navigator !== 'undefine
 const greet = p => `<div class="greet"><div><small>${esc(hello())}</small><b>${esc(p?.name || '')}</b><small class="dts">${esc(fmtDate(todayISO()))} · ${esc(bnDate(todayISO()))}</small></div>${wxChip()}</div>`;
 const note = n => `<p class="mut sm" style="text-align:center;margin-top:14px">${esc(L(`${fmtNum(n)}টি ঋণ/শেয়ার জাতীয় হিসাব আপাতত লুকানো আছে — তথ্য সুরক্ষিত।`, `${fmtNum(n)} loan/share records are hidden for now — data is safe.`))}</p>`;
 acts.demoAdd = () => { addDemo(S.profileId); rerender(); };
+
+acts.hintHide = () => { dev.set({ hintHide: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10) }); rerender(); };
+/* three clear lines in the hero: assets, net, liabilities — names at the line ends */
+function tri(pts) {
+  const W = 300, H = 120, pad = 8, dl = liabHistory(pts.map(p => p.d)), net = pts.map((p, i) => p.v - dl[i]), all = [...pts.map(p => p.v), ...dl, ...net], lo = Math.min(...all), hi = Math.max(...all), span = hi - lo || 1;
+  const X = i => pad + i * (W - 56 - pad) / Math.max(1, pts.length - 1), Y = v => H - 10 - (v - lo) / span * (H - 24);
+  const path = vs => vs.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  const LN = [['#9cc8ff', L('সম্পদ', 'Assets'), pts.map(p => p.v)], ['#7ee8b0', L('নিট', 'Net'), net], ['#ffb38a', L('দায়', 'Debt'), dl]], n = pts.length - 1;
+  return `<svg class="tri3" viewBox="0 0 ${W} ${H}">${LN.map(([c, t, vs]) => `<path d="${path(vs)}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${X(n).toFixed(1)}" cy="${Y(vs[n]).toFixed(1)}" r="3.6" fill="${c}"/><text x="${(X(n) + 8).toFixed(1)}" y="${(Y(vs[n]) + 4).toFixed(1)}" fill="${c}" font-size="11" font-weight="700">${esc(t)}</text>`).join('')}</svg>`;
+}
+/* the next 30 days as ticket cards; tap one to open that account */
+const KC = { installment: '#e8590c', maturity: '#5b7cff', interest: '#12b886', payout: '#12b886' };
+function soonStrip() {
+  const list = alerts().filter(i => i.days > 0).sort((a, b) => a.days - b.days).slice(0, 8); if (!list.length) return '';
+  return `<div class="sec"><h3>${esc(L('সামনের ৩০ দিন', 'Next 30 days'))}</h3></div><div class="tix">${list.map(i => `<button class="tk" style="--c:${KC[i.kind] || '#0a8a73'}" data-act="go" data-to="a/${esc(i.a.id)}"><b>${esc(fmtNum(Number(i.date.slice(8, 10))))}</b><small>${esc(L(['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'].join('|'), 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec').split('|')[Number(i.date.slice(5, 7)) - 1])}</small><span>${esc(accTitle(i.a))}</span></button>`).join('')}</div>`;
+}
