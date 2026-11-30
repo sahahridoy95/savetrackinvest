@@ -62,13 +62,14 @@ let route = { name: 'home', id: '' }, lastKey = '';
 export function applyLook() {
   const p = profileById(S.profileId), d = dev.get(), h = document.documentElement;
   const accents = ['emerald', 'sapphire', 'violet', 'ash', 'sand', 'ruby'];
-  const th = p?.theme === 'slate' ? 'ash' : p?.theme; h.dataset.accent = accents.includes(th) ? th : 'emerald';
-  const mode = p?.mode || 'light';
+  let kept = null; try { kept = JSON.parse(localStorage.getItem('sti_look') || 'null'); } catch { /* ignore */ }
+  const th = p ? (p.theme === 'slate' ? 'ash' : p.theme) : kept?.a; h.dataset.accent = accents.includes(th) ? th : 'emerald';
+  const mode = p ? (p.mode || 'light') : (kept ? (kept.b === 'on' ? 'black' : kept.s) : 'light');
   h.dataset.scheme = mode === 'dark' || mode === 'black' || (mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; h.dataset.black = mode === 'black' ? 'on' : '';
   { const mo = new Date().getMonth() + 1; h.dataset.season = mo >= 6 && mo <= 9 ? 'rain' : mo === 12 || mo <= 2 ? 'winter' : 'summer'; }
   h.dataset.motion = (matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 2)) ? 'off' : 'on';
   try { localStorage.setItem('sti_look', JSON.stringify({ a: h.dataset.accent, s: h.dataset.scheme, b: h.dataset.black })); } catch { /* ignore */ }
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', h.dataset.scheme === 'dark' ? '#0a1b19' : '#eef5ef');
+  { let c = h.dataset.scheme === 'dark' ? '#0a1b19' : '#eef5ef'; try { const t = document.createElement('i'); t.style.cssText = 'position:fixed;width:1px;height:1px;background:var(--bg)'; document.body.appendChild(t); const k = getComputedStyle(t).backgroundColor; t.remove(); const cv = document.createElement('canvas'); cv.width = cv.height = 1; const x = cv.getContext('2d'); x.fillStyle = k; x.fillRect(0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data; c = '#' + [...d].slice(0, 3).map(v => v.toString(16).padStart(2, '0')).join(''); } catch { /* keep default */ } document.querySelector('meta[name=theme-color]')?.setAttribute('content', c); }
   try { screen.orientation?.lock?.('portrait').catch(() => {}); } catch {}
 }
 

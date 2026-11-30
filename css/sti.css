@@ -923,3 +923,14 @@ button.wxchip{background:var(--card)!important;border:1px solid var(--line)}
 #story::before{content:"";position:absolute;inset:0;background:var(--patD);opacity:.8;pointer-events:none}#story>*{position:relative}
 #boot{background:var(--hero)!important}
 :root[data-scheme=light] .gold{background:none!important;-webkit-text-fill-color:var(--ac);color:var(--ac)!important}
+/* v11: icon slot is identical for ring and no-ring rows */
+.lgr{width:52px;height:52px}.lgr>.ring,.acc.crw .lgr>.ring{--s:52px;position:absolute;inset:0;margin:0}
+.lgr>:not(.ring),.acc.crw .lgr>.bk,.acc.crw .lgr>.tic{transform:none;width:38px;height:38px;border-radius:12px;margin:0;position:relative}
+.acc.crw{grid-template-columns:52px minmax(0,1fr) auto auto}
+/* v12: weather sheet rows keep label left / value right, long places wrap cleanly */
+#sheet .set{align-items:flex-start}#sheet .set>span{flex:none;white-space:nowrap}#sheet .set>b{flex:1;min-width:0;text-align:right;overflow-wrap:anywhere}
+.fyrow.cmp{background:var(--card)}
+/* lock screen: top and bottom edges are the plain page colour (same as the status bar), glow only in the middle */
+.screen{background:radial-gradient(70vmax 46vmax at 50% 42%,color-mix(in srgb,var(--ac) 20%,transparent),transparent 72%),var(--bg)!important}
+/* v13: the page pattern sat ABOVE cards (z-index:0 pseudo) so it showed through every card — now it is behind all content */
+body::after{z-index:-1!important}
