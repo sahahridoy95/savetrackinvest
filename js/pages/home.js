@@ -88,6 +88,15 @@ function sparkNote(pts) {
   return `<p class="spnote">${esc(txt)}</p>`;
 }
 
+/* ---- home card: one stacked bar (the ring with its legend lives on the chart page) ---- */
+function allocBar(t) {
+  const items = Object.entries(t.byType).sort((a, b) => b[1].value - a[1].value), tot = t.value || 1;
+  const segs = items.map(([k, v]) => { const [, col] = typeUI(k), pc = v.value / tot * 100; return `<i style="width:${pc.toFixed(2)}%;background:${col}">${pc >= 13 ? esc(fmtNum(Math.round(pc))) + '%' : ''}</i>`; }).join('');
+  const lg = items.slice(0, 5).map(([k]) => { const [, col] = typeUI(k); return `<span style="--c:${col}">${esc(typeName(k))}</span>`; }).join('');
+  const [tk, tv] = items[0] || ['', { value: 0, count: 0 }];
+  return `<div class="card alloc2"><div class="astk">${segs}</div><div class="alg">${lg}</div>${tk ? `<p class="asel"><b>${esc(typeName(tk))} — ${esc(fmtMoney(Math.round(tv.value)))} (${esc(fmtNum(Math.round(tv.value / tot * 100)))}%)</b><span class="mut sm">${esc(L(`${fmtNum(tv.count)}টি হিসাব · সবচেয়ে বড় অংশ`, `${fmtNum(tv.count)} account(s) · biggest share`))}</span></p>` : ''}</div>`;
+}
+
 /* ---- where the money sits: animated ring, tap a kind to open it ---- */
 export function donut(t, live = true, legend = true) {
   const items = Object.entries(t.byType).sort((a, b) => b[1].value - a[1].value), tot = t.value || 1, C = 251.3; let acc = 0;
@@ -100,7 +109,7 @@ export function donut(t, live = true, legend = true) {
 import { weekCard } from './extras.js';
 import { todayPrices, refreshToday } from './real.js';
 import { liabHistory } from './hub.js';
-import { inflowCard, concNote, yearEnd, renewMany, milestone } from './homex.js';
+import { inflowCard, concNote, yearEnd, renewMany, milestone, ladder } from './homex.js';
 export function html() {
   const p = profile(), list = activeRows(), t = totals(list), al = alerts().filter(i => !snoozed(i)), sd = sipDue(), pf = pendingFlow(), sf = shortfalls();
   if (!rows().length) {
@@ -115,12 +124,12 @@ export function html() {
   const body = `${greet(p)}
     <section class="hero"><div class="lab">${esc(L('আজ পর্যন্ত আপনার মোট সম্পদ', 'YOUR WEALTH TODAY'))}</div><div class="big" data-count="${Math.round(t.value)}">${esc(fmtMoney(Math.round(t.value)))}</div>
       ${many ? `<button class="sparkbtn" data-act="go" data-to="chart/wealth">${tri(pts)}${sparkNote(pts)}</button>` : ''}${earnLine()}${todayPrices(t.value)}<div class="two"><div class="mini"><small>${esc(L('নিজে জমা দিয়েছেন', 'You put in'))}</small><b>${esc(fmtShort(t.invested))}</b></div><div class="mini"><small>${esc(L('আজ পর্যন্ত আয়', 'Earned so far'))}</small><b>${esc(t.earned >= 0 ? '+ ' : '− ')}${esc(fmtShort(Math.abs(t.earned)))}</b></div></div></section>
-    ${wishCard(p)}${profAsk(p)}
+    ${ladder(t.value)}${wishCard(p)}${profAsk(p)}
     ${tdl.length ? `<div class="sec"><h3>${esc(L('করণীয়', 'To do'))}</h3><span class="badge warn">${esc(fmtNum(tdl.length + n2))}</span></div><div class="card tday"><div class="th">${emo('point', 54)}<div><b>${esc(L('আজ কী করবেন', 'Today'))}</b><small class="mut">${esc(L('শুধু আজকের কাজ — হয়ে গেলে সরে যাবে', 'Only today’s items — they vanish once done'))}</small></div></div>${tdl.join('')}</div>${renewMany()}` : (n2 ? `<div class="sec"><h3>${esc(L('করণীয়', 'To do'))}</h3><span class="badge warn">${esc(fmtNum(n2))}</span></div>` : '')}
     ${n2 ? sf2.map(shortTodo).join('') + flowGroup(pf2) + sd2.map(sipTodo).join('') + al2.map(todo).join('') : ''}
     ${soonStrip()}${infos.slice(0, 2).join('')}${incompleteHint()}
     ${clsCard()}
-    ${inflowCard()}<div class="sec"><h3>${esc(L('কোথায় রাখা আছে', 'Where it sits'))}</h3></div><button class="tapcard" data-act="go" data-to="chart/alloc" style="display:block;width:100%;padding:0;background:none;border:0;text-align:inherit;color:inherit">${donut(t, false)}</button>${hiddenCount() ? note(hiddenCount()) : ''}`;
+    ${inflowCard()}<div class="sec"><h3>${esc(L('কোথায় রাখা আছে', 'Where it sits'))}</h3></div><button class="tapcard" data-act="go" data-to="chart/alloc" style="display:block;width:100%;padding:0;background:none;border:0;text-align:inherit;color:inherit">${allocBar(t)}</button>${hiddenCount() ? note(hiddenCount()) : ''}`;
   return { title: '', body, after: el => { bindEarn(el); refreshToday(); } };
 }
 const incompleteHint = () => { if ((dev.get().hintHide || '') > todayISO()) return ''; const bad = activeRows().filter(x => completeness(x.a).pct < 70); return bad.length ? `<div class="card hintc"><button class="x" data-act="hintHide" aria-label="x">${icon('x')}</button><button class="hl" data-act="go" data-to="a/${esc(bad[0].a.id)}"><b>${esc(L(`${fmtNum(bad.length)}টি হিসাবের তথ্য অসম্পূর্ণ`, `${bad.length} account(s) need more details`))}</b><small class="mut">${esc(L('নমিনি, হিসাব নম্বর ইত্যাদি যোগ করে নিন', 'Add nominee, account number etc.'))}</small></button></div>` : ''; };

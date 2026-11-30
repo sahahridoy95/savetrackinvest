@@ -706,11 +706,6 @@ html[data-motion=off] *{animation-duration:.01ms!important}
 .thb{border:0;background:none;padding:3px;border-radius:50%;cursor:pointer}.thb .swatch{width:30px;height:30px;display:block}.thb.on{box-shadow:0 0 0 2px var(--ac),0 4px 12px color-mix(in srgb,var(--ac) 40%,transparent)}
 :root[data-scheme=light] .dock button.t.on{color:color-mix(in srgb,var(--ac) 62%,#000)}
 :root[data-scheme=light] .dock button.t{font-weight:700}
-.calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.calg>small{color:var(--mut);font-size:.7rem;padding:4px 0}
-.cd{border:0;background:none;border-radius:12px;padding:6px 0 4px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;color:var(--ink);min-height:44px}
-.cd b{font-size:.86rem}.cd span{display:flex;gap:2px;height:5px}.cd u{width:5px;height:5px;border-radius:50%}
-.cd.today{background:color-mix(in srgb,var(--ac) 16%,transparent);font-weight:700}.cd.sel{background:var(--acg);color:var(--ac-ink)}
 /* curved coloured header band behind every page's top (follows the chosen theme) */
 #app::before{content:'';position:absolute;left:0;right:0;top:0;height:178px;z-index:-1;pointer-events:none;border-radius:0 0 44px 44px;
  background:radial-gradient(120px 90px at 88% 20%,color-mix(in srgb,var(--ac) 30%,transparent),transparent 70%),linear-gradient(170deg,color-mix(in srgb,var(--ac) 26%,transparent),color-mix(in srgb,var(--ac) 5%,transparent) 75%,transparent)}
@@ -934,3 +929,52 @@ button.wxchip{background:var(--card)!important;border:1px solid var(--line)}
 .screen{background:radial-gradient(70vmax 46vmax at 50% 42%,color-mix(in srgb,var(--ac) 20%,transparent),transparent 72%),var(--bg)!important}
 /* v13: the page pattern sat ABOVE cards (z-index:0 pseudo) so it showed through every card — now it is behind all content */
 body::after{z-index:-1!important}
+/* v14: one rhythm for every list row — equal height logic, tidy chips, 10px gaps */
+.acc.crw .nm b{line-height:1.3}
+.qh{display:inline-grid;place-items:center;width:16px;height:16px;line-height:1;font-size:.62rem;vertical-align:middle;margin-left:5px;flex:none}
+.acc.crw .nm small.stt{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;line-height:1.3;min-height:0}
+.acc.crw .cd{display:inline-flex;align-items:center;min-height:0;padding:1px 8px;line-height:1.35}
+.acc.crw .badge{padding:1px 8px;line-height:1.35}
+.acc.crw{min-height:72px}
+.tpr{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 0}
+.tpr .tpi{display:grid;place-items:center}.tpr .tpi .ic{width:22px;height:22px}
+.tpr .tpt{display:flex;flex-direction:column;gap:1px;min-width:0}.tpr .tpt b{font-weight:600;font-size:.9rem}.tpr .tpt small{margin:0}
+.tpr .tpv{text-align:right;white-space:nowrap;font-size:.9rem}
+/* text left, action right — saves height (used by the backup-folder card and any one-action card) */
+.card.side{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;margin-top:12px}
+.card.side .sdt p{margin:4px 0 0}.card.side .sdb{display:flex;flex-direction:column;gap:8px}.card.side .sdb .btn{white-space:nowrap}
+/* v15: ONE vertical rhythm — blocks 12px apart, section titles 22px above / 8px below, rows in a list 10px */
+.page>.card,.page>.gcard,.page>.tapcard,.page>.grp,.page>.lst,.page>.hero,.page>.acc,.page>.tcard,.page>.netc{margin:0 0 12px!important}
+.page>.sec{margin:22px 0 8px!important}
+.page>.seg,.page>.fyrow{margin:0 0 12px!important}
+:root .acc.crw{margin-bottom:10px}.lst>.acc.crw{margin-bottom:0}
+.mb u.fy s{background:#ffb703;border-color:#ffb703}.mb u.fy b{top:auto;bottom:16px;color:#ffb703;font-weight:800;white-space:nowrap}
+/* v16: wealth ladder, interest heat-strip, one-line allocation bar */
+.card.lad{padding:16px 16px 12px}
+.ladt{position:relative;height:6px;border-radius:6px;background:var(--line);margin:26px 8px 28px}
+.ladt>i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:var(--acg);box-shadow:0 0 10px var(--glow)}
+.ladt u{position:absolute;top:50%;width:22px;height:22px;transform:translate(-50%,-50%);text-decoration:none}
+.ladt u s{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--bg2);border:2px solid var(--line);color:var(--ac-ink)}
+.ladt u.on s{background:var(--ac);border-color:var(--ac)}.ladt u s .ic{width:12px;height:12px}
+.ladt u b{position:absolute;top:28px;left:50%;transform:translateX(-50%);font-size:.7rem;font-weight:700;white-space:nowrap;color:var(--mut)}
+.ladt em{position:absolute;top:-24px;transform:translateX(-50%);font-style:normal;font-size:.66rem;font-weight:800;background:var(--ink);color:var(--bg);border-radius:8px;padding:1px 7px;white-space:nowrap}
+.ladn{margin:0;text-align:center;font-size:.82rem;color:var(--mut)}
+.heat{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}
+.heat i{aspect-ratio:1;border-radius:7px;background:var(--line)}.heat i.on{background:color-mix(in srgb,var(--ac) calc(var(--k)*100%),var(--bg2))}
+.heatm{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;margin-top:4px;font-size:.62rem;text-align:center;color:var(--mut)}
+.card.alloc2{padding:14px}.astk{display:flex;height:30px;border-radius:11px;overflow:hidden;gap:2px;background:var(--bg2)}
+.astk i{display:grid;place-items:center;font-style:normal;font-size:.68rem;font-weight:800;color:#06241b;min-width:3px}
+.alg{display:flex;flex-wrap:wrap;gap:6px 12px;margin:10px 0 8px;font-size:.74rem}.alg span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--c);margin-right:5px}
+.asel{margin:0;display:flex;flex-direction:column;gap:2px;font-size:.84rem}
+.rail{display:flex;gap:10px;overflow-x:auto;margin:0 0 12px;padding:4px 2px 6px;scrollbar-width:none}.rail::-webkit-scrollbar{display:none}
+.rl{flex:none;width:68px;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--ink);padding:0;cursor:pointer}
+.rl .rlb{width:48px;height:48px;border-radius:15px}.rl .rlb.all{background:var(--acg);color:var(--ac-ink);font-size:.95rem}
+.rl.on .rlb{outline:3px solid var(--ac);outline-offset:2px}
+.rl b{font-size:.7rem;max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rl small{font-size:.64rem;color:var(--mut)}
+.thprev{margin-top:12px}.thprev .tpH{position:relative;overflow:hidden;border-radius:16px;padding:12px 14px;background:var(--hero);color:#fff;min-height:84px;display:flex;flex-direction:column;gap:2px}
+.thprev .tpH:after{content:"";position:absolute;inset:0;background:var(--pat);opacity:.9;pointer-events:none}
+.thprev .tpH>*{position:relative;z-index:1}.thprev .tpH small{opacity:.85;font-size:.7rem}.thprev .tpH b{font-size:1.25rem}
+.thprev .tpB{position:absolute!important;right:12px;bottom:10px;display:flex;align-items:flex-end;gap:4px;height:38px}.thprev .tpB i{width:7px;border-radius:3px 3px 1px 1px;background:rgba(255,255,255,.8)}
+.thprev .tpR{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.thprev .tpR>span{display:grid;place-items:center;height:38px;border-radius:12px;font-size:.78rem;font-weight:700}
+.thprev .tpBtn{background:var(--acg);color:var(--ac-ink)}.thprev .tpCard{background:var(--card);border:1px solid var(--line)}.thprev .tpLnk{color:var(--ac);border:1px solid var(--line);background:var(--card)}

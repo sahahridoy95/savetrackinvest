@@ -10,7 +10,7 @@ import { rerender } from '../main.js';
 
 export const DEF = { flat: 18000, land: 9000000 };            // ৳ per sq ft / per শতাংশ (decimal) — rough Dhaka prime-area averages (user can change)
 const n$ = v => { const x = parseNum(normDigits(String(v ?? ''))); return Number.isFinite(x) ? x : NaN; };
-const row = (ic, t, v, sub) => `<div class="tpr"><span>${icon(ic)} ${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ''}</span><b>${esc(v)}</b></div>`;
+const row = (ic, t, v, sub) => `<div class="tpr"><i class="tpi">${icon(ic)}</i><span class="tpt"><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><b class="tpv">${esc(v)}</b></div>`;
 export function todayPrices(w) {
   if (!(w > 0)) return '';
   const r = cachedRates(), rp = settings().realPrices || {}, fl = rp.flat > 0 ? rp.flat : DEF.flat, ld = rp.landS > 0 ? rp.landS : rp.land > 0 ? Math.round(rp.land / 1.6529) : DEF.land, own = rp.flat > 0 || rp.landS > 0 || rp.land > 0;

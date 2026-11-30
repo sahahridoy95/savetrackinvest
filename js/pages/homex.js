@@ -30,7 +30,17 @@ export const inflow = () => {
 export function inflowCard() {
   const o = inflow(), mx = Math.max(...o.map(x => x.v)); if (!(mx > 0)) return '';
   const tot = o.reduce((s, x) => s + x.v, 0), nx = o.find(x => x.v > 0);
-  return `<div class="sec"><h3>${esc(L('সামনের ১২ মাসে টাকা আসবে', 'Money coming, next 12 months'))}</h3></div><button class="card tapcard" data-act="go" data-to="chart/inflow"><div class="mbars">${o.map(s => `<i style="height:${s.v > 0 ? Math.max(8, Math.round(s.v / mx * 100)) : 4}%" class="${s.v > 0 ? 'on' : ''}"></i>`).join('')}</div><div class="tcrow"><span>${esc(L('মোট', 'Total'))} <b>${esc(fmtShort(tot))}</b>${nx ? ` · ${esc(L('পরের: ', 'Next: '))}${esc(L(MN[nx.m][0], MN[nx.m][1]))} ${esc(fmtShort(nx.v))}` : ''}</span><span class="go">${icon('next')}</span></div></button>`;
+  return `<div class="sec"><h3>${esc(L('সামনের ১২ মাসে টাকা আসবে', 'Money coming, next 12 months'))}</h3></div><button class="card tapcard" data-act="go" data-to="chart/inflow"><div class="heat">${o.map(s => `<i style="--k:${s.v > 0 ? (0.3 + 0.7 * s.v / mx).toFixed(2) : 0}" class="${s.v > 0 ? 'on' : ''}"></i>`).join('')}</div><div class="heatm">${o.map(s => `<span>${esc(fmtNum(s.m + 1))}</span>`).join('')}</div><div class="tcrow"><span>${esc(L('মোট', 'Total'))} <b>${esc(fmtShort(tot))}</b>${nx ? ` · ${esc(L('পরের: ', 'Next: '))}${esc(L(MN[nx.m][0], MN[nx.m][1]))} ${esc(fmtShort(nx.v))}` : ''}</span><span class="go">${icon('next')}</span></div></button>`;
+}
+/** wealth ladder: the four steps around where you are now */
+const LAD = [1e6, 2.5e6, 5e6, 1e7, 2.5e7, 5e7, 1e8, 2.5e8, 5e8, 1e9];
+export function ladder(v) {
+  if (!(v > 0)) return '';
+  const reached = LAD.filter(x => v >= x).length, first = Math.max(0, Math.min(reached - 1, LAD.length - 4)), st = LAD.slice(first, first + 4), at = [8, 36, 64, 92];
+  const k = st.filter(x => v >= x).length - 1;
+  const pos = k < 0 ? 8 * v / st[0] : k >= 3 ? 92 : at[k] + (at[k + 1] - at[k]) * (v - st[k]) / (st[k + 1] - st[k]);
+  const nx = st.find(x => x > v);
+  return `<div class="card lad"><div class="ladt"><i style="width:${pos.toFixed(1)}%"></i>${st.map((m, i) => `<u class="${v >= m ? 'on' : ''}" style="left:${at[i]}%"><s>${v >= m ? icon('check') : ''}</s><b>${esc(fmtShort(m))}</b></u>`).join('')}<em style="left:${pos.toFixed(1)}%">${esc(L('আপনি', 'You'))}</em></div><p class="ladn">${esc(nx ? L(`পরের ধাপ ${fmtShort(nx)} — আর ${fmtShort(nx - v)} বাকি`, `Next step ${fmtShort(nx)} — ${fmtShort(nx - v)} to go`) : L('সব ধাপ পেরিয়েছেন — অভিনন্দন!', 'Every step cleared — congratulations!'))}</p></div>`;
 }
 /** one-time, gentle: most money sits in one bank — information only */
 export function concNote() {

@@ -1,6 +1,7 @@
 // Milestone bar for the account details page: marks every few instalments / payouts / days.
 import { L, fmtNum } from './i18n.js';
 import { esc, todayISO, diffDays } from './util.js';
+import { settings } from './store.js';
 
 const pick = (total, steps, max) => steps.find(s => Math.floor(total / s) <= max) || steps[steps.length - 1];
 const dayLbl = n => n % 365 === 0 ? L(`${fmtNum(n / 365)} বছর`, `${fmtNum(n / 365)}y`) : n % 30 === 0 ? L(`${fmtNum(n / 30)} মাস`, `${fmtNum(n / 30)}m`) : L(`${fmtNum(n)} দিন`, `${fmtNum(n)}d`);
@@ -33,10 +34,18 @@ export function milestones(x) {
   return { fill: Math.max(0.01, Math.min(1, fill)), marks, hit, next };
 }
 
+/** where the tax year ends on the way to maturity (only if it falls inside the remaining term) */
+function fyTick(x) {
+  const { start, maturity } = x.r; if (!start || !maturity) return '';
+  const sm = settings().fyStartMonth || 7, em = sm === 1 ? 12 : sm - 1, t = todayISO(); let y = +t.slice(0, 4), end = new Date(Date.UTC(y, em, 0)).toISOString().slice(0, 10);
+  if (end < t) end = new Date(Date.UTC(y + 1, em, 0)).toISOString().slice(0, 10);
+  const D = v => Date.parse(v), pos = (D(end) - D(start)) / (D(maturity) - D(start)); if (!(pos > 0.04 && pos < 0.96)) return '';
+  return `<u class="fy" style="left:${(pos * 100).toFixed(2)}%"><s></s><b>${esc(L('কর-বছর শেষ', 'Tax-yr end'))}</b></u>`;
+}
 export function mileBar(x, late) {
   const m = milestones(x); if (!m) return '';
   const pc = Math.round(m.fill * 100);
-  return `<div class="mb${late ? ' late' : ''}" data-hit="${m.hit}" data-id="${esc(x.a.id)}"><div class="mbt"><i style="width:${pc}%"></i>${m.marks.map(k => `<u class="${k.done ? 'on' : ''}" style="left:${(k.at * 100).toFixed(2)}%"><s></s><b>${esc(k.label)}</b></u>`).join('')}</div><p class="mn">${esc(m.next)}</p></div>`;
+  return `<div class="mb${late ? ' late' : ''}" data-hit="${m.hit}" data-id="${esc(x.a.id)}"><div class="mbt"><i style="width:${pc}%"></i>${m.marks.map(k => `<u class="${k.done ? 'on' : ''}" style="left:${(k.at * 100).toFixed(2)}%"><s></s><b>${esc(k.label)}</b></u>`).join('')}${fyTick(x)}</div><p class="mn">${esc(m.next)}</p></div>`;
 }
 
 /* tiny confetti the first time a new mark is reached on this device (follows the animations switch) */
