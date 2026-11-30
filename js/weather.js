@@ -34,9 +34,9 @@ export function weather() {
 function locate() {
   return new Promise(res => {
     if (!navigator.geolocation) return res(false);
-    const last = settings()?.geoAt || 0; if (Date.now() - last < 6 * 36e5 && settings()?.geo) return res(true);
+    const last = settings()?.geoAt || 0; if (Date.now() - last < 36e5 && settings()?.geo) return res(true);
     if (locBusy) return res(false); locBusy = true;
-    navigator.geolocation.getCurrentPosition(p => { locBusy = false; saveSettings({ geo: { lat: Math.round(p.coords.latitude * 100) / 100, lon: Math.round(p.coords.longitude * 100) / 100 }, geoAt: Date.now() }); res(true); }, () => { locBusy = false; saveSettings({ geoAt: Date.now() }); res(false); }, { timeout: 8000, maximumAge: 36e5 });
+    navigator.geolocation.getCurrentPosition(p => { locBusy = false; saveSettings({ geo: { lat: Math.round(p.coords.latitude * 1000) / 1000, lon: Math.round(p.coords.longitude * 1000) / 1000 }, geoAt: Date.now() }); res(true); }, () => { locBusy = false; saveSettings({ geoAt: Date.now() }); res(false); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 6e5 });
   });
 }
 export async function refreshWeather(force = false) {
@@ -63,13 +63,20 @@ export async function placeName(bn = true) {
   if (!navigator.onLine) return null;
   try {
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 8000);
-    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=${bn ? 'bn' : 'en'}&lat=${g.lat}&lon=${g.lon}`, { signal: ctl.signal }); clearTimeout(tm);
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=${bn ? 'bn' : 'en'}&lat=${g.lat}&lon=${g.lon}`, { signal: ctl.signal }); clearTimeout(tm);
     if (!r.ok) return null; const a = (await r.json()).address || {};
-    const o = { district: a.state_district || a.county || a.city || a.town || a.state || '', country: a.country || '' };
+    const area = a.suburb || a.neighbourhood || a.village || a.town || a.city_district || '', dist = a.state_district || a.county || a.city || a.state || '', o = { district: [area, dist].filter((v, i, r) => v && r.indexOf(v) === i).join(', '), country: a.country || '' };
     try { localStorage.setItem(k, JSON.stringify(o)); } catch { /* ignore */ } return o;
   } catch { return null; }
 }
 /** Hijri (Umm al-Qura) date; Bangladesh sights the moon locally, so it can differ by a day */
 export function hijri(d = new Date(), bn = true) {
   try { return new Intl.DateTimeFormat(bn ? 'bn-BD-u-ca-islamic-umalqura' : 'en-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(d); } catch { return ''; }
+}
+
+/** Bangla season by the Bangladesh-calendar month (Boishakh starts 14 April) */
+export function season(d = new Date()) {
+  const k = (d.getMonth() + 1) * 100 + d.getDate();
+  const S = k >= 1216 || k < 213 ? ['শীত', 'Winter', '❄️'] : k < 414 ? ['বসন্ত', 'Spring', '🌸'] : k < 615 ? ['গ্রীষ্ম', 'Summer', '☀️'] : k < 816 ? ['বর্ষা', 'Monsoon', '🌧️'] : k < 1016 ? ['শরৎ', 'Autumn', '🌾'] : ['হেমন্ত', 'Late autumn', '🍂'];
+  return S;
 }

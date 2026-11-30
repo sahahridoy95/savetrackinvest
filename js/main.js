@@ -61,7 +61,7 @@ let route = { name: 'home', id: '' }, lastKey = '';
 /* ---------- theme (per profile + per device) ---------- */
 export function applyLook() {
   const p = profileById(S.profileId), d = dev.get(), h = document.documentElement;
-  const accents = ['emerald', 'sapphire', 'violet', 'ash'];
+  const accents = ['emerald', 'sapphire', 'violet', 'ash', 'sand', 'ruby'];
   const th = p?.theme === 'slate' ? 'ash' : p?.theme; h.dataset.accent = accents.includes(th) ? th : 'emerald';
   const mode = p?.mode || 'light';
   h.dataset.scheme = mode === 'dark' || mode === 'black' || (mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; h.dataset.black = mode === 'black' ? 'on' : '';

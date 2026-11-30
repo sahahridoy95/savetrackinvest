@@ -15,12 +15,12 @@ export function todayPrices(w) {
   if (!(w > 0)) return '';
   const r = cachedRates(), rp = settings().realPrices || {}, fl = rp.flat > 0 ? rp.flat : DEF.flat, ld = rp.landS > 0 ? rp.landS : rp.land > 0 ? Math.round(rp.land / 1.6529) : DEF.land, own = rp.flat > 0 || rp.landS > 0 || rp.land > 0;
   let h = '';
-  if (r?.gold22) h += row('coin', L('সোনা (২২ ক্যারেট)', 'Gold (22k)'), fmtNum(w / r.gold22, 2) + L(' ভরি', ' bhori'), `1 ${L('ভরি', 'bhori')} = ${fmtMoney(Math.round(r.gold22))}`);
-  if (r?.silver22) h += row('coin', L('রুপা (২২ ক্যারেট)', 'Silver (22k)'), fmtNum(w / r.silver22, 1) + L(' ভরি', ' bhori'), `1 ${L('ভরি', 'bhori')} = ${fmtMoney(Math.round(r.silver22))}`);
-  if (r?.usd) h += row('bank', L('মার্কিন ডলার', 'US dollars'), '$' + fmtNum(w / r.usd, 0), `1 USD = ৳${fmtNum(r.usd, 2)}`);
-  if (r?.btc) h += row('sparkle', L('বিটকয়েন', 'Bitcoin'), fmtNum(w / r.btc, 4) + ' BTC', `1 BTC = ${fmtMoney(Math.round(r.btc))}`);
-  h += row('building', L('ফ্ল্যাট', 'Flat'), fmtNum(w / fl, 0) + L(' বর্গফুট', ' sq ft'), fmtMoney(fl) + L('/বর্গফুট', '/sq ft'));
-  h += row('leaf', L('জমি', 'Land'), fmtNum(w / ld, 2) + L(' শতাংশ', ' shatak (decimal)'), fmtMoney(ld) + L('/শতাংশ', '/shatak') + ` · ${fmtNum(w / ld / 1.6529, 2)}${L(' কাঠা', ' katha')}`);
+  if (r?.gold22) h += row('gold', L('সোনা (২২ ক্যারেট)', 'Gold (22k)'), fmtNum(w / r.gold22, 2) + L(' ভরি', ' bhori'), `1 ${L('ভরি', 'bhori')} = ${fmtMoney(Math.round(r.gold22))}`);
+  if (r?.silver22) h += row('silver', L('রুপা (২২ ক্যারেট)', 'Silver (22k)'), fmtNum(w / r.silver22, 1) + L(' ভরি', ' bhori'), `1 ${L('ভরি', 'bhori')} = ${fmtMoney(Math.round(r.silver22))}`);
+  if (r?.usd) h += row('usd', L('মার্কিন ডলার', 'US dollars'), '$' + fmtNum(w / r.usd, 0), `1 USD = ৳${fmtNum(r.usd, 2)}`);
+  if (r?.btc) h += row('btc', L('বিটকয়েন', 'Bitcoin'), fmtNum(w / r.btc, 4) + ' BTC', `1 BTC = ${fmtMoney(Math.round(r.btc))}`);
+  h += row('flat', L('ফ্ল্যাট', 'Flat'), fmtNum(w / fl, 0) + L(' বর্গফুট', ' sq ft'), fmtMoney(fl) + L('/বর্গফুট', '/sq ft'));
+  h += row('land', L('জমি', 'Land'), fmtNum(w / ld, 2) + L(' শতাংশ', ' shatak (decimal)'), fmtMoney(ld) + L('/শতাংশ', '/shatak') + ` · ${fmtNum(w / ld / 1.6529, 2)}${L(' কাঠা', ' katha')}`);
   const src = r ? `${L('সোনা-রুপা: goldbd.org (বাজুস দর) · ডলার: open.er-api.com · বিটকয়েন: CoinGecko · আনা হয়েছে: ', 'Gold/silver: goldbd.org (BAJUS) · USD: open.er-api.com · BTC: CoinGecko · fetched: ')}${new Date(r.t).toLocaleString()}` : L('দাম এখনো আনা হয়নি — ইন্টারনেট থাকলে নিজে আসবে।', 'Prices not loaded yet — they load by themselves when online.');
   return `<details class="tp"><summary>${icon('coin')} ${esc(L('আজকের দামে এই টাকায় কী কেনা যেত', 'What this would buy at today’s prices'))}</summary>${h}<p class="tpn">${esc(src)}</p><p class="tpn">${esc(own ? L('ফ্ল্যাট ও জমির দাম আপনার দেওয়া।', 'Flat and land prices are the ones you entered.') : L('ফ্ল্যাট ও জমির দাম ঢাকার অভিজাত এলাকার মোটামুটি গড় ধরা (অনুমান) — নিজের এলাকার দাম দিতে পারেন।', 'Flat and land use rough average prices of prime Dhaka areas (an estimate) — you can enter your own area’s price.'))}</p><button class="btn soft sm" data-act="realPrices">${icon('edit')} ${esc(L('ফ্ল্যাট/জমির দাম বদলান', 'Change flat/land prices'))}</button></details>`;
 }

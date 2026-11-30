@@ -64,6 +64,18 @@ const P = {
   building: '<path d="M5 20V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v15M15 10h3a1 1 0 0 1 1 1v9M3 20h18M8.500 8h3M8.500 12h3M8.500 16h3"/>',
   doc: '<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v5h5M9 13h6M9 17h6"/>',
   fund: '<path d="M4 20V9M10 20V4M16 20v-8M22 20V7" transform="translate(-2 0)"/>',
+  cart: '<path d="M3 4h2.5l2 11h10l2-8H7"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="16.5" cy="19" r="1.4"/>',
+  sell: '<path d="M4 20V10a1 1 0 0 1 1-1h6M20 4l-8 8M20 4h-5.5M20 4v5.5M14 20h6"/>',
+  gift: '<rect x="3.5" y="9" width="17" height="11" rx="2"/><path d="M12 9v11M3.5 13.5h17M12 9C9 9 8 4.500 10.500 4.500 12.500 4.500 12 9 12 9zM12 9c3 0 4-4.500 1.500-4.500C11.500 4.500 12 9 12 9z"/>',
+  play: '<circle cx="12" cy="12" r="8.5"/><path d="M10 8.500l5 3.500-5 3.500z"/>',
+  split: '<path d="M12 4v5M12 9L6 20M12 9l6 11M4 20h4M16 20h4"/>',
+  gold: '<path d="M7 7h10l3 10H4zM9.500 11.500h5"/>',
+  silver: '<circle cx="9" cy="14" r="5.500"/><path d="M13.500 9.500A5.500 5.500 0 1 1 16 20M6.500 14h5"/>',
+  usd: '<rect x="2.500" y="6" width="19" height="12" rx="2.500"/><circle cx="12" cy="12" r="2.800"/><path d="M6 9.500v.01M18 14.500v.01"/>',
+  btc: '<circle cx="12" cy="12" r="9"/><path d="M10 7.500v9M9 8h4.200a2 2 0 0 1 0 4H9m4.500 0a2.200 2.200 0 0 1 0 4.500H9M11 6.500v1M13 6.500v1M11 16.500v1M13 16.500v1"/>',
+  flat: '<rect x="5" y="3.500" width="14" height="17" rx="1.500"/><path d="M9 8h.01M15 8h.01M9 12h.01M15 12h.01M10 20.500v-4h4v4"/>',
+  land: '<path d="M3 8l6-3 6 3 6-3v11l-6 3-6-3-6 3zM9 5v11M15 8v11"/>',
+  fin: '<path d="M5 20V9M10 20V4M15 20v-7M20 20V7"/>',
   dots: '<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>',
 };
 export const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || P.dots}</svg>`;

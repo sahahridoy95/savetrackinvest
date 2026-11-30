@@ -10,7 +10,7 @@ import { icon, changes, toast } from './ui.js';
 export const logoOfName = name => name ? (settings().bankLogos || {})[bankKey(name)] || '' : '';
 const tile = name => { const b = brandOf(name || ''), lg = logoOfName(name); return `<span class="lgt" style="--b1:${b.a};--b2:${b.b}">${lg ? `<img src="${lg}" alt="">` : esc(name ? b.mono : '＋')}</span>`; };
 /** `src` = the name of the text input whose value the logo belongs to */
-export const logoField = (src, name = '') => `<div class="lgfield" data-lgfor="${esc(src)}">${tile(name)}<label class="lgb"><b>${esc(L('লোগো / ছবি', 'Logo / picture'))}</b><small class="mut">${esc(L('নামের সাথে জুড়ে থাকবে', 'Linked to the name'))}</small><input type="file" accept="image/*" hidden data-change="lgPick" data-src="${esc(src)}"></label></div>`;
+export const logoField = (src, name = '') => `<div class="lgfield" data-lgfor="${esc(src)}">${tile(name)}<label class="lgfb"><b>${esc(L('লোগো / ছবি', 'Logo / picture'))}</b><small class="mut">${esc(L('নামের সাথে জুড়ে থাকবে', 'Linked to the name'))}</small><input type="file" accept="image/*" hidden data-change="lgPick" data-src="${esc(src)}"></label></div>`;
 const refresh = (form, src) => { const fl = form?.querySelector(`.lgfield[data-lgfor="${src}"]`), v = (form?.elements[src]?.value || '').trim(); if (fl) fl.querySelector('.lgt').outerHTML = tile(v); };
 document.addEventListener('input', e => { const f = e.target.closest?.('form'); if (f && e.target.name && f.querySelector(`.lgfield[data-lgfor="${e.target.name}"]`)) refresh(f, e.target.name); });
 changes.lgPick = async el => {

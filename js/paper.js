@@ -62,8 +62,7 @@ export function taxPaper(rep, label) {
     <h2>${esc(L('অর্থবছর ', 'Financial year '))}${esc(label)}${esc(L(' — সুদ ও কর-শুল্কের সারাংশ', ' — interest, tax and duty summary'))}</h2><div class="meta">${esc(L('করদাতা: ', 'Taxpayer: '))}<b>${esc(p?.name || '')}</b></div>
     <div class="sumr"><div><small>${esc(L('মোট সুদ (গ্রস)', 'Gross interest'))}</small><b>${esc(m2(T.i))}</b></div><div><small>TDS</small><b>${esc(m2(T.t))}</b></div><div><small>${esc(L('আবগারি শুল্ক', 'Excise duty'))}</small><b>${esc(m2(T.x))}</b></div></div>
     <div class="tw"><table class="stm"><thead><tr><th>${esc(L('প্রতিষ্ঠান / হিসাব', 'Institution / account'))}</th><th class="n">${esc(L('গ্রস সুদ', 'Gross interest'))}</th><th class="n">TDS</th><th class="n">${esc(L('আবগারি শুল্ক', 'Excise duty'))}</th><th class="n">${esc(L('নিট সুদ', 'Net interest'))}</th><th class="n">${esc(L('শেষ ব্যালেন্স', 'End balance'))}</th></tr></thead><tbody>${rows}</tbody>
-    <tfoot><tr><td>${esc(L('মোট', 'Total'))}</td><td class="n">${esc(m2(T.i))}</td><td class="n">${esc(m2(T.t))}</td><td class="n">${esc(m2(T.x))}</td><td class="n">${esc(m2(T.net))}</td><td></td></tr></tfoot></table></div>
-    <p class="mut" style="font-size:.78rem;margin:8px 0 14px">${esc(L('শুধু এই অর্থবছরে সত্যিই জমা/কাটা হওয়া সুদ, কর ও শুল্ক গোনা হয়েছে (মেয়াদপূর্তি, বন্ধ বা কিস্তি যেকোনো সময়)। ব্যাংকের সার্টিফিকেটের সাথে মিলিয়ে নিন।', 'Counts only interest, tax and duty actually paid or deducted in this financial year. Please match with the bank certificates.'))}</p></article>`;
+    <tfoot><tr><td>${esc(L('মোট', 'Total'))}</td><td class="n">${esc(m2(T.i))}</td><td class="n">${esc(m2(T.t))}</td><td class="n">${esc(m2(T.x))}</td><td class="n">${esc(m2(T.net))}</td><td></td></tr></tfoot></table></div></article>`;
 }
 
 /** every active account, grouped by institution, with principal and value ON a chosen date (also usable for a past tax-year end) */

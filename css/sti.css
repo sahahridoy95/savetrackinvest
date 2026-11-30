@@ -893,7 +893,7 @@ button.wxchip{font:inherit;color:inherit;cursor:pointer;background:var(--card)!i
 .tic img{width:100%;height:100%;object-fit:contain;border-radius:inherit;background:#fff;padding:3px}
 .lgfield{display:flex;align-items:center;gap:12px;margin:-4px 0 12px;padding:10px 12px;border:1px dashed var(--line);border-radius:16px;background:var(--card)}
 .lgt{flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;color:#fff;font-weight:800;background:linear-gradient(135deg,var(--b1,#4b6bff),var(--b2,#2a3fb0));overflow:hidden}.lgt img{width:100%;height:100%;object-fit:contain;background:#fff;padding:3px}
-.lgb{display:grid;gap:2px;cursor:pointer;flex:1;min-width:0}.lgb b{font-size:.92rem}
+.lgfb{display:grid;gap:2px;cursor:pointer;flex:1;min-width:0}.lgfb b{font-size:.92rem}
 .rtop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.rtop .chv{min-width:0}.rbtn{display:flex;flex-direction:column;gap:6px;flex:none}.rbtn .btn{white-space:nowrap}
 .tapcard{box-shadow:none!important;background:none!important;border-radius:20px}
 #boot{background:var(--hero,linear-gradient(160deg,#0f5c4d,#07211f))!important}
@@ -904,3 +904,22 @@ button.wxchip{font:inherit;color:inherit;cursor:pointer;background:var(--card)!i
 :root input:not([type=checkbox]):not([type=radio]):not([type=range]),:root select,:root textarea,:root .chip,:root .btn.soft,:root .fbtn,:root .srch,:root .search{background-color:color-mix(in srgb,var(--bg) 92%,var(--ink) 8%)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 :root .seg button.on,:root .seg .on{background:var(--ac)!important}
 .card label.btn.soft.block{min-height:38px;padding:8px 12px;font-size:.85rem}
+/* v9: --card was never defined (made .wxchip, .cst, .ctip, .bcard, lock buttons see-through) — now a solid surface */
+html{--card:color-mix(in srgb,var(--bg) 86%,var(--ink) 14%)}
+button.wxchip{background:var(--card)!important;border:1px solid var(--line)}
+.paper .note{margin:12px 20px 18px!important;text-align:left}
+
+/* v10: themes — ash gets a visible pattern; two new themes: sand (#F4A261) and ruby (#E63946) */
+[data-accent=ash]{--patD:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2748%27%20height=%2748%27%20viewBox=%270%200%2048%2048%27%20fill=%27none%27%20stroke=%27%23ffffff%27%20stroke-opacity=%270.34%27%20stroke-width=%271.4%27%20stroke-linecap=%27round%27%3E%3Cpath%20d=%27M0%2048L48%200M-12%2012L12-12M36%2060L60%2036%27/%3E%3Ccircle%20cx=%2724%27%20cy=%2724%27%20r=%273%27/%3E%3C/svg%3E");--patL:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2748%27%20height=%2748%27%20viewBox=%270%200%2048%2048%27%20fill=%27none%27%20stroke=%27%231c1e21%27%20stroke-opacity=%270.3%27%20stroke-width=%271.4%27%20stroke-linecap=%27round%27%3E%3Cpath%20d=%27M0%2048L48%200M-12%2012L12-12M36%2060L60%2036%27/%3E%3Ccircle%20cx=%2724%27%20cy=%2724%27%20r=%273%27/%3E%3C/svg%3E")}
+[data-accent=sand]{--ac:#F4A261;--acg:linear-gradient(135deg,#ffd2a6,#F4A261 50%,#c9692a);--ac-ink:#2a1500;--glow:rgba(244,162,97,.4);--hero:linear-gradient(135deg,#3a1f0d 0%,#6e3f1c 52%,#a8622c 100%);--amb1:#f4a261;--amb2:#c9692a;--hsh:rgba(201,105,42,.55);--patD:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2740%27%20viewBox=%270%200%2040%2040%27%20fill=%27none%27%20stroke=%27%23ffffff%27%20stroke-opacity=%270.3%27%20stroke-width=%271.4%27%20stroke-linecap=%27round%27%3E%3Cpath%20d=%27M0%2014q10-10%2020%200t20%200M0%2034q10-10%2020%200t20%200%27/%3E%3C/svg%3E");--patL:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2740%27%20height=%2740%27%20viewBox=%270%200%2040%2040%27%20fill=%27none%27%20stroke=%27%235a3410%27%20stroke-opacity=%270.26%27%20stroke-width=%271.4%27%20stroke-linecap=%27round%27%3E%3Cpath%20d=%27M0%2014q10-10%2020%200t20%200M0%2034q10-10%2020%200t20%200%27/%3E%3C/svg%3E")}
+[data-accent=sand][data-scheme=light]{--ac:#b45f1a;--glow:rgba(180,95,26,.3)}
+[data-accent=ruby]{--ac:#ff6b78;--acg:linear-gradient(135deg,#ff9aa3,#E63946 55%,#b5202d);--ac-ink:#fff;--glow:rgba(230,57,70,.42);--hero:linear-gradient(135deg,#3a0a10 0%,#7d1624 52%,#c02a3a 100%);--amb1:#e63946;--amb2:#ff6b78;--hsh:rgba(230,57,70,.55);--patD:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2748%27%20height=%2748%27%20viewBox=%270%200%2048%2048%27%20fill=%27none%27%20stroke=%27%23ffffff%27%20stroke-opacity=%270.3%27%20stroke-width=%271.3%27%20stroke-linecap=%27round%27%3E%3Cpath%20d=%27M24%204l20%2020-20%2020L4%2024z%27/%3E%3Cpath%20d=%27M24%2015l9%209-9%209-9-9z%27/%3E%3C/svg%3E");--patL:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2748%27%20height=%2748%27%20viewBox=%270%200%2048%2048%27%20fill=%27none%27%20stroke=%27%235a0a14%27%20stroke-opacity=%270.26%27%20stroke-width=%271.3%27%20stroke-linecap=%27round%27%3E%3Cpath%20d=%27M24%204l20%2020-20%2020L4%2024z%27/%3E%3Cpath%20d=%27M24%2015l9%209-9%209-9-9z%27/%3E%3C/svg%3E")}
+[data-accent=ruby][data-scheme=light]{--ac:#c1121f;--glow:rgba(193,18,31,.3)}
+[data-accent=sand] .spark .ln,[data-accent=ruby] .spark .ln{stroke:#fff3e0}[data-accent=sand] .spark .dot,[data-accent=ruby] .spark .dot{stroke:#fff3e0}
+/* story + splash follow the applied theme */
+#story{background:var(--hero)!important}
+#story .row,#story .sx{background:color-mix(in srgb,#000 38%,var(--ac) 62%)!important}
+#story .bars i{background:rgba(255,255,255,.35)}#story .bars i.on{background:#fff}
+#story::before{content:"";position:absolute;inset:0;background:var(--patD);opacity:.8;pointer-events:none}#story>*{position:relative}
+#boot{background:var(--hero)!important}
+:root[data-scheme=light] .gold{background:none!important;-webkit-text-fill-color:var(--ac);color:var(--ac)!important}

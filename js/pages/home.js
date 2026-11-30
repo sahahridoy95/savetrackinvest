@@ -1,7 +1,7 @@
 // Home: the position today (with a real 12-month line), what needs doing now, and where the money sits.
 import { S, put, settings } from '../store.js';
 import { emo, today as occToday } from '../faces.js';
-import { weather, placeName, hijri } from '../weather.js';
+import { weather, placeName, season } from '../weather.js';
 import { dev } from '../device.js';
 import { earnLine, bindEarn } from '../extras2.js';
 import { put as putRec, profileById } from '../store.js';
@@ -146,13 +146,11 @@ acts.wxOpen = async () => {
   const draw = pl => sheet(`<h3>${esc(L('আজকের তথ্য', 'Today'))}</h3><div class="lst" style="padding:4px 16px">
     ${row(L('তারিখ (ইংরেজি)', 'Date'), now.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}
     ${row(L('তারিখ (বাংলা)', 'Bangla date'), bnDate(todayISO()))}
-    ${row(L('তারিখ (হিজরি, আনুমানিক)', 'Hijri (approx.)'), hijri(now, bnL))}
+    ${row(L('ঋতু', 'Season'), (sn => sn[2] + ' ' + L(sn[0], sn[1]))(season(now)))}
     ${row(L('বার', 'Weekday'), now.toLocaleDateString(bnL ? 'bn-BD' : 'en-GB', { weekday: 'long' }))}
     ${row(L('এলাকা', 'Region'), pl ? [pl.district, pl.country].filter(Boolean).join(', ') : L('খুঁজছি…', 'Looking…'))}
     ${w ? row(L('আবহাওয়া', 'Weather'), `${w.emoji} ${L(w.bn, w.en)} · ${fmtNum(w.temp)}°`) : row(L('আবহাওয়া', 'Weather'), L('এখন পাওয়া যায়নি', 'Not available now'))}
-    ${w && w.feel != null ? row(L('অনুভূত তাপমাত্রা', 'Feels like'), fmtNum(w.feel) + '°') : ''}
-    ${w && w.hum != null ? row(L('আর্দ্রতা', 'Humidity'), fmtNum(Math.round(w.hum)) + '%') : ''}
-    ${w ? row(L('বাতাসের গতি', 'Wind speed'), fmtNum(w.wind) + ' ' + L('কিমি/ঘণ্টা', 'km/h')) : ''}</div>`);
+    ${w && w.feel != null ? row(L('অনুভূত তাপমাত্রা', 'Feels like'), fmtNum(w.feel) + '°') : ''}</div>`);
   draw(null); placeName(bnL).then(pl => { if (pl && document.querySelector('#sheet')) draw(pl); });
 };
 acts.demoAdd = () => { addDemo(S.profileId); rerender(); };
