@@ -3,6 +3,7 @@ import { emo } from './faces.js';
 import { fixLogos, fixColors } from './translit.js';
 import { autoRules, autoHolidays, initPull, dropMini } from './extras2.js';
 import { refreshWeather } from './weather.js';
+import { refreshDse } from './dse.js';
 import { S, ui, setUi, profiles, profileById, on, resume, flush, flushUi, hasAnyUser, settings, live, loadUi, put, newId } from './store.js';
 import { db, persist } from './db.js';
 import { dev } from './device.js';
@@ -175,6 +176,9 @@ export function afterLogin() {
   moveLegacyFunds().then(n => { if (n) { toast(L(`${fmtNum(n)}টি SIP/Lump sum এখন ফান্ড সেকশনে`, `${fmtNum(n)} SIP/lump sum moved to Funds`)); rerender(); } }).catch(() => {});
   { const n = autoFlow(); if (n) { autoBar(n); rerender(); } }
   snapToday(); setTimeout(offers, 2500);
+  // share prices + open-end fund NAV: every app start (4h cache inside), and again when the app comes back to the front
+  const px = () => refreshDse().then(n => { if (n && !$('#sheet')) rerender(); }).catch(() => {});
+  setTimeout(px, 1200); document.addEventListener('visibilitychange', () => { if (!document.hidden && S.user) px(); });
 }
 /* another device saved something: refresh what is on screen — unless you are typing or a sheet is open (then it is applied when you finish) */
 let pendingRemote = false;

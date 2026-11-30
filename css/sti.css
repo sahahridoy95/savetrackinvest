@@ -978,3 +978,8 @@ body::after{z-index:-1!important}
 .thprev .tpR{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .thprev .tpR>span{display:grid;place-items:center;height:38px;border-radius:12px;font-size:.78rem;font-weight:700}
 .thprev .tpBtn{background:var(--acg);color:var(--ac-ink)}.thprev .tpCard{background:var(--card);border:1px solid var(--line)}.thprev .tpLnk{color:var(--ac);border:1px solid var(--line);background:var(--card)}
+/* v17 ring never touched by the logo: thin ring, round-cornered logo tile */
+.lgr .ring circle{stroke-width:3.5!important}
+.lgr>:not(.ring),.acc.crw .lgr>.bk,.acc.crw .lgr>.tic{width:34px!important;height:34px!important;border-radius:14px!important}
+.lgr>:not(.ring) img{border-radius:inherit}
+.mb u.nl b{display:none}

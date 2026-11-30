@@ -10,11 +10,17 @@ export const mfNames = () => (dseCache()?.mf || []).map(f => f.n);
 const norm = v => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 /** open-end fund → its row in the NAV table: exact name first, then a unique near-match (name contained in the other) */
 export function mfMatch(a, mf) {
-  const k = norm(a.nick), bk = norm(a.bank); if (k.length < 4 || !mf?.length) return null;
+  if (!mf?.length) return null;
+  const k = norm(a.nick), bk = norm(a.bank); if (k.length < 3) return null;
   const ex = mf.filter(f => norm(f.n) === k); if (ex.length === 1) return ex[0];
-  const part = mf.filter(f => { const q = norm(f.n); return q.includes(k) || (k.includes(q) && q.length >= 8); }); if (part.length === 1) return part[0];
-  if (part.length > 1 && bk) { const by = part.filter(f => norm(f.a).includes(bk.slice(0, 5)) || bk.includes(norm(f.a).slice(0, 5))); if (by.length === 1) return by[0]; }
-  return null;
+  // word-by-word score: how many of the user's words appear in the fund name (ignoring filler words)
+  const stop = new Set(['fund', 'unit', 'mutual', 'mf', 'ltd', 'limited', 'the', 'of', 'and', 'first', '1st', 'amcl', 'asset', 'management']);
+  const words = v => String(v || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w && !stop.has(w));
+  const uw = words(a.nick); if (!uw.length) return null;
+  const scored = mf.map(f => { const fw = new Set(words(f.n)); const hit = uw.filter(w => fw.has(w) || [...fw].some(x => x.startsWith(w) && w.length >= 3)).length; return { f, sc: hit / Math.max(uw.length, fw.size) }; }).filter(x => x.sc >= 0.5).sort((p, q) => q.sc - p.sc);
+  if (scored.length === 1 || (scored.length > 1 && scored[0].sc - scored[1].sc >= 0.15)) return scored[0].f;
+  if (scored.length > 1 && bk) { const by = scored.filter(x => norm(x.f.a).includes(bk.slice(0, 5)) || bk.includes(norm(x.f.a).slice(0, 5))); if (by.length === 1) return by[0].f; }
+  const part = mf.filter(f => { const q = norm(f.n); return q.includes(k) || (k.includes(q) && q.length >= 8); }); return part.length === 1 ? part[0] : null;
 }
 export const codeOf = a => { const c = String(a.code || (a.type === 'share' ? a.nick : '') || '').trim().toUpperCase(); return /^[A-Z0-9&_.-]{2,20}$/.test(c) ? c : ''; };
 export async function refreshDse(force) {

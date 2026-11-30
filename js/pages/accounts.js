@@ -31,18 +31,10 @@ function shown() {
     .sort((a, b) => (a.r.maturity || '9999').localeCompare(b.r.maturity || '9999'));
 }
 export const segAC = on => `<div class="seg pill" style="margin-bottom:12px"><button class="${on === 'a' ? 'on' : ''}" data-act="go" data-to="assets">${esc(L('চলমান', 'Active'))}</button><button class="${on === 'c' ? 'on' : ''}" data-act="go" data-to="archive">${esc(L('বন্ধ', 'Closed'))}</button></div>`;
-/** institution rail: logo + total; tap = filter the list to that institution */
-function rail(all) {
-  const by = new Map(); for (const x of all) { const k = bankShort(x.a.bank); if (!k) continue; const e = by.get(k) || { x, v: 0 }; e.v += nowOf(x).value || 0; by.set(k, e); }
-  if (by.size < 2) return ''; const cur = filt().bank || '';
-  const chip = (k, tile, name, sub) => `<button class="rl${cur === k ? ' on' : ''}" data-act="railPick" data-b="${esc(k)}">${tile}<b>${esc(name)}</b><small>${esc(sub)}</small></button>`;
-  return `<div class="rail">${chip('', `<span class="bk rlb all">${esc(fmtNum(all.length))}</span>`, L('সব', 'All'), fmtShort(all.reduce((s0, x) => s0 + (nowOf(x).value || 0), 0)))}${[...by.entries()].sort((a, b) => b[1].v - a[1].v).map(([k, e]) => chip(k, bankBadge(e.x.a, 'rlb'), k, fmtShort(e.v))).join('')}</div>`;
-}
-acts.railPick = el => { const b = el.dataset.b; setUi({ filter: { ...filt(), bank: filt().bank === b ? '' : b } }); rerender(); };
 export function body() {
   const f = filt(), all = activeRows(), list = shown(), WH = whenOpts(), chips = [f.cat && ['cat', L(GROUPS.find(g => g.id === f.cat)?.bn, GROUPS.find(g => g.id === f.cat)?.en)], f.type && ['type', typeName(f.type)], f.bank && ['bank', f.bank], f.when && ['when', WH.find(w => w[0] === f.when)?.[1]], f.group && ['group', groupOpts().find(g => g[0] === f.group)?.[1]]].filter(Boolean), nAct = chips.length;
   return `${segAC('a')}<div class="tools"><div class="sr">${icon('search')}<input type="search" data-input="q" value="${esc(f.q || '')}" placeholder="${esc(L('খুঁজুন…', 'Search…'))}"></div><button class="btn soft fsb" data-act="fSheet" aria-label="${esc(L('ফিল্টার ও সাজান', 'Filter & sort'))}">${icon('sliders')}${nAct ? `<i class="fdot">${esc(fN(nAct, 0))}</i>` : ''}</button></div>
-    ${rail(all)}${nAct ? `<div class="chips">${chips.map(([k, t]) => `<button class="chip on" data-act="fClear" data-k="${k}">${esc(t)} ✕</button>`).join('')}<button class="link sm" data-act="fClear" data-k="all">${esc(L('সব মুছুন', 'Clear all'))}</button></div>` : ''}
+    ${nAct ? `<div class="chips">${chips.map(([k, t]) => `<button class="chip on" data-act="fClear" data-k="${k}">${esc(t)} ✕</button>`).join('')}<button class="link sm" data-act="fClear" data-k="all">${esc(L('সব মুছুন', 'Clear all'))}</button></div>` : ''}
     <div id="accList">${listHTML(list, all.length)}</div>`;
 }
 export function html() { return { title: '', body: body(), after: el => el.querySelector('.rl.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }) }; }
