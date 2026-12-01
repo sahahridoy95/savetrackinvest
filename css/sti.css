@@ -995,3 +995,9 @@ body::after{z-index:-1!important}
 .hero .hpill.up{color:#d6ffe9}.hero .hpill.dn{color:#ffd9d6}
 .card.ins{display:grid;gap:14px}.ins .insb{height:8px;border-radius:9px;background:rgba(255,110,90,.35);overflow:hidden;margin:6px 0 4px}.ins .insb i{display:block;height:100%;background:var(--ok,#2fbf8f);border-radius:9px}.ins .insb:not(.w){background:var(--line)}
 .ins small.bad{color:var(--bad,#ff8a7a)}
+/* v18 credit-card flip on the card page */
+.cflip{perspective:1000px;margin-bottom:12px;cursor:pointer}.cflip .cfin{position:relative;transition:transform .6s;transform-style:preserve-3d}.cflip.on .cfin{transform:rotateY(180deg)}
+.cflip .cff,.cflip .cfb2{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.cflip .cfb2{position:absolute;inset:0;transform:rotateY(180deg);border-radius:20px;background:linear-gradient(135deg,var(--b1),var(--b2));color:#fff;padding:16px 20px;display:grid;grid-template-columns:1fr auto;align-content:center;gap:6px 12px;box-shadow:0 18px 30px -18px rgba(0,0,0,.6)}
+.cflip .cfb2 small{opacity:.85;font-size:.78rem;align-self:center}.cflip .cfb2 b{font-size:1.05rem;text-align:right}
+.todo.sw-r{box-shadow:inset 8px 0 0 var(--ok,#2fbf8f)}.todo.sw-l{box-shadow:inset -8px 0 0 #f4c542}

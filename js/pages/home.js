@@ -7,6 +7,7 @@ import { earnLine, bindEarn } from '../extras2.js';
 import { put as putRec, profileById } from '../store.js';
 import { L, getLang, fmtMoney, fmtShort, fmtNum, fmtDate, bnDate, typeName } from '../i18n.js';
 import { esc, todayISO } from '../util.js';
+import { isOff, workDay } from '../holidays.js';
 import { icon, acts, tickSvg, sheet, stamp } from '../ui.js';
 import { clsCard, clsSheetHtml } from '../cls.js';
 import { sipAmtOn, activeRows, totals, alerts, profile, typeUI, hiddenCount, rows, find, accTitle, bankShort, history, sipDue, isFund, pendingFlow, shortfalls, accRows, fundRows, completeness } from '../data.js';
@@ -34,7 +35,7 @@ const hello = () => { const h = new Date().getHours(); return h < 5 ? L('শু�
 function todo(i) {
   const { a, r } = i, [ic, col] = typeUI(a.type), name = accTitle(a);
   let tx, sm, btn = '';
-  if (i.kind === 'decision') { tx = L('মেয়াদ শেষ হয়েছে', 'Matured'); sm = `${name} · ${fmtDate(i.date)}`; btn = `<button class="btn xs" data-act="go" data-to="a/${esc(a.id)}">${esc(L('দেখুন', 'Open'))}</button>`; }
+  if (i.kind === 'decision') { tx = L('মেয়াদ শেষ হয়েছে', 'Matured'); sm = `${name} · ${fmtDate(i.date)}${i.date && isOff(i.date) ? ' · 🏦 ' + L('ছুটি, টাকা পাবেন ', 'holiday, available ') + fmtDate(workDay(i.date)) : ''}`; btn = `<button class="btn xs" data-act="go" data-to="a/${esc(a.id)}">${esc(L('দেখুন', 'Open'))}</button>`; }
   else if (i.kind === 'installment') {
     const d = i.days; tx = d < 0 ? L('কিস্তি বাকি', 'Instalment overdue') : d === 0 ? L('আজ কিস্তির দিন', 'Instalment due today') : L(`${fmtNum(d)} দিন পরে কিস্তি`, `Instalment in ${fmtNum(d)} days`);
     sm = `${name} · ${fmtMoney(r.amts?.[(r.nextNo || 1) - 1] ?? a.principal)}`; btn = `<button class="btn xs" data-act="paidNext" data-id="${esc(a.id)}" data-no="${r.nextNo || ''}">${icon('check')} ${esc(L('হয়েছে', 'Done'))}</button>`;
@@ -133,6 +134,7 @@ export function html() {
   return { title: '', body, after: el => { bindEarn(el); refreshToday(); } };
 }
 const incompleteHint = () => { if ((dev.get().hintHide || '') > todayISO()) return ''; const bad = activeRows().filter(x => completeness(x.a).pct < 70); return bad.length ? `<div class="card hintc"><button class="x" data-act="hintHide" aria-label="x">${icon('x')}</button><button class="hl" data-act="go" data-to="a/${esc(bad[0].a.id)}"><b>${esc(L(`${fmtNum(bad.length)}টি হিসাবের তথ্য অসম্পূর্ণ`, `${bad.length} account(s) need more details`))}</b><small class="mut">${esc(L('নমিনি, হিসাব নম্বর ইত্যাদি যোগ করে নিন', 'Add nominee, account number etc.'))}</small></button></div>` : ''; };
+let slipData = null;
 /* first week of a month: what changed during the month that just ended */
 function monthCard() {
   try {
@@ -141,7 +143,8 @@ function monthCard() {
     const dl = liabHistory([h[0].d, h[1].d]), da = h[1].v - h[0].v, dd = dl[1] - dl[0], net = da - dd, mi = Number(h[1].d.slice(5, 7)) - 1;
     const MN = [['জানুয়ারি', 'January'], ['ফেব্রুয়ারি', 'February'], ['মার্চ', 'March'], ['এপ্রিল', 'April'], ['মে', 'May'], ['জুন', 'June'], ['জুলাই', 'July'], ['আগস্ট', 'August'], ['সেপ্টেম্বর', 'September'], ['অক্টোবর', 'October'], ['নভেম্বর', 'November'], ['ডিসেম্বর', 'December']][mi];
     const sg = v => (v >= 0 ? '+ ' : '− ') + fmtMoney(Math.round(Math.abs(v)));
-    return `<div class="card"><b>${esc(L(`${MN[0]} মাসে কী হলো`, `What happened in ${MN[1]}`))}</b><div class="kv"><span>${esc(L('সম্পদ', 'Assets'))}</span><b style="color:${da >= 0 ? 'var(--ok,#12b76a)' : 'var(--bad)'}">${esc(sg(da))}</b></div>${dl[0] || dl[1] ? `<div class="kv"><span>${esc(L('দায়', 'Liabilities'))}</span><b style="color:${dd <= 0 ? 'var(--ok,#12b76a)' : 'var(--bad)'}">${esc(sg(dd))}</b></div><div class="kv"><span>${esc(L('নেট সম্পদ', 'Net worth'))}</span><b>${esc(sg(net))}</b></div>` : ''}</div>`;
+    slipData = { t: L(`${MN[0]} ${fmtNum(Number(h[1].d.slice(0, 4)), 0).replace(/,/g, '')}`, `${MN[1]} ${h[1].d.slice(0, 4)}`), rows: [[L('সম্পদ', 'Assets'), sg(da)], ...(dl[0] || dl[1] ? [[L('দায়', 'Liabilities'), sg(dd)], [L('নেট সম্পদ', 'Net worth'), sg(net)]] : [])], tot: [L('মোট সম্পদ এখন', 'Assets now'), fmtMoney(Math.round(h[1].v))] };
+    return `<div class="card"><button class="btn xs soft" data-act="slipShare" style="float:right">${icon('share')} ${esc(L('রসিদ', 'Slip'))}</button><b>${esc(L(`${MN[0]} মাসে কী হলো`, `What happened in ${MN[1]}`))}</b><div class="kv"><span>${esc(L('সম্পদ', 'Assets'))}</span><b style="color:${da >= 0 ? 'var(--ok,#12b76a)' : 'var(--bad)'}">${esc(sg(da))}</b></div>${dl[0] || dl[1] ? `<div class="kv"><span>${esc(L('দায়', 'Liabilities'))}</span><b style="color:${dd <= 0 ? 'var(--ok,#12b76a)' : 'var(--bad)'}">${esc(sg(dd))}</b></div><div class="kv"><span>${esc(L('নেট সম্পদ', 'Net worth'))}</span><b>${esc(sg(net))}</b></div>` : ''}</div>`;
   } catch { return ''; }
 }
 const wishCard = p => { const w = occToday(); return w ? `<div class="card wish">${emo('cheer', 64, '', w.emoji)}<b>${esc(L(w.bn, w.en))}</b></div>` : ''; };
@@ -194,3 +197,39 @@ export function dayPopup() {
     sheet(`<h3>${esc(L('আজকের জরুরি কাজ', 'Needs attention today'))}</h3><div style="display:grid;gap:10px;margin-top:12px">${hot.map(line).join('')}</div><button class="btn soft block" data-act="closeSheet" style="margin-top:14px">${esc(L('বন্ধ করুন', 'Close'))}</button>`);
   } catch (e) { console.error(e); }
 }
+
+/* swipe a reminder row: right = done / open, left = remind tomorrow (the buttons stay for anyone who prefers tapping) */
+if (!window.__stiSwipe) {
+  window.__stiSwipe = 1; let st = null;
+  const row = e => e.target.closest?.('.todo');
+  document.addEventListener('touchstart', e => { const r = row(e); if (!r || !r.querySelector('[data-act="snzTodo"]') || e.touches.length !== 1) { st = null; return; } st = { r, x: e.touches[0].clientX, y: e.touches[0].clientY, lock: false }; }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!st) return; const dx = e.touches[0].clientX - st.x, dy = e.touches[0].clientY - st.y;
+    if (!st.lock) { if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { st = null; return; } if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.5) st.lock = true; else return; }
+    const k = Math.max(-110, Math.min(110, dx)); st.r.style.transition = 'none'; st.r.style.transform = `translateX(${k}px)`; st.r.classList.toggle('sw-r', k > 40); st.r.classList.toggle('sw-l', k < -40);
+  }, { passive: true });
+  const end = e => {
+    if (!st) return; const { r, x } = st, dx = (e.changedTouches?.[0]?.clientX ?? x) - x; st = null;
+    r.style.transition = 'transform .2s'; r.style.transform = ''; r.classList.remove('sw-r', 'sw-l');
+    if (dx > 90) (r.querySelector('[data-act="paidNext"]') || r.querySelector('.btn[data-act="go"]'))?.click();
+    else if (dx < -90) r.querySelector('[data-act="snzTodo"][data-d="1"]')?.click();
+  };
+  document.addEventListener('touchend', end, { passive: true }); document.addEventListener('touchcancel', () => { if (st) { st.r.style.transform = ''; st.r.classList.remove('sw-r', 'sw-l'); st = null; } }, { passive: true });
+}
+
+/** the month as a small paper receipt (picture) — share or save */
+acts.slipShare = async () => {
+  const d = slipData; if (!d) return;
+  const W = 640, H = 120 + d.rows.length * 64 + 190, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), F = "'Noto Sans Bengali','Noto Sans',sans-serif";
+  x.fillStyle = '#e9e5d8'; x.fillRect(0, 0, W, H);
+  x.beginPath(); x.moveTo(20, 10); x.lineTo(W - 20, 10); for (let i = 0; i <= 28; i++) x.lineTo(W - 20 - (i * (W - 40)) / 28, H - 24 + (i % 2 ? 14 : 0)); x.closePath(); x.fillStyle = '#f7f3e7'; x.fill();
+  x.fillStyle = '#222'; x.textBaseline = 'middle'; x.font = `700 30px ${F}`; x.textAlign = 'center'; x.fillText(L('সেভ · ট্র্যাক · ইনভেস্ট', 'Save · Track · Invest'), W / 2, 56);
+  x.font = `500 24px ${F}`; x.fillStyle = '#555'; x.fillText(d.t, W / 2, 96);
+  x.setLineDash([8, 8]); x.strokeStyle = '#999'; x.lineWidth = 2; x.beginPath(); x.moveTo(50, 122); x.lineTo(W - 50, 122); x.stroke();
+  let y = 164; x.textAlign = 'left';
+  for (const [k, v] of d.rows) { x.font = `500 26px ${F}`; x.fillStyle = '#333'; x.fillText(k, 54, y); x.textAlign = 'right'; x.font = `700 28px ${F}`; x.fillStyle = v.startsWith('−') ? '#b3261e' : '#0a7d3b'; x.fillText(v, W - 54, y); x.textAlign = 'left'; y += 64; }
+  x.beginPath(); x.moveTo(50, y - 28); x.lineTo(W - 50, y - 28); x.stroke(); x.setLineDash([]);
+  x.font = `500 24px ${F}`; x.fillStyle = '#333'; x.fillText(d.tot[0], 54, y + 14); x.textAlign = 'right'; x.font = `800 32px ${F}`; x.fillStyle = '#111'; x.fillText(d.tot[1], W - 54, y + 14);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png')), file = new File([blob], 'my-month.png', { type: 'image/png' });
+  try { if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'my-month.png'; a.click(); } } catch { /* cancelled */ }
+};

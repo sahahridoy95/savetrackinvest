@@ -9,3 +9,4 @@ export const setHolidays = list => { extra = new Set([...BUILTIN, ...(list || []
 export const isOff = iso => { const w = toDate(iso).getUTCDay(); return w === 5 || w === 6 || FIXED.includes(iso.slice(5)) || extra.has(iso); };
 /** Next working day on/after iso (a due date that falls on a holiday moves forward). */
 export function workDay(iso) { let d = iso; for (let i = 0; i < 15 && isOff(d); i++) d = addDays(d, 1); return d; }
+

@@ -3,6 +3,8 @@ import { put, remove, undoRemove, settings } from '../store.js';
 import { emo } from '../faces.js';
 import { L, fmtMoney, fmtDate, fmtNum, fmtPct, fmtTerm, typeName } from '../i18n.js';
 import { esc, todayISO, parseNum, normDigits, isISO } from '../util.js';
+import { isOff, workDay } from '../holidays.js';
+import { brandStyle } from '../brand.js';
 import { $, acts, inputs, submits, ring, icon, kv, bar, fld, sheet, closeSheet, confirmSheet, toast, changes } from '../ui.js';
 import { dev } from '../device.js';
 import { printDoc } from '../printdoc.js';
@@ -37,7 +39,7 @@ export function html(id) {
   const state = closed ? `<span class="badge">${esc(L('বন্ধ · ', 'Closed · '))}${esc(fmtDate(a.closedAt))}</span>` : r.matured ? `<span class="badge bad">${esc(L('মেয়াদ শেষ — নবায়ন বা বন্ধ করুন', 'Matured — renew or close'))}</span>` : late ? `<span class="badge bad">${esc(L('কিস্তি বাকি আছে', 'Instalment overdue'))}</span>` : '';
   const left = r.kind === 'inst' && p ? L(`${fmtNum(p.done)} / ${fmtNum(p.total)} কিস্তি জমা`, `${fmtNum(p.done)} / ${fmtNum(p.total)} paid`) : pct != null ? L(`${fmtNum(Math.round(pct * 100))}% সময় পার`, `${fmtNum(Math.round(pct * 100))}% of the term`) : '';
   const rh = (a.rateHist || []).slice().sort((x, y) => x.from.localeCompare(y.from)), rateCard = a.type === 'loan' && !closed ? `<section class="card"><div class="rtop"><div class="chv"><b>${esc(fmtPct(rh.length ? rh[rh.length - 1].rate : a.rate))}</b><small>${esc(L('এখনকার সুদের হার (ভাসমান হারের ইতিহাস)', 'Current rate (floating-rate history)'))}</small></div><div class="rbtn"><button class="btn xs soft" data-act="rateChg" data-id="${esc(a.id)}">${icon('edit')} ${esc(L('হার বদল', 'Rate change'))}</button>${rh.length ? `<button class="btn xs soft" data-act="rateUndo" data-id="${esc(a.id)}">${icon('refresh')} ${esc(L('শেষটি সরান', 'Undo last'))}</button>` : ''}</div></div>${rh.length ? `<div class="mut sm" style="margin:6px 0">${esc(L('শুরুতে ', 'Start ') + fmtPct(a.rate))}${rh.map(h => ` → ${esc(fmtDate(h.from))}: ${esc(fmtPct(h.rate))}`).join('')}</div>` : ''}</section>` : '';
-  const todayCard = rateCard + cpCard + `<section class="today"><div class="tph"><div><div class="lab">${esc(L('বর্তমান পরিমাণ', 'Current amount'))}</div><div class="big" data-count="${Math.round(n.value)}">${esc(fmtMoney(Math.round(n.value)))}</div></div>${pct != null ? ring(pct, { size: 92, color: '#fff', label: fmtNum(Math.round(pct * 100)) + '%' }) : ''}</div>
+  const todayCard = rateCard + cpCard + `<section class="today"${a.bank ? ` style="${brandStyle(a.bank)};background:linear-gradient(135deg,var(--b1),var(--b2))"` : ''}><div class="tph"><div><div class="lab">${esc(L('বর্তমান পরিমাণ', 'Current amount'))}</div><div class="big" data-count="${Math.round(n.value)}">${esc(fmtMoney(Math.round(n.value)))}</div></div>${pct != null ? ring(pct, { size: 92, color: '#fff', label: fmtNum(Math.round(pct * 100)) + '%' }) : ''}</div>
     ${pct != null ? `${mileBar(x, late)}<div class="tl2"><span>${esc(fmtDate(r.start))}${r.maturity ? ' → ' + esc(fmtDate(r.maturity)) : ''}</span><span>${esc(left)}</span></div>` : ''}${state ? `<div class="st">${state}${quick}</div>` : ''}</section>
     <section class="card">${kv(r.kind === 'inst' ? L('এ পর্যন্ত জমা দিয়েছেন', 'Paid in so far') : L('জমা', 'Deposited'), esc(fmtMoney(n.invested)))}
       ${r.kind === 'lump' && p?.type === 'payout' ? kv(L('এ পর্যন্ত সুদ পেয়েছেন', 'Interest received so far'), esc(fmtMoney(p.paidAmt))) : kv(L('আজ পর্যন্ত সুদ', 'Interest so far'), '+ ' + esc(fmtMoney(n.earned)))}
@@ -61,7 +63,7 @@ export function html(id) {
   if (r.maturity) {
     const ex = (r.exciseYears || []).filter(y => y.duty > 0);
     fold = `<details class="card"><summary>${esc(L('মেয়াদ শেষে কত পাবেন', 'What it pays at maturity'))}</summary><div style="margin-top:8px">
-      ${kv(L('মেয়াদ শেষ', 'Matures on'), esc(fmtDate(r.maturity)))}${kv(L('মোট জমা', 'Total deposit'), esc(fmtMoney(r.deposit)))}${kv(L('মোট সুদ', 'Total interest'), esc(fmtMoney(r.interest)))}
+      ${kv(L('মেয়াদ শেষ', 'Matures on'), esc(fmtDate(r.maturity)) + (isOff(r.maturity || '') ? ` <span class="chip">🏦 ${esc(L('ছুটি — টাকা পাবেন ', 'Holiday — available ') + fmtDate(workDay(r.maturity)))}</span>` : ''))}${kv(L('মোট জমা', 'Total deposit'), esc(fmtMoney(r.deposit)))}${kv(L('মোট সুদ', 'Total interest'), esc(fmtMoney(r.interest)))}
       ${kv(L(`কর (${fmtPct(r.taxRate)})`, `Tax (${fmtPct(r.taxRate)})`), '− ' + esc(fmtMoney(r.tax)))}${r.excise ? kv(L('আবগারি শুল্ক', 'Excise duty'), '− ' + esc(fmtMoney(r.excise))) : ''}
       ${inflNote(x)}${ex.length > 1 ? ex.map(y => kv(`  ${fmtNum(y.year, 0).replace(/,/g, '')}`, esc(fmtMoney(y.duty)), 'sm')).join('') : ''}
       ${kv(L('হাতে পাবেন', 'You receive'), esc(fmtMoney(r.net)), 'tot')}<div class="row2" style="margin-top:10px">${closed || r.matured ? '' : `<button class="btn xs soft" data-act="earlyBreak" data-id="${esc(a.id)}">${icon('cal')} ${esc(L('এখন ভাঙলে?', 'Break today?'))}</button>`}</div>
