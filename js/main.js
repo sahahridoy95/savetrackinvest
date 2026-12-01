@@ -40,7 +40,7 @@ import { snapToday } from './snap.js';
 import { startCloud, onCloud, cloud } from './cloud.js';
 const paintDot = () => { const e = document.getElementById('sdot'); if (e) { e.dataset.s = cloud.state; e.title = ({ ok: L('সিঙ্ক হয়েছে', 'Synced'), syncing: L('সিঙ্ক হচ্ছে…', 'Syncing…'), offline: L('অফলাইন — ইন্টারনেট এলে নিজে সিঙ্ক হবে', 'Offline — will sync when online') })[cloud.state] || ''; } };
 onCloud(paintDot); setInterval(paintDot, 3000);
-import { initUpdates } from './update.js';
+import { initUpdates, whatsNewOnce } from './update.js';
 
 const MAIN = ['home', 'assets', 'liabs', 'accounts', 'funds', 'cards', 'loans', 'lends', 'borrows', 'menu', 'settings'];
 const TAB = { dev: 'menu', accounts: 'assets', archive: 'assets', pstmt: 'assets', funds: 'assets', lends: 'assets', cards: 'liabs', loans: 'liabs', borrows: 'liabs', settings: 'menu' };            // which bottom tab stays lit on a sub-page
