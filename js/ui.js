@@ -136,7 +136,3 @@ export const tickSvg = '<svg viewBox="0 0 64 64" width="66" height="66"><circle 
 
 export function stamp(t) { const e = document.createElement('div'); e.className = 'stamp'; e.textContent = t; document.body.appendChild(e); setTimeout(() => e.remove(), 1300); }
 
-/** fills the empty lower part of a hero card: a thin progress bar with a caption on each side */
-export const heroBar = (frac, left, right) => { const f = Math.max(0, Math.min(1, frac || 0)); return `<div class="hbar"><i style="width:${(f * 100).toFixed(1)}%"></i></div><div class="hcap"><span>${left}</span><span>${right}</span></div>`; };
-/** small pill in the top-right corner of a hero card (the label row is always short, so it never touches the amount) */
-export const heroPill = (txt, good = true) => `<span class="hpill ${good ? 'up' : 'dn'}">${txt}</span>`;

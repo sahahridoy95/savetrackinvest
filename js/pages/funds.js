@@ -8,7 +8,7 @@ import { ui, setUi, S, put, remove, undoRemove, newId, suggestions, addSugg, set
 import { L, fmtMoney, fmtShort, fmtNum, fmtDate, fmtPct } from '../i18n.js';
 import { esc, todayISO, parseNum, normDigits, isISO, addMonths, addDays } from '../util.js';
 const num0 = v => Number(v) || 0;
-import { acts, inputs, changes, submits, icon, fld, sheet, closeSheet, confirmSheet, toast, ring, kv, heroPill } from '../ui.js';
+import { acts, inputs, changes, submits, icon, fld, sheet, closeSheet, confirmSheet, toast, ring, kv } from '../ui.js';
 import { ID_TYPES, idSel, boGroups, sipAmtOn, fundRows, find, nowOf, typeUI, accTitle, bankBadge, holders, bankShort, profile } from '../data.js';
 import { headBadge, nameEditBtn } from './extras.js';
 import { BANKS_BD } from '../banks.js';
@@ -30,7 +30,7 @@ const bo4 = s => (s ? '•••• ' + String(s).replace(/\s/g, '').slice(-4) :
 export const Funds = { html() {
   const gs = boGroups(), tv = gs.reduce((s, g) => s + g.value, 0), tc = gs.reduce((s, g) => s + g.cost, 0);
   if (!gs.length) return { title: '', body: `<div class="card empty">${emo('think', 104)}<h3>${esc(L('মিউচুয়াল ফান্ড', 'Mutual funds'))}</h3><p class="mut">${esc(L('BO অ্যাকাউন্টের অধীনে ফান্ড যোগ করুন — SIP বা এককালীন।', 'Add funds under your BO account — SIP or lump sum.'))}</p><p class="pluspt">${esc(L('নিচের (+) বাটন চাপুন', 'Tap the (+) below'))}</p></div>` };
-  const hero = `<section class="hero">${tc > 0 ? heroPill(esc((tv - tc >= 0 ? '+' : '−') + fmtNum(Math.abs(Math.round((tv - tc) / tc * 1000) / 10)) + '%'), tv - tc >= 0) : ''}<div class="lab">${esc(L('ফান্ডে আজকের মূল্য', 'FUND VALUE TODAY'))}</div><div class="big" data-count="${Math.round(tv)}">${esc(fmtMoney(Math.round(tv)))}</div>
+  const hero = `<section class="hero"><div class="lab">${esc(L('ফান্ডে আজকের মূল্য', 'FUND VALUE TODAY'))}</div><div class="big" data-count="${Math.round(tv)}">${esc(fmtMoney(Math.round(tv)))}</div>
     <div class="two"><div class="mini"><small>${esc(L('বিনিয়োগ', 'Invested'))}</small><b>${esc(fmtShort(tc))}</b></div><div class="mini"><small>${esc(L('লাভ/ক্ষতি', 'Gain / loss'))}</small><b>${tv - tc >= 0 ? '+ ' : '− '}${esc(fmtShort(Math.abs(tv - tc)))}</b></div></div></section>`;
   const ff = ui.ffilter || {}, keep = x => (!ff.type || x.a.type === ff.type) && (!ff.pl || (ff.pl === 'gain' ? (x.r.prog?.pl || 0) >= 0 : (x.r.prog?.pl || 0) < 0)), fv = x => nowOf(x).value || 0;
   const shown = gs.map(g => ({ ...g, rows: g.rows.filter(keep).sort((p, q) => ff.sort === 'gain' ? (q.r.prog?.pl || 0) - (p.r.prog?.pl || 0) : ff.sort === 'value' ? fv(q) - fv(p) : 0) })).filter(g => g.rows.length && (!ff.inst || (g.broker || '') === ff.inst));
@@ -192,7 +192,7 @@ export function detail(x) {
   /* the same money in a bank deposit: is the fund beating it? (compounded yearly at a rate the user can change) */
   const cr = Number(settings().cmpRate ?? 8), t0 = todayISO(), bank = (p.lots || []).filter(l => !l.sell).reduce((s0, l) => s0 + (Number(l.amt) || 0) * Math.pow(1 + cr / 100, Math.max(0, (Date.parse(t0) - Date.parse(l.d)) / 864e5 / 365)), 0);
   const cmp = known && tdep > 0 && bank > 0 ? (() => { const diff = n.value - bank; return `<section class="card"><div class="kv"><span>${esc(L(`একই টাকা ${fmtNum(cr)}% ব্যাংক সুদে থাকলে`, `Same money in a ${fmtNum(cr)}% bank deposit`))}</span><b>${esc(fmtMoney(Math.round(bank)))}</b></div><div class="kv tot"><span>${esc(diff >= 0 ? L('ফান্ড এগিয়ে', 'Fund is ahead by') : L('ব্যাংক এগিয়ে', 'Bank is ahead by'))}</span><b style="color:var(--${diff >= 0 ? 'ok' : 'bad'})">${esc(fmtMoney(Math.round(Math.abs(diff))))}</b></div><button class="link" data-act="cmpRate">${esc(L('তুলনার হার বদলান', 'Change the comparison rate'))}</button></section>`; })() : '';
-  return { title: '', body: head + today + cmp + chart + exitBox + lotPl + hist + ac + `<div class="row2" style="margin-top:10px"><button class="btn soft xs" data-act="printStmt" data-id="${esc(a.id)}">${icon('print')} ${esc(L('বিবরণী', 'Statement'))}</button></div>` };
+  return { title: '', body: head + today + cmp + chart + exitBox + lotPl + hist + ac + `<div class="row2" style="margin-top:10px"><button class="btn soft xs" data-act="passbook" data-id="${esc(a.id)}">${icon('doc')} ${esc(L('পাসবুক', 'Passbook'))}</button><button class="btn soft xs" data-act="printStmt" data-id="${esc(a.id)}">${icon('print')} ${esc(L('বিবরণী', 'Statement'))}</button></div>` };
 }
 
 /* tappable history rows: every old purchase / sale / dividend can be edited or deleted */

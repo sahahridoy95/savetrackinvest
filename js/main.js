@@ -4,6 +4,7 @@ import { fixLogos, fixColors } from './translit.js';
 import { autoRules, autoHolidays, initPull, dropMini } from './extras2.js';
 import { refreshWeather } from './weather.js';
 import { refreshDse } from './dse.js';
+import './passbook.js';
 import { S, ui, setUi, profiles, profileById, on, resume, flush, flushUi, hasAnyUser, settings, live, loadUi, put, newId } from './store.js';
 import { db, persist } from './db.js';
 import { dev } from './device.js';

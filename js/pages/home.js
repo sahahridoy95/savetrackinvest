@@ -121,7 +121,7 @@ export function html() {
   const isT = x => x && x.days === 0, tdl = [...sf.filter(isT).map(shortTodo), ...pf.filter(isT).map(flowTodo), ...sd.filter(isT).map(sipTodo), ...al.filter(isT).map(todo)];
   const sf2 = sf.filter(x => !isT(x)), pf2 = pf.filter(x => !isT(x)), sd2 = sd.filter(x => !isT(x)), al2 = al.filter(x => !isT(x)), n2 = sf2.length + pf2.length + sd2.length + al2.length;
   const pts = history(12), many = pts.some(x => x.v > 0), n = al.length + sd.length + pf.length + sf.length;
-  const infos = [monthCard(), milestone(t.value), yearEnd(), concNote(), weekCard()].filter(Boolean);
+  const infos = [milestone(t.value), yearEnd(), concNote(), weekCard()].filter(Boolean);
   const body = `${greet(p)}
     <section class="hero"><div class="lab">${esc(L('আজ পর্যন্ত আপনার মোট সম্পদ', 'YOUR WEALTH TODAY'))}</div><div class="big" data-count="${Math.round(t.value)}">${esc(fmtMoney(Math.round(t.value)))}</div>
       ${many ? `<button class="sparkbtn" data-act="go" data-to="chart/wealth">${tri(pts)}${sparkNote(pts)}</button>` : ''}${earnLine()}${todayPrices(t.value)}<div class="two"><div class="mini"><small>${esc(L('নিজে জমা দিয়েছেন', 'You put in'))}</small><b>${esc(fmtShort(t.invested))}</b></div><div class="mini"><small>${esc(L('আজ পর্যন্ত আয়', 'Earned so far'))}</small><b>${esc(t.earned >= 0 ? '+ ' : '− ')}${esc(fmtShort(Math.abs(t.earned)))}</b></div></div></section>
@@ -134,19 +134,6 @@ export function html() {
   return { title: '', body, after: el => { bindEarn(el); refreshToday(); } };
 }
 const incompleteHint = () => { if ((dev.get().hintHide || '') > todayISO()) return ''; const bad = activeRows().filter(x => completeness(x.a).pct < 70); return bad.length ? `<div class="card hintc"><button class="x" data-act="hintHide" aria-label="x">${icon('x')}</button><button class="hl" data-act="go" data-to="a/${esc(bad[0].a.id)}"><b>${esc(L(`${fmtNum(bad.length)}টি হিসাবের তথ্য অসম্পূর্ণ`, `${bad.length} account(s) need more details`))}</b><small class="mut">${esc(L('নমিনি, হিসাব নম্বর ইত্যাদি যোগ করে নিন', 'Add nominee, account number etc.'))}</small></button></div>` : ''; };
-let slipData = null;
-/* first week of a month: what changed during the month that just ended */
-function monthCard() {
-  try {
-    if (Number(todayISO().slice(8, 10)) > 7) return '';
-    const h = history(3); if (h.length < 3 || !(h[1].v > 0 || h[0].v > 0)) return '';
-    const dl = liabHistory([h[0].d, h[1].d]), da = h[1].v - h[0].v, dd = dl[1] - dl[0], net = da - dd, mi = Number(h[1].d.slice(5, 7)) - 1;
-    const MN = [['জানুয়ারি', 'January'], ['ফেব্রুয়ারি', 'February'], ['মার্চ', 'March'], ['এপ্রিল', 'April'], ['মে', 'May'], ['জুন', 'June'], ['জুলাই', 'July'], ['আগস্ট', 'August'], ['সেপ্টেম্বর', 'September'], ['অক্টোবর', 'October'], ['নভেম্বর', 'November'], ['ডিসেম্বর', 'December']][mi];
-    const sg = v => (v >= 0 ? '+ ' : '− ') + fmtMoney(Math.round(Math.abs(v)));
-    slipData = { t: L(`${MN[0]} ${fmtNum(Number(h[1].d.slice(0, 4)), 0).replace(/,/g, '')}`, `${MN[1]} ${h[1].d.slice(0, 4)}`), rows: [[L('সম্পদ', 'Assets'), sg(da)], ...(dl[0] || dl[1] ? [[L('দায়', 'Liabilities'), sg(dd)], [L('নেট সম্পদ', 'Net worth'), sg(net)]] : [])], tot: [L('মোট সম্পদ এখন', 'Assets now'), fmtMoney(Math.round(h[1].v))] };
-    return `<div class="card"><button class="btn xs soft" data-act="slipShare" style="float:right">${icon('share')} ${esc(L('রসিদ', 'Slip'))}</button><b>${esc(L(`${MN[0]} মাসে কী হলো`, `What happened in ${MN[1]}`))}</b><div class="kv"><span>${esc(L('সম্পদ', 'Assets'))}</span><b style="color:${da >= 0 ? 'var(--ok,#12b76a)' : 'var(--bad)'}">${esc(sg(da))}</b></div>${dl[0] || dl[1] ? `<div class="kv"><span>${esc(L('দায়', 'Liabilities'))}</span><b style="color:${dd <= 0 ? 'var(--ok,#12b76a)' : 'var(--bad)'}">${esc(sg(dd))}</b></div><div class="kv"><span>${esc(L('নেট সম্পদ', 'Net worth'))}</span><b>${esc(sg(net))}</b></div>` : ''}</div>`;
-  } catch { return ''; }
-}
 const wishCard = p => { const w = occToday(); return w ? `<div class="card wish">${emo('cheer', 64, '', w.emoji)}<b>${esc(L(w.bn, w.en))}</b></div>` : ''; };
 const profAsk = p => p && !p.sex && !p.dob && !p.pfAsk ? `<div class="card wish">${emo('hello', 56)}<div style="flex:1"><b>${esc(L('জন্মতারিখ দিন, শুভেচ্ছা পাবেন', 'Add your birthday for a greeting'))}</b><small class="mut" style="display:block">${esc(L('জন্মদিনে আপনাকে শুভেচ্ছা জানানো হবে', 'We will wish you on your birthday'))}</small><div class="row2" style="margin-top:8px"><button class="btn xs" data-act="profEdit" data-id="${esc(p.id)}">${esc(L('দিচ্ছি', 'Add'))}</button><button class="btn xs soft" data-act="pfSkip" data-id="${esc(p.id)}">${esc(L('থাক', 'Not now'))}</button></div></div></div>` : '';
 acts.pfSkip = el => { const p = profileById(el.dataset.id); if (p) putRec('profiles', { ...p, pfAsk: 1 }); rerender(); };
@@ -198,38 +185,3 @@ export function dayPopup() {
   } catch (e) { console.error(e); }
 }
 
-/* swipe a reminder row: right = done / open, left = remind tomorrow (the buttons stay for anyone who prefers tapping) */
-if (!window.__stiSwipe) {
-  window.__stiSwipe = 1; let st = null;
-  const row = e => e.target.closest?.('.todo');
-  document.addEventListener('touchstart', e => { const r = row(e); if (!r || !r.querySelector('[data-act="snzTodo"]') || e.touches.length !== 1) { st = null; return; } st = { r, x: e.touches[0].clientX, y: e.touches[0].clientY, lock: false }; }, { passive: true });
-  document.addEventListener('touchmove', e => {
-    if (!st) return; const dx = e.touches[0].clientX - st.x, dy = e.touches[0].clientY - st.y;
-    if (!st.lock) { if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { st = null; return; } if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.5) st.lock = true; else return; }
-    const k = Math.max(-110, Math.min(110, dx)); st.r.style.transition = 'none'; st.r.style.transform = `translateX(${k}px)`; st.r.classList.toggle('sw-r', k > 40); st.r.classList.toggle('sw-l', k < -40);
-  }, { passive: true });
-  const end = e => {
-    if (!st) return; const { r, x } = st, dx = (e.changedTouches?.[0]?.clientX ?? x) - x; st = null;
-    r.style.transition = 'transform .2s'; r.style.transform = ''; r.classList.remove('sw-r', 'sw-l');
-    if (dx > 90) (r.querySelector('[data-act="paidNext"]') || r.querySelector('.btn[data-act="go"]'))?.click();
-    else if (dx < -90) r.querySelector('[data-act="snzTodo"][data-d="1"]')?.click();
-  };
-  document.addEventListener('touchend', end, { passive: true }); document.addEventListener('touchcancel', () => { if (st) { st.r.style.transform = ''; st.r.classList.remove('sw-r', 'sw-l'); st = null; } }, { passive: true });
-}
-
-/** the month as a small paper receipt (picture) — share or save */
-acts.slipShare = async () => {
-  const d = slipData; if (!d) return;
-  const W = 640, H = 120 + d.rows.length * 64 + 190, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), F = "'Noto Sans Bengali','Noto Sans',sans-serif";
-  x.fillStyle = '#e9e5d8'; x.fillRect(0, 0, W, H);
-  x.beginPath(); x.moveTo(20, 10); x.lineTo(W - 20, 10); for (let i = 0; i <= 28; i++) x.lineTo(W - 20 - (i * (W - 40)) / 28, H - 24 + (i % 2 ? 14 : 0)); x.closePath(); x.fillStyle = '#f7f3e7'; x.fill();
-  x.fillStyle = '#222'; x.textBaseline = 'middle'; x.font = `700 30px ${F}`; x.textAlign = 'center'; x.fillText(L('সেভ · ট্র্যাক · ইনভেস্ট', 'Save · Track · Invest'), W / 2, 56);
-  x.font = `500 24px ${F}`; x.fillStyle = '#555'; x.fillText(d.t, W / 2, 96);
-  x.setLineDash([8, 8]); x.strokeStyle = '#999'; x.lineWidth = 2; x.beginPath(); x.moveTo(50, 122); x.lineTo(W - 50, 122); x.stroke();
-  let y = 164; x.textAlign = 'left';
-  for (const [k, v] of d.rows) { x.font = `500 26px ${F}`; x.fillStyle = '#333'; x.fillText(k, 54, y); x.textAlign = 'right'; x.font = `700 28px ${F}`; x.fillStyle = v.startsWith('−') ? '#b3261e' : '#0a7d3b'; x.fillText(v, W - 54, y); x.textAlign = 'left'; y += 64; }
-  x.beginPath(); x.moveTo(50, y - 28); x.lineTo(W - 50, y - 28); x.stroke(); x.setLineDash([]);
-  x.font = `500 24px ${F}`; x.fillStyle = '#333'; x.fillText(d.tot[0], 54, y + 14); x.textAlign = 'right'; x.font = `800 32px ${F}`; x.fillStyle = '#111'; x.fillText(d.tot[1], W - 54, y + 14);
-  const blob = await new Promise(r => c.toBlob(r, 'image/png')), file = new File([blob], 'my-month.png', { type: 'image/png' });
-  try { if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'my-month.png'; a.click(); } } catch { /* cancelled */ }
-};
