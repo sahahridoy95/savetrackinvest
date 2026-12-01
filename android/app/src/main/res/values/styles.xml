@@ -1,0 +1,1 @@
+<resources><style name="Theme.Sti" parent="@android:style/Theme.Material.Light.NoActionBar"><item name="android:windowBackground">@color/bar</item></style></resources>

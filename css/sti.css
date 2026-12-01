@@ -983,3 +983,15 @@ body::after{z-index:-1!important}
 .lgr>:not(.ring),.acc.crw .lgr>.bk,.acc.crw .lgr>.tic{width:34px!important;height:34px!important;border-radius:14px!important}
 .lgr>:not(.ring) img{border-radius:inherit}
 .mb u.nl b{display:none}
+/* v18 statement: notes stay inside the paper margin; language switch without the heavy dark frame */
+.paper>p,.paper>.note,.paper>small{margin-left:20px!important;margin-right:20px!important}
+#pdoc .pl{padding:0!important;border:0!important;background:none!important;box-shadow:none!important;outline:0!important}
+#pdoc .pl button{border:1px solid #cfcabb!important;box-shadow:none!important}
+#pdoc .pl button.on{background:#3b3b36!important;color:#fff!important;border-color:#3b3b36!important}
+/* v18 hero cards: no dead space on the right/bottom */
+.hero .hbar{height:8px;border-radius:9px;background:rgba(255,255,255,.2);overflow:hidden;margin:14px 0 6px}.hero .hbar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#fff,#f3dc9c)}
+.hero .hcap{display:flex;justify-content:space-between;gap:12px;font-size:.78rem;opacity:.9;margin-bottom:2px}
+.hero .hpill{position:absolute;top:16px;right:16px;z-index:2;padding:4px 10px;border-radius:99px;font-size:.78rem;font-weight:700;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3)}
+.hero .hpill.up{color:#d6ffe9}.hero .hpill.dn{color:#ffd9d6}
+.card.ins{display:grid;gap:14px}.ins .insb{height:8px;border-radius:9px;background:rgba(255,110,90,.35);overflow:hidden;margin:6px 0 4px}.ins .insb i{display:block;height:100%;background:var(--ok,#2fbf8f);border-radius:9px}.ins .insb:not(.w){background:var(--line)}
+.ins small.bad{color:var(--bad,#ff8a7a)}

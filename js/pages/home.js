@@ -124,7 +124,7 @@ export function html() {
   const body = `${greet(p)}
     <section class="hero"><div class="lab">${esc(L('আজ পর্যন্ত আপনার মোট সম্পদ', 'YOUR WEALTH TODAY'))}</div><div class="big" data-count="${Math.round(t.value)}">${esc(fmtMoney(Math.round(t.value)))}</div>
       ${many ? `<button class="sparkbtn" data-act="go" data-to="chart/wealth">${tri(pts)}${sparkNote(pts)}</button>` : ''}${earnLine()}${todayPrices(t.value)}<div class="two"><div class="mini"><small>${esc(L('নিজে জমা দিয়েছেন', 'You put in'))}</small><b>${esc(fmtShort(t.invested))}</b></div><div class="mini"><small>${esc(L('আজ পর্যন্ত আয়', 'Earned so far'))}</small><b>${esc(t.earned >= 0 ? '+ ' : '− ')}${esc(fmtShort(Math.abs(t.earned)))}</b></div></div></section>
-    ${ladder(t.value)}${wishCard(p)}${profAsk(p)}
+    ${ladder(t.value - (liabHistory([todayISO()])[0] || 0))}${wishCard(p)}${profAsk(p)}
     ${tdl.length ? `<div class="sec"><h3>${esc(L('করণীয়', 'To do'))}</h3><span class="badge warn">${esc(fmtNum(tdl.length + n2))}</span></div><div class="card tday"><div class="th">${emo('point', 54)}<div><b>${esc(L('আজ কী করবেন', 'Today'))}</b><small class="mut">${esc(L('শুধু আজকের কাজ — হয়ে গেলে সরে যাবে', 'Only today’s items — they vanish once done'))}</small></div></div>${tdl.join('')}</div>${renewMany()}` : (n2 ? `<div class="sec"><h3>${esc(L('করণীয়', 'To do'))}</h3><span class="badge warn">${esc(fmtNum(n2))}</span></div>` : '')}
     ${n2 ? sf2.map(shortTodo).join('') + flowGroup(pf2) + sd2.map(sipTodo).join('') + al2.map(todo).join('') : ''}
     ${soonStrip()}${infos.slice(0, 2).join('')}${incompleteHint()}
@@ -182,3 +182,15 @@ function soonStrip() {
 
 const snoozed = i => (dev.get().snz || {})[`${i.a.id}:${i.kind}`] > todayISO();
 acts.snzTodo = el => { const z = { ...(dev.get().snz || {}) }, d = new Date(Date.now() + Number(el.dataset.d || 1) * 864e5).toISOString().slice(0, 10); z[el.dataset.k] = d; for (const k of Object.keys(z)) if (z[k] <= todayISO()) delete z[k]; dev.set({ snz: z }); rerender(); };
+
+/** once a day, only when something really needs attention: a closable reminder (never a permanent card) */
+export function dayPopup() {
+  try {
+    const d = dev.get(), t = todayISO(); if (d.dayPop === t) return;
+    const hot = alerts().filter(i => !snoozed(i) && (i.kind === 'decision' || i.days <= 3)).sort((a, b) => (a.days ?? -99) - (b.days ?? -99)).slice(0, 3);
+    if (!hot.length) return; dev.set({ dayPop: t });
+    const line = i => { const { a } = i, tx = i.kind === 'decision' ? L('মেয়াদ শেষ হয়েছে', 'Matured') : i.kind === 'installment' ? (i.days < 0 ? L('কিস্তি বাকি', 'Instalment overdue') : i.days === 0 ? L('আজ কিস্তির দিন', 'Instalment due today') : L(`${fmtNum(i.days)} দিন পরে কিস্তি`, `Instalment in ${fmtNum(i.days)} days`)) : (i.days <= 0 ? L('আজ মেয়াদ শেষ', 'Matures today') : L(`${fmtNum(i.days)} দিনে মেয়াদ শেষ`, `Matures in ${fmtNum(i.days)} days`));
+      return `<button class="todo hot" data-act="go" data-to="a/${esc(a.id)}" style="width:100%;text-align:left"><span class="dot" style="--c:var(--bad)">${icon('bell')}</span><div class="tx"><b>${esc(tx)}</b><small>${esc(accTitle(a))}</small></div></button>`; };
+    sheet(`<h3>${esc(L('আজকের জরুরি কাজ', 'Needs attention today'))}</h3><div style="display:grid;gap:10px;margin-top:12px">${hot.map(line).join('')}</div><button class="btn soft block" data-act="closeSheet" style="margin-top:14px">${esc(L('বন্ধ করুন', 'Close'))}</button>`);
+  } catch (e) { console.error(e); }
+}

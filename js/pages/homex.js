@@ -33,10 +33,11 @@ export function inflowCard() {
   return `<div class="sec"><h3>${esc(L('সামনের ১২ মাসে টাকা আসবে', 'Money coming, next 12 months'))}</h3></div><button class="card tapcard" data-act="go" data-to="chart/inflow"><div class="heat">${o.map(s => `<i style="--k:${s.v > 0 ? (0.3 + 0.7 * s.v / mx).toFixed(2) : 0}" class="${s.v > 0 ? 'on' : ''}"></i>`).join('')}</div><div class="heatm">${o.map(s => `<span>${esc(fmtNum(s.m + 1))}</span>`).join('')}</div><div class="tcrow"><span>${esc(L('মোট', 'Total'))} <b>${esc(fmtShort(tot))}</b>${nx ? ` · ${esc(L('পরের: ', 'Next: '))}${esc(L(MN[nx.m][0], MN[nx.m][1]))} ${esc(fmtShort(nx.v))}` : ''}</span><span class="go">${icon('next')}</span></div></button>`;
 }
 /** wealth ladder: the four steps around where you are now */
-const LAD = [1e6, 2.5e6, 5e6, 1e7, 2.5e7, 5e7, 1e8, 2.5e8, 5e8, 1e9];
+/** step size follows where the person is now, so a small balance never meets a huge target */
+export const ladStep = v => v < 5e4 ? 5e3 : v < 1e5 ? 1e4 : v < 5e6 ? 5e5 : v < 1e7 ? 1e6 : v < 5e8 ? 5e7 : 1e8;
 export function ladder(v) {
   if (!(v > 0)) return '';
-  const reached = LAD.filter(x => v >= x).length, first = Math.max(0, Math.min(reached - 1, LAD.length - 4)), st = LAD.slice(first, first + 4), at = [8, 36, 64, 92];
+  const step = ladStep(v), base = Math.floor(v / step) * step, st = base >= step ? [0, 1, 2, 3].map(i => base + i * step) : [1, 2, 3, 4].map(i => i * step), at = [8, 36, 64, 92];
   const k = st.filter(x => v >= x).length - 1;
   const pos = k < 0 ? 8 * v / st[0] : k >= 3 ? 92 : at[k] + (at[k + 1] - at[k]) * (v - st[k]) / (st[k + 1] - st[k]);
   const nx = st.find(x => x > v);

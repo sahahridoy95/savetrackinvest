@@ -152,7 +152,7 @@ document.addEventListener('submit', e => { const f = e.target.closest('[data-sub
 acts.toggleHide = () => { setHide(!isHidden()); rerender(); };
 
 /* ---------- session / profile ---------- */
-export const offers = () => { if (!S.profileId || $('#sheet')) return; More.bioOffer(); try { maybeStories(); } catch (e) { console.error(e); } };
+export const offers = () => { if (!S.profileId || $('#sheet')) return; Home.dayPopup(); if ($('#sheet')) return; More.bioOffer(); try { maybeStories(); } catch (e) { console.error(e); } };
 /** Three quiet cards, once per device: what the app does, in pictures. */
 export function introOnce() {
   if (dev.get().introSeen) return offers(); dev.set({ introSeen: true });
@@ -175,7 +175,7 @@ export function afterLogin() {
   else render();
   moveLegacyFunds().then(n => { if (n) { toast(L(`${fmtNum(n)}টি SIP/Lump sum এখন ফান্ড সেকশনে`, `${fmtNum(n)} SIP/lump sum moved to Funds`)); rerender(); } }).catch(() => {});
   { const n = autoFlow(); if (n) { autoBar(n); rerender(); } }
-  snapToday(); setTimeout(offers, 2500);
+  snapToday(); setTimeout(offers, 2500); setTimeout(whatsNewOnce, 4200);
   // share prices + open-end fund NAV: every app start (4h cache inside), and again when the app comes back to the front
   const px = () => refreshDse().then(n => { if (n && !$('#sheet')) rerender(); }).catch(() => {});
   setTimeout(px, 1200); document.addEventListener('visibilitychange', () => { if (!document.hidden && S.user) px(); });

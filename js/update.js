@@ -66,8 +66,11 @@ export async function initUpdates() {
   checkServerBuild(); setInterval(ping, 30 * 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) ping(); });
 }
-export function whatsNewOnce() {
-  const seen = dev.get().seenVersion; dev.set({ seenVersion: APP_VERSION });
-  if (!seen || seen === APP_VERSION) return;
-  sheet(`<h3>${esc(L('নতুন সংস্করণ ', 'Version '))}${esc(localDigits(APP_VERSION))} ✨</h3><p>${esc(L('সম্পূর্ণ নতুন চেহারা ও নতুন নাম। আপনার সব তথ্য আগের মতোই আছে।', 'A completely new look and name. All your data is exactly as it was.'))}</p><button class="btn block" data-act="closeSheet" style="margin-top:14px">${esc(L('চমৎকার', 'Great'))}</button>`);
+/** after an update has been applied: show what changed once (the notes come from whatsnew.json of that release) */
+export async function whatsNewOnce() {
+  const seen = dev.get().seenBuild; dev.set({ seenBuild: BUILD });
+  if (!seen || seen === BUILD || BUILD === 'dev') return;
+  const h = notesHtml(await loadNotes()); if (!h) return;
+  if (document.querySelector('#sheet:not(:empty)')) return setTimeout(whatsNewOnce, 20000);
+  sheet(`<div style="text-align:center"><div class="tic" style="--c:#2ec4a0;width:60px;height:60px;margin:0 auto 10px">${icon('sparkle')}</div><h3>${esc(L('আপডেট হয়ে গেছে — যা নতুন', 'Updated — what is new'))}</h3></div>${h}<button class="btn block" data-act="closeSheet" style="margin-top:14px">${esc(L('ঠিক আছে', 'Got it'))}</button>`);
 }

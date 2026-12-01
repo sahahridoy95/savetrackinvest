@@ -35,7 +35,18 @@ export function body() {
   const f = filt(), all = activeRows(), list = shown(), WH = whenOpts(), chips = [f.cat && ['cat', L(GROUPS.find(g => g.id === f.cat)?.bn, GROUPS.find(g => g.id === f.cat)?.en)], f.type && ['type', typeName(f.type)], f.bank && ['bank', f.bank], f.when && ['when', WH.find(w => w[0] === f.when)?.[1]], f.group && ['group', groupOpts().find(g => g[0] === f.group)?.[1]]].filter(Boolean), nAct = chips.length;
   return `${segAC('a')}<div class="tools"><div class="sr">${icon('search')}<input type="search" data-input="q" value="${esc(f.q || '')}" placeholder="${esc(L('খুঁজুন…', 'Search…'))}"></div><button class="btn soft fsb" data-act="fSheet" aria-label="${esc(L('ফিল্টার ও সাজান', 'Filter & sort'))}">${icon('sliders')}${nAct ? `<i class="fdot">${esc(fN(nAct, 0))}</i>` : ''}</button></div>
     ${nAct ? `<div class="chips">${chips.map(([k, t]) => `<button class="chip on" data-act="fClear" data-k="${k}">${esc(t)} ✕</button>`).join('')}<button class="link sm" data-act="fClear" data-k="all">${esc(L('সব মুছুন', 'Clear all'))}</button></div>` : ''}
-    <div id="accList">${listHTML(list, all.length)}</div>`;
+    <div id="accList">${listHTML(list, all.length)}</div>${nAct || f.q ? '' : insureCard(all)}`;
+}
+/** bank deposits are insured only up to a limit per depositor per bank — show where the money is above it (information only) */
+const INSURED = 200000, DEP = ['savings', 'current', 'fdr', 'dps', 'mis', 'double', 'triple', 'lumpsum', 'sip'];
+function insureCard(all) {
+  const by = new Map();
+  for (const x of all) { if (!DEP.includes(x.a.type) || !x.a.bank) continue; const k = bankShort(x.a.bank) || x.a.bank; by.set(k, (by.get(k) || 0) + (nowOf(x).value || 0)); }
+  const rows = [...by.entries()].filter(([, v]) => v > 0).sort((p, q) => q[1] - p[1]).slice(0, 5);
+  if (!rows.length || !rows.some(([, v]) => v > INSURED)) return '';
+  return `<div class="sec"><h3>${esc(L('ব্যাংকে জমার সুরক্ষা', 'Deposit cover per bank'))}</h3></div><div class="card ins">${rows.map(([k, v]) => { const out = Math.max(0, v - INSURED), f = Math.min(1, INSURED / v);
+    return `<div class="insr"><div class="row" style="justify-content:space-between"><b>${esc(k)}</b><span class="mut sm">${esc(fmtShort(v))}</span></div><div class="insb${out ? ' w' : ''}"><i style="width:${(f * 100).toFixed(1)}%"></i></div><small class="${out ? 'bad' : 'mut'}">${esc(out ? L(`বিমার বাইরে ${fmtShort(out)}`, `${fmtShort(out)} above the cover`) : L('পুরোটাই বিমার ভেতরে', 'Fully within cover'))}</small></div>`; }).join('')}
+    <p class="mut sm" style="margin:6px 0 0">${esc(L(`ধরা হয়েছে: প্রতি ব্যাংকে প্রতি জমাকারীর ${fmtShort(INSURED)} পর্যন্ত বিমা সুরক্ষা। সরকারি সঞ্চয়পত্র এখানে ধরা হয়নি। এটি শুধু তথ্য।`, `Assumes cover up to ${fmtShort(INSURED)} per depositor per bank. Government savings certificates are not counted. For information only.`))}</p></div>`;
 }
 export function html() { return { title: '', body: body(), after: el => el.querySelector('.rl.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }) }; }
 const MNm = ['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'], MNe = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
