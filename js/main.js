@@ -4,7 +4,6 @@ import { fixLogos, fixColors } from './translit.js';
 import { autoRules, autoHolidays, initPull, dropMini } from './extras2.js';
 import { refreshWeather } from './weather.js';
 import { refreshDse } from './dse.js';
-import './passbook.js';
 import { S, ui, setUi, profiles, profileById, on, resume, flush, flushUi, hasAnyUser, settings, live, loadUi, put, newId } from './store.js';
 import { db, persist } from './db.js';
 import { dev } from './device.js';
@@ -32,6 +31,7 @@ import * as Charts from './pages/charts.js';
 import * as Cards from './pages/cards.js';
 import * as SearchP from './pages/search.js';
 import * as Hub from './pages/hub.js';
+import * as Calendar from './pages/calendar.js';
 import { autoBondCheck } from './bondcheck.js';
 import './pages/real.js';
 import { offerPush, syncPush } from './push.js';
@@ -55,7 +55,7 @@ const PEEK = {
 };
 const peek = n => { const k = PEEK[n]; return k ? `<div class="pg-peek">${emo(k[0], 56)}<p class="mut sm">${esc(L(k[1], k[2]))}</p></div>` : ''; };
 const PAGES = {
-  home: Home, assets: Hub.Assets, liabs: Hub.Liabs, loans: Hub.Loans, lends: People.Lends, borrows: People.Borrows, pstmt: People.Pstmt, search: SearchP.Search, person: People.Person, accounts: Accounts, funds: Funds.Funds, navs: Funds.Navs, menu: More.Menu, add: Add, edit: Add, a: Detail, tax: Tax, nominee: Nominee, need: Need,
+  home: Home, calendar: Calendar, assets: Hub.Assets, liabs: Hub.Liabs, loans: Hub.Loans, lends: People.Lends, borrows: People.Borrows, pstmt: People.Pstmt, search: SearchP.Search, person: People.Person, accounts: Accounts, funds: Funds.Funds, navs: Funds.Navs, menu: More.Menu, add: Add, edit: Add, a: Detail, tax: Tax, nominee: Nominee, need: Need,
   archive: More.Archive, backup: More.Backup, security: More.Backup, settings: More.Settings, profiles: More.Profiles, records: More.Records, about: More.About, dev: More.Dev, chart: Charts, cards: Cards.Cards, card: Cards.Card,
 };
 let route = { name: 'home', id: '' }, lastKey = '';
@@ -161,18 +161,18 @@ export function introOnce() {
   let i = 0; const draw = () => { const [ic, h, t] = pages[i]; sheet(`<div style="text-align:center"><div class="tic" style="--c:#e9c46a;width:72px;height:72px;margin:0 auto 14px">${icon(ic)}</div><h3>${esc(h)}</h3><p class="mut" style="margin:8px 0 18px">${esc(t)}</p><div class="steps" style="justify-content:center;margin-bottom:16px">${pages.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div><button class="btn block" data-act="introNext">${esc(i < 2 ? L('পরের', 'Next') : L('শুরু করি', "Let's start"))}</button></div>`); };
   acts.introNext = () => { if (i < 2) { i++; draw(); } else { closeSheet(); setTimeout(offers, 600); } }; draw();
 }
-export function enterProfile(id) {
+export function enterProfile(id, keep = false) {
   const p = profileById(id); if (!p) return false;
   S.profileId = id; setUi({ profileId: id });
   setLang(p.lang || 'bn'); applyLook(); try { fixLogos(); fixColors(); refreshWeather(); autoRules(); autoHolidays(); } catch (e) { console.error(e); }
   setBrandOverrides(settings().bankColors, settings().bankLogos); setHolidays(settings().holidays);
-  go('home', { replace: true }); return true;
+  if (keep && location.hash.replace(/^#\/?/, '')) render(); else go('home', { replace: true }); return true;
 }
 export function afterLogin() {
   const list = profiles();
   const want = ui.profileId && profileById(ui.profileId) ? ui.profileId : null;
-  if (want) enterProfile(want);
-  else if (list.length === 1) enterProfile(list[0].id);
+  if (want) enterProfile(want, true);
+  else if (list.length === 1) enterProfile(list[0].id, true);
   else render();
   moveLegacyFunds().then(n => { if (n) { toast(L(`${fmtNum(n)}টি SIP/Lump sum এখন ফান্ড সেকশনে`, `${fmtNum(n)} SIP/lump sum moved to Funds`)); rerender(); } }).catch(() => {});
   { const n = autoFlow(); if (n) { autoBar(n); rerender(); } }

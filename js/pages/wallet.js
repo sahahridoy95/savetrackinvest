@@ -65,7 +65,7 @@ export function detail(x) {
   const flc = (a.noInt || (a.type === 'mfs' && !hasInt) ? '' : flcI) + (a.type === 'mfs' ? '' : hold);
   const who = `<section class="card">${kv(L('হিসাবধারী', 'Holder'), esc(holders(a) || '—'))}${kv(L('নমিনি', 'Nominee'), esc(a.nominee || '—'))}</section>`;
   const ac = `<div class="acts"><button class="act" data-act="go" data-to="edit/${esc(a.id)}">${icon('edit')}${esc(L('সম্পাদনা', 'Edit'))}</button><button class="act" data-act="closeAcc" data-id="${esc(a.id)}">${icon('archive')}${esc(L('বন্ধ', 'Close'))}</button><button class="act bad" data-act="delAcc" data-id="${esc(a.id)}">${icon('trash')}${esc(L('মুছুন', 'Delete'))}</button></div>`;
-  return { title: '', body: head + bal + flc + pend + warn + fut + `<div class="sec"><h3>${esc(L('যুক্ত হিসাব', 'Linked accounts'))}</h3></div>` + lk + tx + who + `<button class="btn soft xs" data-act="passbook" data-id="${esc(a.id)}">${icon('doc')} ${esc(L('পাসবুক', 'Passbook'))}</button><button class="btn soft block" style="margin-top:10px" data-act="printStmt" data-id="${esc(a.id)}">${icon('doc')} ${esc(L('বিস্তারিত স্টেটমেন্ট', 'Detailed statement'))}</button>` + ac };
+  return { title: '', body: head + bal + flc + pend + warn + fut + `<div class="sec"><h3>${esc(L('যুক্ত হিসাব', 'Linked accounts'))}</h3></div>` + lk + tx + who + `<button class="btn soft block" style="margin-top:10px" data-act="printStmt" data-id="${esc(a.id)}">${icon('doc')} ${esc(L('বিস্তারিত স্টেটমেন্ট', 'Detailed statement'))}</button>` + ac };
 }
 acts.wOk = el => { const a = wal(el.dataset.w), e = a && ev(a, el.dataset.k); if (!e) return; applyFlow(a, e, true); rerender(); };
 acts.wNo = el => { const a = wal(el.dataset.w), e = a && ev(a, el.dataset.k); if (!e) return; applyFlow(a, e, false); rerender(); };

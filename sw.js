@@ -1,10 +1,16 @@
 /* Service worker: offline support. VERSION and FILES are filled in by `node tools/stamp.mjs`. */
-const VERSION = '7f5c5cf2ec';
+const VERSION = '26b9062856';
 const FILES = [
   "./",
   "./rules.json",
   "./whatsnew.json",
   "./css/sti.css",
+  "./css/x-detail.css",
+  "./css/x-forms.css",
+  "./css/x-home.css",
+  "./css/x-kit.css",
+  "./css/x-other.css",
+  "./css/x-pages.css",
   "./fonts/OFL-NotoSansBengali.txt",
   "./fonts/noto-sans-bengali-bengali-400-normal.woff2",
   "./fonts/noto-sans-bengali-bengali-600-normal.woff2",
@@ -39,6 +45,7 @@ const FILES = [
   "./js/flow.js",
   "./js/holidays.js",
   "./js/i18n.js",
+  "./js/kit.js",
   "./js/ledger.js",
   "./js/linkpick.js",
   "./js/loancalc.js",
@@ -50,6 +57,7 @@ const FILES = [
   "./js/pages/add.js",
   "./js/pages/auth.js",
   "./js/pages/bond.js",
+  "./js/pages/calendar.js",
   "./js/pages/cards.js",
   "./js/pages/charts.js",
   "./js/pages/detail.js",
@@ -67,7 +75,6 @@ const FILES = [
   "./js/pages/tax.js",
   "./js/pages/wallet.js",
   "./js/paper.js",
-  "./js/passbook.js",
   "./js/printdoc.js",
   "./js/profform.js",
   "./js/push.js",

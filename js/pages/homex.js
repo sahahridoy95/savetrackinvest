@@ -4,9 +4,10 @@ import { S, settings, saveSettings, put } from '../store.js';
 import { L, fmtMoney, fmtShort, fmtNum, fmtDate } from '../i18n.js';
 import { esc, todayISO, parseNum, normDigits, addMonths } from '../util.js';
 import { acts, submits, changes, icon, fld, sheet, closeSheet, confirmSheet, toast } from '../ui.js';
-import { accRows, find, nowOf, history, bankShort, accTitle } from '../data.js';
+import { accRows, find, nowOf, history, bankShort, accTitle, typeUI } from '../data.js';
 import { isWallet } from '../flow.js';
 import { emo } from '../faces.js';
+import { unitNum, dayTag, secHead } from '../kit.js';
 import { rerender } from '../main.js';
 
 export const MN = [['জানু', 'Jan'], ['ফেব্রু', 'Feb'], ['মার্চ', 'Mar'], ['এপ্রিল', 'Apr'], ['মে', 'May'], ['জুন', 'Jun'], ['জুলাই', 'Jul'], ['আগস্ট', 'Aug'], ['সেপ্টে', 'Sep'], ['অক্টো', 'Oct'], ['নভে', 'Nov'], ['ডিসে', 'Dec']];
@@ -28,9 +29,13 @@ export const inflow = () => {
 };
 /** Home: compact card (tap → full chart page) */
 export function inflowCard() {
-  const o = inflow(), mx = Math.max(...o.map(x => x.v)); if (!(mx > 0)) return '';
-  const tot = o.reduce((s, x) => s + x.v, 0), nx = o.find(x => x.v > 0);
-  return `<div class="sec"><h3>${esc(L('সামনের ১২ মাসে টাকা আসবে', 'Money coming, next 12 months'))}</h3></div><button class="card tapcard" data-act="go" data-to="chart/inflow"><div class="heat">${o.map(s => `<i style="--k:${s.v > 0 ? (0.3 + 0.7 * s.v / mx).toFixed(2) : 0}" class="${s.v > 0 ? 'on' : ''}"></i>`).join('')}</div><div class="heatm">${o.map(s => `<span>${esc(fmtNum(s.m + 1))}</span>`).join('')}</div><div class="tcrow"><span>${esc(L('মোট', 'Total'))} <b>${esc(fmtShort(tot))}</b>${nx ? ` · ${esc(L('পরের: ', 'Next: '))}${esc(L(MN[nx.m][0], MN[nx.m][1]))} ${esc(fmtShort(nx.v))}` : ''}</span><span class="go">${icon('next')}</span></div></button>`;
+  const o = inflow(), tot = o.reduce((s, x) => s + x.v, 0); if (!(tot > 0)) return '';
+  let prin = 0, intr = 0; const grp = new Map();
+  for (const m of o) for (const it of m.items) { if (it.kind === 'maturity') prin += it.amt; else intr += it.amt; const k = it.x.a.id + '|' + it.d, g = grp.get(k) || { x: it.x, d: it.d, amt: 0 }; g.amt += it.amt; grp.set(k, g); }
+  const nx = [...grp.values()].sort((a, b) => a.d.localeCompare(b.d)).slice(0, 3);
+  const pp = Math.round(prin / tot * 100);
+  const rows = nx.map(g => { const [ic, col] = typeUI(g.x.a.type), mo = Number(g.d.slice(5, 7)) - 1; return `<div class="ifr"><span class="tic" style="--c:${col}">${icon(ic)}</span><span class="ifn"><b>${esc(accTitle(g.x.a))}</b><small>${esc(fmtNum(Number(g.d.slice(8, 10))))} ${esc(L(MN[mo][0], MN[mo][1]))}${dayTag(g.d)}</small></span><b class="ifa">${unitNum(g.amt)}</b></div>`; }).join('');
+  return `${secHead({ ic: 'trend', title: L('সামনের ১২ মাসে টাকা আসবে', 'Money coming, next 12 months') })}<button class="card tapcard inflc" data-act="go" data-to="chart/inflow"><div class="ift"><div><small>${esc(L('মোট আসবে', 'Total coming'))}</small><div class="ifb ser">${unitNum(tot)}</div></div><span class="gnx">${icon('next')}</span></div><div class="ifbar"><i style="width:${pp}%"></i></div><div class="iflg"><span><i class="a"></i>${esc(L('আসল ফেরত', 'Principal back'))} ${unitNum(prin)}</span><span><i class="b"></i>${esc(L('সুদ', 'Interest'))} ${unitNum(intr)}</span></div>${rows}</button>`;
 }
 /** wealth ladder: the four steps around where you are now */
 /** step size follows where the person is now, so a small balance never meets a huge target */

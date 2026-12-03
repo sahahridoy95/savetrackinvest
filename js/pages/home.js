@@ -156,12 +156,22 @@ acts.demoAdd = () => { addDemo(S.profileId); rerender(); };
 
 acts.hintHide = () => { dev.set({ hintHide: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10) }); rerender(); };
 /* three clear lines in the hero: assets, net, liabilities — names at the line ends */
-function tri(pts) {
-  const W = 300, H = 120, pad = 8, dl = liabHistory(pts.map(p => p.d)), net = pts.map((p, i) => p.v - dl[i]), all = [...pts.map(p => p.v), ...dl, ...net], lo = Math.min(...all), hi = Math.max(...all), span = hi - lo || 1;
-  const X = i => pad + i * (W - 56 - pad) / Math.max(1, pts.length - 1), Y = v => H - 10 - (v - lo) / span * (H - 24);
+function niceTicks(lo, hi, want = 3) {
+  const span = hi - lo || 1, raw = span / want, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag, step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * mag, out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-6; v += step) out.push(v);
+  return out;
+}
+export function tri(pts, { W = 300, H = 150 } = {}) {
+  const padL = 34, padR = 52, padT = 10, padB = 12, dl = liabHistory(pts.map(p => p.d)), net = pts.map((p, i) => p.v - dl[i]), all = [...pts.map(p => p.v), ...dl, ...net];
+  const lo0 = Math.min(...all), hi0 = Math.max(...all), mg = (hi0 - lo0) * 0.06 || 1, lo = lo0 >= 0 ? Math.max(0, lo0 - mg) : lo0 - mg, hi = hi0 + mg, span = hi - lo || 1;
+  const X = i => padL + i * (W - padL - padR) / Math.max(1, pts.length - 1), Y = v => padT + (H - padT - padB) * (1 - (v - lo) / span);
   const path = vs => vs.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
   const LN = [['#9cc8ff', L('সম্পদ', 'Assets'), pts.map(p => p.v)], ['#7ee8b0', L('নিট', 'Net'), net], ['#ffb38a', L('দায়', 'Debt'), dl]], n = pts.length - 1;
-  return `<svg class="tri3" viewBox="0 0 ${W} ${H}">${LN.map(([c, t, vs]) => `<path d="${path(vs)}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${X(n).toFixed(1)}" cy="${Y(vs[n]).toFixed(1)}" r="3.6" fill="${c}"/><text x="${(X(n) + 8).toFixed(1)}" y="${(Y(vs[n]) + 4).toFixed(1)}" fill="${c}" font-size="11" font-weight="700">${esc(t)}</text>`).join('')}</svg>`;
+  const grid = niceTicks(lo, hi, 3).map(v => `<line x1="${padL}" x2="${W - padR + 4}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="gl"/><text x="${padL - 5}" y="${(Y(v) + 3.5).toFixed(1)}" class="gt" text-anchor="end">${esc(fmtShort(v))}</text>`).join('');
+  const ends = LN.map(([c, t, vs]) => ({ c, t, y: Y(vs[n]), v: vs[n] })).sort((a, b) => a.y - b.y);
+  let prev = -99; for (const e of ends) { e.ly = Math.max(e.y, prev + 12); prev = e.ly; }
+  const lab = ends.map(e => `<circle cx="${X(n).toFixed(1)}" cy="${e.y.toFixed(1)}" r="3.4" fill="${e.c}"/><text x="${(X(n) + 8).toFixed(1)}" y="${(e.ly + 4).toFixed(1)}" fill="${e.c}" font-size="10.5" font-weight="700">${esc(e.t)}</text>`).join('');
+  return `<svg class="tri3" viewBox="0 0 ${W} ${H}">${grid}${LN.map(([c, , vs]) => `<path d="${path(vs)}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}${lab}</svg>`;
 }
 /* the next 30 days as ticket cards; tap one to open that account */
 const KC = { installment: '#e8590c', maturity: '#5b7cff', interest: '#12b886', payout: '#12b886' };
