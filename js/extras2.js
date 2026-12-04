@@ -19,21 +19,6 @@ export function bindEarn(root) {
 
 export const dropMini = () => document.getElementById('minibar')?.remove();
 
-/* ---- amount in words under money boxes ---- */
-const WORDS = /^(principal|amt|sipAmt|bal|balance|p|a)$/;
-function words(n) {
-  n = Math.floor(n); if (!(n >= 1000)) return '';
-  const cr = Math.floor(n / 1e7), lk = Math.floor(n % 1e7 / 1e5), th = Math.floor(n % 1e5 / 1e3), rest = n % 1e3, p = [];
-  if (cr) p.push(fmtNum(cr, 0) + L(' কোটি', ' crore')); if (lk) p.push(fmtNum(lk, 0) + L(' লাখ', ' lakh')); if (th) p.push(fmtNum(th, 0) + L(' হাজার', ' thousand')); if (rest) p.push(fmtNum(rest, 0));
-  return p.join(' ') + L(' টাকা', ' taka');
-}
-document.addEventListener('input', e => {
-  const el = e.target; if (!(el instanceof HTMLInputElement) || !WORDS.test(el.name || '') || !/decimal|numeric/.test(el.inputMode || '')) return;
-  const v = parseFloat(String(el.value).replace(/,/g, '').replace(/[০-৯]/g, c => '০১২৩৪৫৬৭৮৯'.indexOf(c))); let h = el.parentNode.querySelector(':scope > .words');
-  const t = Number.isFinite(v) ? words(v) : ''; if (!t) return void h?.remove();
-  if (!h) { h = document.createElement('div'); h.className = 'words mut sm'; el.after(h); } h.textContent = t;
-});
-
 /* ---- silent tax / duty / holiday / occasion rules update (once a day, online only) ---- */
 export async function autoRules() {
   try {
@@ -61,9 +46,22 @@ export async function autoHolidays() {
 /* ---- pull down at the top of a page to refresh weather and data ---- */
 export function initPull(onPull) {
   let y0 = null, bar = null;
+  const mk = () => { bar = document.createElement('div'); bar.id = 'ptr'; bar.innerHTML = '<span class="pr"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 4v13M6 12l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><em></em>'; document.body.appendChild(bar); };
   addEventListener('touchstart', e => { if (document.getElementById('sheet') || document.getElementById('pdoc')) return; y0 = scrollY <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null; }, { passive: true });
-  addEventListener('touchmove', e => { if (y0 === null) return; const d = e.touches[0].clientY - y0; if (d > 12) { if (!bar) { bar = document.createElement('div'); bar.id = 'ptr'; document.body.appendChild(bar); } bar.textContent = d > 90 ? L('ছেড়ে দিন ↻', 'Release ↻') : L('টেনে রিফ্রেশ ↓', 'Pull to refresh ↓'); bar.style.opacity = Math.min(1, d / 90); } }, { passive: true });
-  addEventListener('touchend', e => { if (y0 === null) return; const d = (e.changedTouches[0]?.clientY ?? y0) - y0; bar?.remove(); bar = null; if (d > 90) onPull(); y0 = null; }, { passive: true });
+  addEventListener('touchmove', e => { if (y0 === null) return; const d = e.touches[0].clientY - y0; if (d > 12) { if (!bar) mk(); const k = Math.min(1, d / 90); bar.style.transform = `translate(-50%,${Math.min(d, 110) * .55}px)`; bar.style.opacity = String(Math.min(1, k + .2)); bar.classList.toggle('go', d > 90); bar.querySelector('svg').style.transform = `rotate(${d > 90 ? 180 : 0}deg)`; bar.querySelector('em').textContent = d > 90 ? L('ছেড়ে দিন', 'Release') : L('টেনে রিফ্রেশ', 'Pull to refresh'); } }, { passive: true });
+  addEventListener('touchend', e => { if (y0 === null) return; const d = (e.changedTouches[0]?.clientY ?? y0) - y0; if (bar) { if (d > 90) { bar.classList.add('spin'); bar.querySelector('em').textContent = L('রিফ্রেশ হচ্ছে…', 'Refreshing…'); const b = bar; setTimeout(() => b.remove(), 900); } else bar.remove(); bar = null; } if (d > 90) onPull(); y0 = null; }, { passive: true });
+}
+
+/* ---- slim bar that appears at the top when the big card has scrolled away ---- */
+export function initMini() {
+  let raf = 0; const run = () => { raf = 0;
+    const h = document.querySelector('main [data-mini-t]'); let bar = document.getElementById('minibar');
+    if (!h || document.getElementById('sheet')) return void bar?.remove();
+    const show = h.getBoundingClientRect().bottom < 56; if (!show) return void bar?.classList.remove('on');
+    if (!bar) { bar = document.createElement('div'); bar.id = 'minibar'; document.body.appendChild(bar); }
+    const t = h.dataset.miniT, v = h.dataset.miniV; if (bar.dataset.k !== t + v) { bar.dataset.k = t + v; bar.innerHTML = `<span></span><b></b>`; bar.firstChild.textContent = t; bar.lastChild.textContent = v; }
+    bar.classList.add('on'); };
+  addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(run); }, { passive: true });
 }
 
 /* ---- install as an app (phone or computer) ---- */
@@ -90,3 +88,9 @@ function oops(msg, stack) {
 }
 addEventListener('error', e => { if (/ResizeObserver|Script error/.test(e.message || '')) return; oops(e.message, e.error?.stack); });
 addEventListener('unhandledrejection', e => { const m = String(e.reason?.message || e.reason || ''); if (/AbortError|NotAllowed|Failed to fetch|Load failed/.test(m)) return; oops(m, e.reason?.stack); });
+
+/* ---- slim strip when there is no internet (the app keeps working; changes are saved on this phone) ---- */
+export function initOffline() {
+  const set = () => { let b = document.getElementById('offl'); if (navigator.onLine) return void b?.remove(); if (!b) { b = document.createElement('div'); b.id = 'offl'; b.setAttribute('role', 'status'); document.body.appendChild(b); } b.textContent = L('ইন্টারনেট নেই — অ্যাপ চলছে, তথ্য এই ফোনে সেভ হচ্ছে', 'Offline — the app still works, data is saved on this phone'); };
+  addEventListener('online', set); addEventListener('offline', set); set();
+}

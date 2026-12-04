@@ -33,13 +33,15 @@ function wealth() {
   const LN = [['#2f7df6', L('মোট সম্পদ', 'Assets'), pts.map(p => p.v)], ...(hasL ? [['#e8590c', L('মোট দায়', 'Liabilities'), dl], ['#12b76a', L('নেট (সম্পদ − দায়)', 'Net (assets − liabilities)'), net]] : [])];
   const dots = (c, vs) => vs.map((v, i) => i % Math.max(1, Math.round(vs.length / 12)) === 0 || i === n ? `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.4" fill="${c}"/>` : '').join('');
   const data = pts.map((p, i) => [p.d, Math.round(p.v), Math.round(dl[i]), Math.round(net[i]), X(i)]);
+  const step = (() => { const raw = span / 3, m = 10 ** Math.floor(Math.log10(raw || 1)), f = raw / m; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * m; })(), ticks = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-6; v += step) ticks.push(v);
+  const grid = ticks.map(v => `<line x1="0" x2="${W}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--mut)" stroke-opacity=".28" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>`).join(''), glab = ticks.map(v => `<em style="top:${(Y(v) / H * 100).toFixed(1)}%">${esc(fmtShort(v))}</em>`).join('');
   const legend = LN.map(([c, t]) => `<span><i style="background:${c}"></i>${esc(t)}</span>`).join('');
   return { title: L('সম্পদের গতি', 'Wealth over time'), body: `  <div class="card cwealth"><div class="chv"><b id="cvV">${esc(fmtMoney(Math.round(hasL ? b : pts[n].v)))}</b><small id="cvD">${esc(hasL ? L('নেট সম্পদ · আজ', 'Net worth · today') : L('আজ', 'Today'))}</small></div>
-  <svg class="bigspark tl" id="bigspark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-hasl="${hasL ? 1 : 0}" data-pts='${esc(JSON.stringify(data))}'>${zero}${LN.map(([c, , vs]) => `<path d="${path(vs)}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`).join('')}${LN.map(([c, , vs]) => dots(c, vs)).join('')}<line id="cvX" x1="0" x2="0" y1="4" y2="${H - 8}" stroke="var(--tx)" stroke-opacity=".5" style="opacity:0"/></svg>
+  <div class="gw"><div class="gl">${glab}</div><svg class="bigspark tl" id="bigspark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-hasl="${hasL ? 1 : 0}" data-pts='${esc(JSON.stringify(data))}'>${grid}${zero}${LN.map(([c, , vs]) => `<path d="${path(vs)}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`).join('')}${LN.map(([c, , vs]) => dots(c, vs)).join('')}<line id="cvX" x1="0" x2="0" y1="4" y2="${H - 8}" stroke="var(--tx)" stroke-opacity=".5" style="opacity:0"/></svg></div>
   <div class="tl3" id="cvL">${legend}</div>
   <div class="tcrow"><span class="mut sm">${esc(L('আঙুল টেনে যেকোনো মাসের মান দেখুন', 'Drag along the lines to see any month'))}</span></div>
   <div class="chg ${diff >= 0 ? 'up' : 'dn'}"><span>${esc(L('এই সময়ে পরিবর্তন', 'Change in this period'))}</span><b>${diff >= 0 ? '+' : '−'}${esc(fmtMoney(Math.round(Math.abs(diff))))}${a > 0 ? ` · ${esc(fmtNum(Math.abs(pc).toFixed(0)))}%` : ''}</b></div>
-  ${soonBand()}</div>${(() => { const lb = liabParts(); return lb.total ? netCard(pts[n].v, lb.total) : ''; })()}`,
+  ${soonBand()}</div>${hasL ? splitChart(pts, dl) : ''}${(() => { const lb = liabParts(); return lb.total ? netCard(pts[n].v, lb.total) : ''; })()}`,
   after: root => { const sv = root.querySelector('#bigspark'); if (!sv) return; const P = JSON.parse(sv.dataset.pts), hl = sv.dataset.hasl === '1';
     const mv = e => { const r = sv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 320; let k = 0, best = 1e9; P.forEach((p, i) => { const dd = Math.abs(p[4] - x); if (dd < best) { best = dd; k = i; } });
       const c = sv.querySelector('#cvX'); c.setAttribute('x1', P[k][4]); c.setAttribute('x2', P[k][4]); c.style.opacity = 1;
@@ -51,6 +53,19 @@ function wealth() {
     sv.addEventListener('pointerdown', mv); sv.addEventListener('pointermove', mv); sv.addEventListener('click', mv); sv.style.touchAction = 'pan-y'; } };
 }
 
+
+/* assets stand above the line, what is owed hangs below it */
+function splitChart(pts, dl) {
+  const W = 320, H = 150, mid = 84, mxA = Math.max(1, ...pts.map(p => p.v)), mxD = Math.max(1, ...dl), n = pts.length, bw = Math.max(4, Math.min(20, (W - 20) / n - 4)), gap = (W - 20 - bw * n) / Math.max(1, n - 1);
+  const bars = pts.map((p, i) => { const x = 10 + i * (bw + gap), ha = p.v / mxA * (mid - 14), hd = dl[i] / mxD * (H - mid - 10); return `<rect x="${x.toFixed(1)}" y="${(mid - ha).toFixed(1)}" width="${bw.toFixed(1)}" height="${ha.toFixed(1)}" rx="2" fill="var(--ac)"/><rect x="${x.toFixed(1)}" y="${mid}" width="${bw.toFixed(1)}" height="${hd.toFixed(1)}" rx="2" fill="var(--bad)" opacity=".85"/>`; }).join('');
+  return `<div class="sec"><h3>${esc(L('সম্পদ উপরে, দায় নিচে', 'Assets above, debts below'))}</h3></div><div class="card"><svg viewBox="0 0 ${W} ${H}" class="splitc" role="img" aria-label="${esc(L('সম্পদ ও দায়ের মাসভিত্তিক বার', 'Monthly assets and debts'))}"><line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="var(--mut)" stroke-opacity=".5"/>${bars}</svg><div class="lgd"><span><i class="pr" style="background:var(--ac)"></i>${esc(L("সম্পদ", "Assets"))} ${esc(fmtShort(pts[n - 1].v))}</span><span><i class="in" style="background:var(--bad)"></i>${esc(L('দায়', 'Debts'))} ${esc(fmtShort(dl[n - 1]))}</span></div></div>`;
+}
+
+/* top 3 interest rates among the user's own live accounts */
+function bestRates() {
+  const rows = activeRows().filter(x => x.r && x.r.rate > 0).sort((a, b) => b.r.rate - a.r.rate).slice(0, 3); if (rows.length < 2) return '';
+  return `<div class="sec"><h3>${esc(L('সেরা সুদের হার — শীর্ষ ৩', 'Best rates — top 3'))}</h3></div><div class="card">${rows.map((x, i) => `<div class="ldrw"><span class="medal">${['🥇', '🥈', '🥉'][i]}</span><span class="ln">${esc(accTitle(x.a))}</span><b>${esc(fmtNum(Number(x.r.rate.toFixed(2))))}%</b></div>`).join('')}</div>`;
+}
 
 /* ----- money coming: bars split into interest / principal, tap a month ----- */
 function inflowPage() {
@@ -75,7 +90,7 @@ function alloc() {
   const t = totals(activeRows()), items = Object.entries(t.byType).sort((a, b) => b[1].value - a[1].value);
   if (!selT || !t.byType[selT]) selT = items[0]?.[0] || null;
   const tot = t.value || 1, lb = liabParts(), lcard = lb.total ? `<div class="sec"><h3>${esc(L('দায় — কোথায় বকেয়া', 'Liabilities — what is owed'))}</h3></div><div class="card">${lb.parts.map(x => `<div class="arow"><span class="tn"><i style="--c:${x.col}"></i>${esc(L(x.bn, x.en))}</span><span class="bar"><i style="width:${Math.max(2, Math.round(x.v / lb.total * 100))}%;background:${x.col}"></i></span><b>${esc(fmtMoney(Math.round(x.v)))}</b></div>`).join('')}</div>` : '';
-  return { title: L('কোথায় রাখা আছে', 'Where it sits'), body: donut(t, true, false) + `<div class="card">${items.map(([k, v]) => { const [, col] = typeUI(k); return `<button class="arow ${k === selT ? 'sel' : ''}" data-act="homeType" data-t="${esc(k)}"><span class="tn"><i style="--c:${col}"></i>${esc(typeName(k))}</span><span class="bar"><i style="width:${Math.max(2, Math.round(v.value / tot * 100))}%;background:${col}"></i></span><b>${esc(fmtNum(Math.round(v.value / tot * 100)))}%</b></button>`; }).join('')}</div>` + lcard,
+  return { title: L('কোথায় রাখা আছে', 'Where it sits'), body: donut(t, true, false) + bestRates() + `<div class="card">${items.map(([k, v]) => { const [, col] = typeUI(k); return `<button class="arow ${k === selT ? 'sel' : ''}" data-act="homeType" data-t="${esc(k)}"><span class="tn"><i style="--c:${col}"></i>${esc(typeName(k))}</span><span class="bar"><i style="width:${Math.max(2, Math.round(v.value / tot * 100))}%;background:${col}"></i></span><b>${esc(fmtNum(Math.round(v.value / tot * 100)))}%</b></button>`; }).join('')}</div>` + lcard,
     after: () => { if (selT) acts.homeType({ dataset: { t: selT } }); } };
 }
 

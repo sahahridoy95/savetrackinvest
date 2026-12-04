@@ -1,4 +1,6 @@
 // Add / edit an account. Step 1: tap a kind. Step 2: a few smart fields (most are pre-filled). Live one-line preview.
+import { hintBtn } from '../typehelp.js';
+import { bankPickBtn } from '../bankpick.js';
 import { logoField } from '../logofield.js';
 import { S, put, live, newId, addSugg, suggestions, settings, profileById } from '../store.js';
 import { importCard } from '../csvimport.js';
@@ -80,12 +82,12 @@ function form() {
   const intSw = canInt ? `<label class="set" style="cursor:pointer"><div><b>${esc(L('সুদ / মুনাফা আছে?', 'Pays interest / profit?'))}</b><small>${esc(intOn ? L('হ্যাঁ — সুদ সংক্রান্ত তথ্য নিচে', 'Yes — interest details below') : L('না — সুদের ঘর ও কর দেখাবে না', 'No — interest and tax fields stay hidden'))}</small></div><input type="checkbox" name="hasInt" ${intOn ? 'checked' : ''} data-change="intToggle"></label>` : '';
   const term = `<div class="fld"><span class="lb">${esc(L('মেয়াদ', 'Term'))}</span><div class="trio">${[['ty', L('বছর', 'yr')], ['tm', L('মাস', 'mo')], ['td', L('দিন', 'd')]].map(([n, u]) => `<label><input name="${n}" value="${esc(d[n])}" inputmode="decimal" placeholder="0" data-input="addPrev" autocomplete="off"><span>${u}</span></label>`).join('')}</div></div><div class="fld"><span class="lb">${esc(L('অথবা মেয়াদ শেষের তারিখ', 'Or the maturity date'))}</span><input type="date" name="matd" data-input="matFromDate" value="${esc(matOf(d.start, d.ty, d.tm, d.td))}"></div>`;
   return `<div class="steps"><i class="on"></i><i class="on"></i></div>
-  <div class="row" style="margin-bottom:14px"><span class="tcard" style="width:auto;display:flex;gap:10px;align-items:center;cursor:default;box-shadow:none;padding:8px 14px 8px 8px"><span class="tic" style="--c:${col};margin:0;width:34px;height:34px">${icon(ic)}</span><b>${esc(typeName(d.type))}</b></span>${editing ? '' : `<button class="link" data-act="changeKind">${esc(L('বদলান', 'Change'))}</button>`}</div>
+  <div class="row" style="margin-bottom:14px"><span class="tcard" style="width:auto;display:flex;gap:10px;align-items:center;cursor:default;box-shadow:none;padding:8px 14px 8px 8px"><span class="tic" style="--c:${col};margin:0;width:34px;height:34px">${icon(ic)}</span><b>${esc(typeName(d.type))}</b>${hintBtn(d.type)}</span>${editing ? '' : `<button class="link" data-act="changeKind">${esc(L('বদলান', 'Change'))}</button>`}</div>
   <form id="addForm" data-submit="addSave" autocomplete="off" novalidate>
    <div class="tier"><i class="t1"></i>${esc(L('জরুরি তথ্য', 'Essential'))}</div>
    <section class="card">
     ${!d.bank && !editing && lastBank(d.type) ? `<button type="button" class="chip" data-act="useBank" data-v="${esc(lastBank(d.type))}" style="margin:0 0 8px">${esc(L('আগের বার: ', 'Last time: ') + lastBank(d.type))}</button>` : ''}
-    ${fld(s.bond ? L('কোথা থেকে কেনা (ব্যাংক/শাখা)', 'Bought from (bank/branch)') : L('ব্যাংক / প্রতিষ্ঠান', 'Bank / institution'), `<input name="bank" value="${esc(d.bank)}" list="dlBank" required data-input="addPrev" data-change="bankPredict">`)}${logoField('bank', d.bank)}
+    ${fld(s.bond ? L('কোথা থেকে কেনা (ব্যাংক/শাখা)', 'Bought from (bank/branch)') : L('ব্যাংক / প্রতিষ্ঠান', 'Bank / institution'), `<input name="bank" value="${esc(d.bank)}" list="dlBank" required data-input="addPrev" data-change="bankPredict">`)}${bankPickBtn()}${logoField('bank', d.bank)}
     ${s.bond || d.type === 'pf' ? '' : `<div class="fld"><span class="lb">${esc(L('হিসাবের মালিকানা', 'Ownership'))}</span><div class="seg">${(d.type === 'mfs' ? [['single', L('পার্সোনাল (একক)', 'Personal (single)')], ['corporate', L('মার্চেন্ট (কর্পোরেট)', 'Merchant (corporate)')]] : [['single', L('একক', 'Single')], ['joint', L('যৌথ', 'Joint')], ['corporate', L('কর্পোরেট', 'Company')]]).map(([v, t]) => `<button type="button" data-act="setOwn" data-v="${v}" class="${d.accType === v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div><input type="hidden" name="accType" value="${esc(d.accType)}"></div>`}
     <div data-own="single joint" ${s.bond ? 'hidden' : ''}>${fld(L('হিসাবধারীর নাম', 'Account holder'), `<input name="holder1" value="${esc(d.holder1)}" list="dlPerson">`)}</div>
     <div data-own="joint">${fld(L('দ্বিতীয় হিসাবধারী', 'Second holder'), `<input name="holder2" value="${esc(d.holder2)}" list="dlPerson">`)}</div>

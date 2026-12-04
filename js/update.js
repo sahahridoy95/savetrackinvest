@@ -36,7 +36,7 @@ export async function loadNotes(fresh = true) {
   try { const r = await fetch('whatsnew.json?' + (fresh ? Date.now() : ''), { cache: fresh ? 'no-store' : 'default' }); if (r.ok) return await r.json(); } catch { /* offline */ }
   return null;
 }
-export const notesHtml = n => { const l = (n && (getLang() === 'en' ? n.en : n.bn)) || (n && n.bn) || []; return l.length ? `<ul class="wn">${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''; };
+export const notesHtml = n => { const l = (n && (getLang() === 'en' ? n.en : n.bn)) || (n && n.bn) || [], ics = ['sparkle', 'trend', 'shield', 'bell', 'layers']; return l.length ? `${n.v ? `<div class="wnv"><span>v${esc(n.v)}</span></div>` : ''}<ul class="wn">${l.map((x, k) => `<li><span class="tic" style="--c:#2ec4a0">${icon(ics[k % ics.length])}</span><span>${esc(x)}</span></li>`).join('')}</ul>` : ''; };
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
 function offerUpdate(j, notes) {
   const later = lsGet('updLater');

@@ -12,9 +12,9 @@ import { L, getLang, setLang, fmtNum, fmtDate, localDigits, fmtMoney } from '../
 import { esc, todayISO, secretIssue, validEmail } from '../util.js';
 import { $, acts, submits, changes, icon, LOGO, fld, kv, sheet, closeSheet, confirmSheet, toast } from '../ui.js';
 import { loadNotes, notesHtml, updatePending } from '../update.js';
-import { autoBakCard } from '../autobak.js';
+import { autoBakCard, shieldCard } from '../autobak.js';
 import { fyOf } from '../calc.js';
-import { closedRows, profile, hiddenCount, rows } from '../data.js';
+import { closedRows, profile, hiddenCount, rows, activeRows, totals } from '../data.js';
 import { card } from './accounts.js';
 import { go, rerender, applyLook, enterProfile, lockNow } from '../main.js';
 import { bioSupported, bioEnroll, bioAuth, bioOn } from './lock.js';
@@ -31,6 +31,7 @@ import { addDemo, demoCount, removeDemo } from '../demo.js';
 
 /* ---------------- Menu ---------------- */
 const TILES = [
+  ['calendar', 'calendar', '#0ca678', ['ক্যালেন্ডার', 'Calendar'], ['মেয়াদ, কিস্তি ও ছুটির দিন এক নজরে', 'Maturities, dues & holidays at a glance']],
   ['records', 'receipt', '#e8590c', ['রেকর্ড ও স্টেটমেন্ট', 'Records & statements'], ['আর্থিক তথ্যপত্র ও কর-বছর', 'Financial & tax-year statements']],
   ['backup', 'lock', '#1c7ed6', ['নিরাপত্তা ও তথ্য', 'Security & data'], ['অটো-ব্যাকআপ, পিন, আঙুলের ছাপ, ইমেইল রিকভারি', 'Backup, PIN, fingerprint, email recovery']],
   ['settings', 'sliders', '#2f9e44', ['সেটিংস', 'Settings'], ['ভাষা, থিম, রং, কর-বছর ও নিয়ম', 'Language, theme, colour, tax year & rules']],
@@ -40,7 +41,9 @@ export const isDev = () => S.user?.id === 'sahahridoy95';
 const DEVTILE = ['dev', 'sliders', '#e03131', ['ডেভেলপার', 'Developer'], ['সংস্করণ, আকার, ডেমো ডেটা, সিঙ্ক', 'Version, size, demo data, sync']];
 export const Menu = { html() {
   const tiles = isDev() ? [...TILES, DEVTILE] : TILES;
-  return { title: '', body: `<div class="menu">${tiles.map(([to, ic, col, t, s]) => `<button class="mt" data-act="go" data-to="${to}"><span class="tic" style="--c:${col}">${icon(ic)}</span><b>${esc(L(...t))}</b><small>${esc(L(...s))}</small></button>`).join('')}</div>` };
+  const p = profile(), rows = activeRows(), tot = totals(rows).value;
+  const head = p ? `<button class="card tapcard phead" data-act="go" data-to="profiles">${avatarHtml(p, 'avatar', 'box-shadow:none')}<div><b>${esc(p.name)}</b><small class="mut">${esc(L(`${fmtNum(rows.length)}টি হিসাব · মোট ${fmtMoney(Math.round(tot))}`, `${fmtNum(rows.length)} accounts · total ${fmtMoney(Math.round(tot))}`))}</small></div><span class="gnx">${icon('next')}</span></button>` : '';
+  return { title: '', body: `${head}<div class="menu">${tiles.map(([to, ic, col, t, s]) => `<button class="mt" data-act="go" data-to="${to}"><span class="tic" style="--c:${col}">${icon(ic)}</span><b>${esc(L(...t))}</b><small>${esc(L(...s))}</small></button>`).join('')}</div>` };
 } };
 
 /* ---------------- Archive ---------------- */
@@ -51,7 +54,7 @@ export function purgeArchive() {
     for (const a of live('accounts')) if (a.docs) { const { docs, ...rest } = a; put('accounts', rest); }   // receipt photos were removed to keep the app small
     return n; } catch { return 0; }
 }
-const binBox = () => { const l = trashList(); return l.length ? `<div class="sec"><h3>${esc(L('সম্প্রতি মোছা (৩ দিন)', 'Recently deleted (3 days)'))}</h3></div><div class="card">${l.map(x => `<div class="kv"><span>${esc(x.rec.bank || x.rec.person || x.rec.name || x.rec.nick || x.c)}<small class="mut" style="display:block">${esc(fmtDate(new Date(x.t).toISOString().slice(0, 10)))}</small></span><button class="btn soft xs" data-act="binBack" data-id="${esc(x.rec.id)}">${esc(L('ফেরত আনুন', 'Restore'))}</button></div>`).join('')}</div>` : ''; };
+const binBox = () => { const l = trashList(); return l.length ? `<div class="sec"><h3>${esc(L('সম্প্রতি মোছা (৩ দিন)', 'Recently deleted (3 days)'))}</h3></div><div class="card">${l.map(x => (() => { const left = Math.max(1, Math.min(3, Math.ceil((x.t + 3 * 864e5 - Date.now()) / 864e5))); return `<div class="binr"><span class="ring3" style="background:conic-gradient(var(--ac) ${Math.round(left / 3 * 100)}%,var(--soft) 0)" title="${esc(L(`${fmtNum(left)} দিন বাকি`, `${left} days left`))}"><b>${esc(fmtNum(left))}</b></span><span class="bnm"><b>${esc(x.rec.bank || x.rec.person || x.rec.name || x.rec.nick || x.c)}</b><small class="mut">${esc(L(`${fmtNum(left)} দিন বাকি`, `${left} days left`))} · ${esc(fmtDate(new Date(x.t).toISOString().slice(0, 10)))}</small></span><button class="btn soft xs" data-act="binBack" data-id="${esc(x.rec.id)}">${esc(L('ফেরত আনুন', 'Restore'))}</button></div>`; })()).join('')}</div>` : ''; };
 acts.binBack = el => { restoreTrash(el.dataset.id); rerender(); toast(L('ফেরত এসেছে ✓', 'Restored ✓')); };
 export const Archive = { html() {
   const list = closedRows();
@@ -90,6 +93,9 @@ acts.doLogout = async () => { if (await confirmSheet({ title: L('লগআউট
 
 /* ---------------- Settings ---------------- */
 const ACC = { emerald: ['সবুজ বাংলা', 'Green Bangla', 'linear-gradient(135deg,#9bf5d3,#0fa578)'], sapphire: ['সাগর', 'Ocean', 'linear-gradient(135deg,#b4c6ff,#3d62e8)'], violet: ['বেগুনি', 'Violet', 'linear-gradient(135deg,#d9ccff,#6d3fe0)'], ash: ['সুরমা', 'Surma', 'linear-gradient(135deg,#d4d7db,#5b6068)'], sand: ['বালুকা', 'Sand', 'linear-gradient(135deg,#ffd2a6,#F4A261)'], ruby: ['চুনি', 'Ruby', 'linear-gradient(135deg,#ff9aa3,#E63946)'] };
+/* give each section heading of a page a small round icon (grouped look) */
+const ICS = [[/দেখতে|Look & feel/, 'sliders'], [/কাজ ও নিয়ম|Work & rules/, 'check'], [/নিরাপত্তা|Security/, 'shield'], [/তথ্য|Data/, 'doc'], [/সহায়তা|Help/, 'bell'], [/ইনস্টল|Install/, 'upload']];
+const iconHeads = html => html.replace(/<div class="sec"><h3>([^<]*)<\/h3><\/div>/g, (m, t) => { const h = ICS.find(([r]) => r.test(t)); return h ? `<div class="sec ic"><h3><span class="shi">${icon(h[1])}</span>${t}</h3></div>` : m; });
 export const Settings = { html() {
   const p = profile(), st = settings(), fm = st.fyStartMonth || 7, MN = L(['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'].join('|'), 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec').split('|');
   return { title: '', body: `<div class="sec"><h3>${esc(L('দেখতে', 'Look & feel'))}</h3></div><div class="card">
@@ -102,6 +108,7 @@ export const Settings = { html() {
     <div class="set"><div><b>${esc(L('মনে রাখা নামের তালিকা', 'Remembered names'))}</b><small>${esc(L('ভুল বা এলোমেলো নাম সাজেশন থেকে বাদ দিন', 'Remove wrong or random names from suggestions'))}</small></div><button class="btn xs soft" data-act="suggSheet">${esc(L('দেখুন', 'Manage'))}</button></div></div>`
   };
 } };
+{ const h0 = Settings.html; Settings.html = () => { const r = h0(); r.body = iconHeads(r.body); return r; }; }
 changes.fyStart = el => { TaxP.resetFy(); saveSettings({ fyStartMonth: Number(el.value) || 7 }); toast(L('কর-বছর বদলেছে ✓', 'Tax year updated ✓')); };
 const upd = patch => { const p = profile(); put('profiles', { ...p, ...patch }); applyLook(); rerender(); };
 acts.setLang = el => { const l = el.dataset.v; setLang(l); dev.set({ lang: l }); upd({ lang: l });  };
@@ -179,7 +186,7 @@ export const Backup = { html() {
   const s = Security.html(); let ss = s.body;
   const dm = ss.match(/<div class="set"><div><b>[^<]*(সব হিসাব মুছুন|Delete all accounts)[\s\S]*?<\/div><button[^>]*>[\s\S]*?<\/button><\/div>/);
   const danger = dm ? dm[0] : ''; if (dm) ss = ss.replace(dm[0], '');
-  return { title: L('নিরাপত্তা ও তথ্য', 'Security & data'), body: `<div class="card">${cloudCard()}</div>
+  return { title: L('নিরাপত্তা ও তথ্য', 'Security & data'), body: `${shieldCard()}<div class="card">${cloudCard()}</div>
     ${ss}${versionsCard()}${autoBakCard()}
     ${danger ? `<div class="card" style="margin-top:12px">${danger}</div>` : ''}`, after: () => { s.after?.(); versionsAfter(); } };
 } };

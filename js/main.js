@@ -1,7 +1,7 @@
 // Entry: boot, router, shell (header + tabs), delegated events, lock, updates.
 import { emo } from './faces.js';
 import { fixLogos, fixColors } from './translit.js';
-import { autoRules, autoHolidays, initPull, dropMini } from './extras2.js';
+import { autoRules, autoHolidays, initPull, dropMini, initMini, initOffline } from './extras2.js';
 import { refreshWeather } from './weather.js';
 import { refreshDse } from './dse.js';
 import { S, ui, setUi, profiles, profileById, on, resume, flush, flushUi, hasAnyUser, settings, live, loadUi, put, newId } from './store.js';
@@ -9,7 +9,7 @@ import { db, persist } from './db.js';
 import { dev } from './device.js';
 import { setLang, getLang, L, fmtMoney, fmtShort, setHide, isHidden, fmtNum } from './i18n.js';
 import { esc, todayISO } from './util.js';
-import { moveLegacyFunds, find } from './data.js';
+import { moveLegacyFunds, find, alerts } from './data.js';
 import { sheet, $, $$, acts, inputs, changes, submits, icon, LOGO, toast, countUp, closeSheet } from './ui.js';
 import { setBrandOverrides } from './brand.js';
 import { setHolidays } from './holidays.js';
@@ -98,9 +98,10 @@ function header() {
   }
   return `<header class="top"><button class="ib" data-act="back" aria-label="${esc(L('পেছনে', 'Back'))}">${icon('back')}</button><div class="ttl" id="pgTitle"></div><button class="ib bare" data-act="homeRefresh" aria-label="${esc(L('হোমে যান', 'Go home'))}">${LOGO(28)}</button></header>`;
 }
-const tab = (to, ic, bn, en) => `<button class="t ${(TAB[route.name] || route.name) === to ? 'on' : ''}" data-act="go" data-to="${to}">${icon(ic)}<span>${esc(L(bn, en))}</span></button>`;
+const pillVars = n => `--c:${n > 2 ? n - 1 : n};--o:${n > 2 ? 1 : 0}`; let lastSlot = -1; const SLOT = { home: 0, assets: 1, liabs: 3, menu: 4 };
+const tab = (to, ic, bn, en, badge = 0) => `<button class="t ${(TAB[route.name] || route.name) === to ? 'on' : ''}" data-act="go" data-to="${to}">${icon(ic)}<span>${esc(L(bn, en))}</span>${badge > 0 ? `<u class="nb">${esc(fmtNum(Math.min(99, badge)))}</u>` : ''}</button>`;
 /* five fixed slots: Dashboard, Assets, +, Liabilities, Misc */
-const dock = () => `<nav class="dock">${tab('home', 'home', 'ড্যাশবোর্ড', 'Dashboard')}${tab('assets', 'wallet', 'সম্পদ', 'Assets')}<button class="plus" data-act="go" data-to="add" aria-label="${esc(L('নতুন যোগ করুন', 'Add new'))}">${icon('plus')}</button>${tab('liabs', 'card', 'দায়', 'Liabilities')}${tab('menu', 'grid', 'বিবিধ', 'Misc')}</nav>`;
+const dock = () => { const cur = SLOT[TAB[route.name] || route.name] ?? -1, from = lastSlot < 0 ? cur : lastSlot; lastSlot = cur; let nb = 0; try { nb = alerts().filter(i => i.days <= 0).length; } catch { /* ignore */ } return `<nav class="dock">${cur >= 0 ? `<i class="dpill" data-to="${cur}" style="--i:${from}"></i>` : ''}${tab('home', 'home', 'ড্যাশবোর্ড', 'Dashboard', nb)}${tab('assets', 'wallet', 'সম্পদ', 'Assets')}<button class="plus" data-act="go" data-to="add" aria-label="${esc(L('নতুন যোগ করুন', 'Add new'))}">${icon('plus')}</button>${tab('liabs', 'card', 'দায়', 'Liabilities')}${tab('menu', 'grid', 'বিবিধ', 'Misc')}</nav>`; };
 const crumb = () => { const c = CRUMB[route.name]; return c ? `<button class="crumb" data-act="back" data-to="${c[0]}">${icon('back')} ${esc(depth > 0 ? L('পেছনে', 'Back') : L(c[1], c[2]))}</button>` : ''; };
 function render() {
   route = parse();
@@ -108,11 +109,13 @@ function render() {
   if (!S.user) return Auth.show();
   if (!S.profileId) return Auth.pickProfile();
   hideAuth();
-  const mod = PAGES[route.name]; if (route.name !== 'home') dropMini(); document.getElementById('app').dataset.pg = route.name;
+  const mod = PAGES[route.name]; dropMini(); document.getElementById('app').dataset.pg = route.name;
   const out = mod.html(route.id), key = route.name + '/' + route.id, fresh = key !== lastKey; lastKey = key;
   root.innerHTML = header() + `<main class="page${fresh ? ' stg' : ''}" style="${fresh ? '' : 'animation:none'}">${peek(route.name)}${crumb()}${out.body}</main>`  + (MAIN.includes(route.name) ? dock() : '');
   const t = $('#pgTitle'); if (t) t.textContent = out.title || '';
   document.title = (out.title ? out.title + ' · ' : '') + 'Save, Track, & Invest';
+  document.querySelectorAll('main .hero, main .today').forEach(h => { if (!h.querySelector(':scope>.hpl')) h.insertAdjacentHTML('afterbegin', '<i class="hpl"></i><i class="hgl"></i>'); h.classList.add('hpat'); h.querySelectorAll(':scope>.big').forEach(b => b.classList.add('ser')); });
+  { const p = document.querySelector('.dock .dpill'); if (p) requestAnimationFrame(() => requestAnimationFrame(() => p.setAttribute('style', pillVars(Number(p.dataset.to))))); }
   out.after?.($('main'));
   countUp(root, v => fmtMoney(Math.round(v)));
   if (route.name === 'home') setTimeout(() => waitCoach(0), 3400);
@@ -206,7 +209,7 @@ acts.lockNow = () => lockNow();
 (async function boot() {
   await dev.hydrate(); persist();
   const d = dev.get(); setLang(d.lang); applyLook();
-  initUpdates(); startCloud(); initPull(() => { refreshWeather(true); rerender(); });
+  initUpdates(); startCloud(); initPull(() => { refreshWeather(true); rerender(); }); initMini(); initOffline();
   let ok = false;
   try { ok = await resume(); } catch (e) { console.error(e); }
   const t0 = performance.now(), done = () => { const b = $('#boot'); const wait = Math.max(300, 2600 - (performance.now() - (window.__t0 || 0))); setTimeout(() => b?.classList.add('off'), wait); setTimeout(() => b?.remove(), wait + 700); };

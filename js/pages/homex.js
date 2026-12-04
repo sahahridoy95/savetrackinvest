@@ -4,10 +4,10 @@ import { S, settings, saveSettings, put } from '../store.js';
 import { L, fmtMoney, fmtShort, fmtNum, fmtDate } from '../i18n.js';
 import { esc, todayISO, parseNum, normDigits, addMonths } from '../util.js';
 import { acts, submits, changes, icon, fld, sheet, closeSheet, confirmSheet, toast } from '../ui.js';
-import { accRows, find, nowOf, history, bankShort, accTitle, typeUI } from '../data.js';
+import { accRows, find, nowOf, history, bankShort, accTitle, typeUI, activeRows, alerts } from '../data.js';
 import { isWallet } from '../flow.js';
 import { emo } from '../faces.js';
-import { unitNum, dayTag, secHead } from '../kit.js';
+import { unitNum, dayTag, secHead, statusIcon } from '../kit.js';
 import { rerender } from '../main.js';
 
 export const MN = [['জানু', 'Jan'], ['ফেব্রু', 'Feb'], ['মার্চ', 'Mar'], ['এপ্রিল', 'Apr'], ['মে', 'May'], ['জুন', 'Jun'], ['জুলাই', 'Jul'], ['আগস্ট', 'Aug'], ['সেপ্টে', 'Sep'], ['অক্টো', 'Oct'], ['নভে', 'Nov'], ['ডিসে', 'Dec']];
@@ -88,3 +88,23 @@ export function milestone(total) {
   return `<div class="card wish">${emo('cheer', 64)}<div style="flex:1"><b>${esc(L(`মাইলফলক! সম্পদ ${fmtShort(m)} ছাড়িয়েছে`, `Milestone! Your wealth passed ${fmtShort(m)}`))}</b><small class="mut" style="display:block">${esc(L('নিয়মিত জমানোর ফল — চালিয়ে যান', 'The result of steady saving — keep going'))}</small></div><button class="btn xs soft" data-act="mileOk" data-m="${m}">${esc(L('ঠিক আছে', 'OK'))}</button></div>`;
 }
 acts.mileOk = el => { saveSettings({ mile: Number(el.dataset.m) }); rerender(); };
+
+/** where the money can be reached: in hand / free within 30 days / locked until maturity */
+export function liquidCard() {
+  const HAND = ['savings', 'current', 'mfs', 'share', 'mfund', 'prizebond', 'tbill', 'other'], soon = new Map();
+  for (const i of alerts()) if ((i.kind === 'maturity' || i.kind === 'decision') && i.days <= 30) soon.set(i.a.id, 1);
+  let hand = 0, mon = 0, lock = 0;
+  for (const x of activeRows()) { if (typeUI && x.a.type === 'loan') continue; const v = Math.max(0, nowOf(x).value); if (soon.has(x.a.id)) mon += v; else if (HAND.includes(x.a.type) || isWallet(x.a)) hand += v; else lock += v; }
+  const tot = hand + mon + lock; if (!(tot > 0)) return '';
+  const pc = v => Math.round(v / tot * 100), seg = [['h', hand, L('হাতে আছে', 'In hand')], ['m', mon, L('৩০ দিনে মিলবে', 'Within 30 days')], ['l', lock, L('মেয়াদে আটকা', 'Locked')]];
+  return `${secHead({ ic: 'wallet', title: L('টাকা কতটা হাতের কাছে', 'How reachable is it') })}<div class="card liq"><div class="liqb">${seg.filter(x => x[1] > 0).map(x => `<i class="${x[0]}" style="flex:${x[1]}"></i>`).join('')}</div>${seg.map(x => `<div class="liqr"><span class="lk ${x[0]}"></span><span class="ln">${esc(x[2])}</span><b>${unitNum(x[1])}</b><em>${esc(fmtNum(pc(x[1])))}%</em></div>`).join('')}</div>`;
+}
+
+/** debt pressure: total owed against everything owned, three plain zones */
+export function debtMeter(assets, owed) {
+  if (!(owed > 0) || !(assets > 0)) return '';
+  const r = owed / assets, pct = Math.min(100, Math.round(r * 100)), z = r < 0.3 ? 0 : r < 0.6 ? 1 : 2;
+  const nm = [L('আরামদায়ক', 'Comfortable'), L('সতর্ক থাকুন', 'Keep watch'), L('চাপ বেশি', 'Heavy')][z], ic = ['done', 'soon', 'late'][z];
+  const msg = [L('দেনা আপনার সম্পদের তুলনায় অনেক কম।', 'Your debt is small next to what you own.'), L('দেনা সম্পদের প্রায় এক-তৃতীয়াংশের বেশি — নতুন ঋণ নেওয়ার আগে ভাবুন।', 'Debt is over a third of what you own — think before new loans.'), L('দেনা সম্পদের অর্ধেকের কাছাকাছি বা বেশি — আগে দেনা কমানো ভালো।', 'Debt is around half or more of what you own — reduce it first.')][z];
+  return `${secHead({ ic: 'coin', title: L('দেনার চাপ', 'Debt pressure'), to: 'liabs' })}<button class="card tapcard dmeter z${z}" data-act="go" data-to="liabs"><div class="dmh">${statusIcon(ic)}<b>${esc(nm)}</b><em>${esc(fmtNum(pct))}%</em></div><div class="dmb"><i class="a"></i><i class="b"></i><i class="c"></i><u style="left:${Math.min(97, Math.max(3, pct))}%"></u></div><div class="dml"><span>${esc(L('০–৩০%', '0–30%'))}</span><span>${esc(L('৩০–৬০%', '30–60%'))}</span><span>${esc(L('৬০%+', '60%+'))}</span></div><p class="mut sm">${esc(msg)}</p></button>`;
+}

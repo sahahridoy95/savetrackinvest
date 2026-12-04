@@ -1,1 +1,24 @@
 /* v20 pages styles */
+mark{background:color-mix(in srgb,var(--ac) 28%,transparent);color:inherit;border-radius:4px;padding:0 2px}
+/* today's prices as tiles */
+.ptg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 4px}
+.ptl{background:var(--soft);border-radius:16px;padding:11px 12px;min-width:0;display:flex;flex-direction:column;gap:3px}
+.ptl .ph{display:flex;align-items:center;gap:7px;min-width:0}.ptl .ph b{font-size:.78rem;color:var(--mut);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ptl .tpi{flex:none;width:26px;height:26px}
+.ptl .pv{font-size:1.2rem;font-weight:800;overflow-wrap:anywhere;line-height:1.2}.ptl .pv em{font-style:normal;font-size:.72rem;font-weight:600;color:var(--mut);margin-left:4px}
+.ptl small{font-size:.7rem;color:var(--mut);overflow-wrap:anywhere}
+.pd{align-self:flex-start;font-size:.7rem;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--mut)}.pd.up{background:color-mix(in srgb,var(--ok) 16%,var(--bg));color:var(--ok)}.pd.dn{background:color-mix(in srgb,var(--bad) 14%,var(--bg));color:var(--bad)}
+.ptl .tpi{display:grid;place-items:center;color:var(--ac)}.ptl .tpi .ic{width:18px;height:18px}
+/* statement: four key figures in one strip */
+.paper .kstrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid #cfd4da;border-radius:8px;margin:10px 0 4px;overflow:hidden}
+.paper .kstrip>div{padding:7px 6px;text-align:center;border-left:1px solid #cfd4da;min-width:0}.paper .kstrip>div:first-child{border-left:0}
+.paper .kstrip span{display:block;font-size:.66rem;color:#5b6470}.paper .kstrip b{display:block;font-size:.8rem;overflow-wrap:anywhere;color:#111}
+.fyp{margin-bottom:12px}.fyp .fyl{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.74rem;color:var(--mut);margin-bottom:8px}.fyp .fyl b{color:var(--ink);font-size:.95rem}.fyp small{display:block;margin-top:8px}
+/* calendar */
+.calc{padding:14px 12px}.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.cal-h b{font-size:1.05rem}
+.cal-w,.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.cal-w span{text-align:center;font-size:.7rem;color:var(--mut);padding-bottom:4px}
+.cal-e{display:block}.cal-d{position:relative;aspect-ratio:1;border:0;border-radius:12px;background:transparent;color:var(--ink);font:inherit;font-size:.88rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;min-width:0}
+.cal-d.off{background:color-mix(in srgb,var(--warn) 14%,var(--bg));color:var(--mut)}.cal-d.has{font-weight:700}.cal-d.now{box-shadow:inset 0 0 0 2px var(--ac);color:var(--ac)}
+.cal-d u{display:flex;gap:3px;height:6px;text-decoration:none}.cal-d u i{width:6px;height:6px;border-radius:50%;display:block}
+.cal-l{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:.72rem;color:var(--mut)}.cal-l span{display:inline-flex;align-items:center;gap:5px}.cal-l i{width:8px;height:8px;border-radius:50%;display:inline-block}.cal-l .hl{padding:0 8px;border-radius:6px;background:color-mix(in srgb,var(--warn) 18%,var(--bg))}
+.card .ifr{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);min-width:0}.card .ifr:first-child{border-top:0}.card .ifr .tic{width:36px;height:36px;border-radius:12px;flex:none;margin:0}
+.card .ifn{flex:1;min-width:0}.card .ifn b{display:block;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card .ifn small{color:var(--mut);font-size:.74rem;display:block}.card .ifa{flex:none;font-size:.92rem}

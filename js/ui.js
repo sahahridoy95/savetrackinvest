@@ -1,6 +1,6 @@
 // UI toolkit: DOM helpers, line icons, toast, sheets, router, count-up. No framework, no build step.
 import { esc } from './util.js';
-import { L } from './i18n.js';
+import { L, fmtNum } from './i18n.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -81,7 +81,7 @@ const P = {
 export const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || P.dots}</svg>`;
 
 /** one compact coloured row (icon tile, title + small lines, amount, optional progress ring) — used by lists everywhere */
-export const crow = ({ ic = 'dots', logo = '', col = '#12b886', title = '', sub = '', note = '', amt = '', pct = null, to = '', act = 'go', late = false }) => `<button class="acc crw" style="--tc:${col}" data-act="${act}" data-to="${esc(to)}"><span class="lgr">${pct != null ? ring(pct, { size: 52, color: col, late }) : ''}<span class="tic" style="--c:${col}">${logo ? `<img src="${logo}" alt="">` : icon(ic)}</span></span><span class="nm"><b>${esc(title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${note ? `<small class="stt">${esc(note)}</small>` : ''}</span><span class="am"><b>${esc(amt)}</b></span><span class="gnx">${icon('next')}</span></button>`;
+export const crow = ({ ic = 'dots', logo = '', col = '#12b886', title = '', sub = '', note = '', amt = '', pct = null, to = '', act = 'go', late = false, initial = '', tag = '', stamp = '' }) => `<button class="acc crw" style="--tc:${col}" data-act="${act}" data-to="${esc(to)}"><span class="lgr">${pct != null ? ring(pct, { size: 52, color: col, late }) : ''}<span class="tic" style="--c:${col}">${logo ? `<img src="${logo}" alt="">` : initial ? `<b class="ini">${esc([...String(initial).trim()][0] || '?')}</b>` : icon(ic)}</span></span><span class="nm"><b>${esc(title)}${stamp}</b>${sub || tag ? `<small>${esc(sub)}${tag}</small>` : ''}${note ? `<small class="stt">${esc(note)}</small>` : ''}</span><span class="am"><b>${esc(amt)}</b></span><span class="gnx">${icon('next')}</span></button>`;
 
 /** ▲▼ change chip: green when it is good news (assets up, liabilities down) */
 export const delta = (d, text, goodWhenUp = true) => Math.abs(d) < 1 ? '' : `<span class="dchip ${(d > 0) === goodWhenUp ? 'g' : 'b'}">${d > 0 ? '▲' : '▼'} ${esc(text)}</span>`;
@@ -93,23 +93,28 @@ export const LOGO = (s = 56) => `<svg class="logo" width="${s}" height="${s}" vi
 let toastT;
 export function toast(msg) {
   let el = $('#toast'); if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-  el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600);
+  if (/✓\s*$/.test(msg)) el.innerHTML = `<svg class="ttk" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".35"/><path d="M7 12.5l3.4 3.4L17 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span>`, el.lastChild.textContent = msg.replace(/\s*✓\s*$/, ''); else el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600);
 }
 
 /* ---------- bottom sheet ---------- */
 export function sheet(html, { onClose } = {}) {
   closeSheet();
   const w = document.createElement('div'); w.id = 'sheet'; w.innerHTML = `<div class="sh-bg" data-act="closeSheet"></div><div class="sh-box" role="dialog" aria-modal="true"><i class="sh-grab"></i>${html}</div>`;
-  w._onClose = onClose; document.body.appendChild(w); document.body.classList.add('noscroll');
+  w._onClose = onClose; document.body.appendChild(w);
+  { const box = w.querySelector('.sh-box'), g = w.querySelector('.sh-grab'); let y0 = 0, dy = 0, on = false;
+    const st = e => { on = true; y0 = e.clientY; dy = 0; box.style.transition = 'none'; try { g.setPointerCapture(e.pointerId); } catch {} };
+    const mv = e => { if (!on) return; dy = Math.max(0, e.clientY - y0); box.style.transform = `translateY(${dy}px)`; };
+    const en = () => { if (!on) return; on = false; box.style.transition = ''; if (dy > 90) closeSheet(); else box.style.transform = ''; };
+    g.addEventListener('pointerdown', st); g.addEventListener('pointermove', mv); g.addEventListener('pointerup', en); g.addEventListener('pointercancel', en); } document.body.classList.add('noscroll');
   requestAnimationFrame(() => w.classList.add('on'));
   const f = $('input:not([type=hidden]),select', w); if (f && matchMedia('(pointer:fine)').matches) f.focus();
 }
 export function closeSheet() { const w = $('#sheet'); if (!w) return; w._onClose?.(); w.remove(); document.body.classList.remove('noscroll'); }
 acts.closeSheet = closeSheet;
-export function confirmSheet({ title, text, ok, danger = false }) {
+export function confirmSheet({ title, text, ok, danger = false, item = '', amt = '', days = 0 }) {
   return new Promise(res => {
     let done = false; const fin = v => { if (done) return; done = true; res(v); };
-    sheet(`<h3>${esc(title)}</h3>${text ? `<p class="mut">${esc(text)}</p>` : ''}<div class="row2"><button class="btn soft" data-act="cfNo">${esc('×')}</button><button class="btn ${danger ? 'bad' : ''}" data-act="cfYes">${esc(ok)}</button></div>`, { onClose: () => fin(false) });
+    sheet(`<h3>${esc(title)}</h3>${item ? `<div class="cfitem"><b>${esc(item)}</b>${amt ? `<span>${esc(amt)}</span>` : ''}</div>` : ''}${text ? `<p class="mut">${esc(text)}</p>` : ''}${days ? `<div class="cfdays"><span class="ring3"><b>${esc(fmtNum(days))}</b></span><small>${esc(L(`দিন রিসাইকেল বিনে থাকবে — চাইলে ফিরিয়ে আনতে পারবেন`, `days in the recycle bin — you can restore it`))}</small></div>` : ''}<div class="row2"><button class="btn soft" data-act="cfNo">${esc('×')}</button><button class="btn ${danger ? 'bad' : ''}" data-act="cfYes">${esc(ok)}</button></div>`, { onClose: () => fin(false) });
     acts.cfYes = () => { fin(true); closeSheet(); }; acts.cfNo = () => closeSheet();
   });
 }

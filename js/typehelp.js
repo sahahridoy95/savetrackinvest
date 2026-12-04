@@ -1,6 +1,6 @@
 /* one plain-language line per kind, shown when the small (?) next to a kind name is tapped */
 import { L, typeName } from './i18n.js';
-import { acts, sheet } from './ui.js';
+import { acts } from './ui.js';
 import { esc } from './util.js';
 const H = {
   savings: ['ব্যাংকে রাখা সাধারণ জমা। যখন খুশি তোলা যায়; সুদ প্রতিদিনের ব্যালেন্সের ওপর হিসাব হয়।', 'Everyday bank deposit; withdraw any time. Interest is worked out on each day’s balance.'],
@@ -21,5 +21,14 @@ const H = {
   tbill: ['সরকারের ট্রেজারি বিল/বন্ড: নির্দিষ্ট মেয়াদে নির্দিষ্ট হারে আয়।', 'Government treasury bill/bond: a fixed return over a fixed term.'],
   loan: ['ব্যাংক বা প্রতিষ্ঠান থেকে নেওয়া ঋণ; কিস্তিতে শোধ করতে হয়।', 'A loan from a bank or institution, repaid in instalments.'],
 };
-export const hintBtn = k => H[k] ? `<span class="qh" role="button" tabindex="0" data-act="typeHelp" data-k="${esc(k)}" aria-label="${esc(L('এটা কী?', 'What is this?'))}">?</span>` : '';
-acts.typeHelp = el => { const k = el.dataset.k, h = H[k]; if (h) sheet(`<h3>${esc(typeName(k))}</h3><p style="margin:10px 0 4px">${esc(L(h[0], h[1]))}</p>`); };
+export const hintBtn = k => H[k] ? `<span class="qh" role="button" tabindex="0" data-act="typeHelp" data-k="${esc(k)}" aria-label="${esc(L('এটা কী?', 'What is this?'))}">i</span>` : '';
+acts.typeHelp = el => {
+  const k = el.dataset.k, h = H[k]; document.getElementById('hbub')?.remove(); if (!h) return;
+  const b = document.createElement('div'); b.id = 'hbub'; b.setAttribute('role', 'tooltip'); b.innerHTML = `<b>${esc(typeName(k))}</b><span>${esc(L(h[0], h[1]))}</span>`; document.body.appendChild(b);
+  const r = el.getBoundingClientRect(), w = Math.min(280, innerWidth - 24); b.style.width = w + 'px';
+  b.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + 'px';
+  const below = r.bottom + b.offsetHeight + 16 < innerHeight; b.style.top = (below ? r.bottom + 10 : r.top - b.offsetHeight - 10) + 'px';
+  b.style.setProperty('--ax', Math.max(14, Math.min(w - 14, r.left + r.width / 2 - parseFloat(b.style.left))) + 'px'); b.classList.toggle('up', !below);
+  const off = e => { if (e.target.closest('#hbub')) return; b.remove(); document.removeEventListener('pointerdown', off, true); }; setTimeout(() => document.addEventListener('pointerdown', off, true), 0);
+  setTimeout(() => { b.remove(); }, 7000);
+};

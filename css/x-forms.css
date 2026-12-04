@@ -1,1 +1,29 @@
 /* v20 forms styles */
+/* money / percent unit inside the box, error line, quick chips */
+input[inputmode=decimal][name=principal],input[inputmode=decimal][name=amount],input[inputmode=decimal][name=amt],input[inputmode=decimal][name=inst],input[inputmode=decimal][name=emi],input[inputmode=decimal][name=limit],input[inputmode=decimal][name=deposit],input[inputmode=decimal][name=sipAmt],input[inputmode=decimal][name=bal],input[inputmode=decimal][name=fee]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ctext x='10' y='15' font-size='15' text-anchor='middle' fill='%238a8f98' font-family='sans-serif'%3E%E0%A7%B3%3C/text%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;padding-right:38px!important}
+input[inputmode=decimal][name=rate],input[inputmode=decimal][name=tax]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ctext x='10' y='15' font-size='15' text-anchor='middle' fill='%238a8f98' font-family='sans-serif'%3E%25%3C/text%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 12px center!important;padding-right:38px!important}
+label.fld.bad input,label.fld.bad select{box-shadow:0 0 0 2px var(--bad)}
+.ierr{display:block;color:var(--bad);font-size:.76rem;margin-top:4px}
+.qchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.qchips .chip{flex:none}
+/* delete confirm summary + recycle days circle */
+.cfitem{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border-radius:14px;padding:11px 14px;margin:6px 0 10px}.cfitem b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cfitem span{flex:none;font-weight:700}
+.cfdays{display:flex;align-items:center;gap:12px;margin:0 0 12px}.cfdays small{color:var(--mut);font-size:.78rem;line-height:1.35}
+.ring3{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--ac) 0 100%);position:relative}.ring3::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--bg)}.ring3 b{position:relative;font-size:1.05rem}
+/* self-drawing tick on save toasts (no vibration) */
+#toast .ttk{display:inline-block;vertical-align:-4px;margin-right:8px;color:var(--ok)}#toast .ttk path{stroke-dasharray:24;stroke-dashoffset:24}#toast.on .ttk path{animation:tkdraw .45s .1s ease forwards}
+@keyframes tkdraw{to{stroke-dashoffset:0}}
+html:not([data-motion=on]) #toast .ttk path{stroke-dashoffset:0;animation:none!important}
+#sheet .sh-box i.sh-grab{display:block!important;position:relative;width:42px;height:5px;border-radius:3px;background:var(--mut);opacity:.45;margin:0 auto 14px;touch-action:none;cursor:grab}#sheet .sh-box i.sh-grab::before{content:"";position:absolute;inset:-16px -40px}
+/* press feedback */
+.btn,.act,.acc,.chip,.tapcard,.dock button,.set{transition:transform .12s ease}
+.btn:active,.act:active,.acc:active,.chip:active,.tapcard:active,.set:active{transform:scale(.97)}
+/* ⓘ explain bubble */
+.qh{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--ac);color:var(--ac);font:700 .7rem/1 Georgia,serif;font-style:italic;margin-left:6px;vertical-align:middle;cursor:pointer;background:var(--bg)}
+#hbub{position:fixed;z-index:9999;background:var(--ink);color:var(--bg);border-radius:14px;padding:11px 14px;font-size:.84rem;line-height:1.45;box-shadow:0 10px 30px rgba(0,0,0,.28)}#hbub b{display:block;margin-bottom:3px}#hbub span{display:block}
+#hbub::after{content:"";position:absolute;left:var(--ax);top:-6px;width:12px;height:12px;background:var(--ink);transform:translateX(-50%) rotate(45deg);border-radius:2px}#hbub.up::after{top:auto;bottom:-6px}
+/* bank picker sheet */
+.bpbtn{margin:6px 0 2px}.bpq{width:100%;margin:8px 0 10px}
+.bplist{max-height:52dvh;overflow:auto;display:flex;flex-direction:column}
+.bprow{display:flex;align-items:center;gap:12px;padding:9px 4px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;text-align:left;min-width:0}.bprow:first-child{border-top:0}.bprow>span:last-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bprow .itl{flex:none}
+.hday{display:block;margin-top:5px;font-size:.76rem;color:var(--warn);font-weight:600}

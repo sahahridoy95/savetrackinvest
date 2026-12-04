@@ -3,10 +3,12 @@
 import { S, makeEnvelope } from './store.js';
 import { db } from './db.js';
 import { todayISO } from './util.js';
-import { L } from './i18n.js';
+import { L, fmtNum } from './i18n.js';
 import { esc } from './util.js';
 import { acts, toast, icon } from './ui.js';
 import { rerender } from './main.js';
+import { dev } from './device.js';
+import { settings } from './store.js';
 
 export const folderSupported = () => typeof window !== 'undefined' && 'showDirectoryPicker' in window;
 const hk = () => 'bakdir:' + (S.user?.id || '');
@@ -42,4 +44,16 @@ export function autoBakCard() {
   const name = lsGet('bakName'), last = lsGet('bakLast');
   return `<div class="card side"><div class="sdt"><b>${esc(L('অটো-ব্যাকআপ ফোল্ডার', 'Auto-backup folder'))}</b><p class="mut sm">${esc(name ? L(`ফোল্ডার: ${name}${last ? ' · সর্বশেষ ' + new Date(last).toLocaleString() : ''}`, `Folder: ${name}${last ? ' · last ' + new Date(last).toLocaleString() : ''}`) : L('একবার ফোল্ডার বাছুন; এরপর অ্যাপ নিজেই এনক্রিপ্টেড ব্যাকআপ রাখবে (শেষ ৭ দিন)।', 'Pick a folder once; the app then keeps encrypted backups there on its own (last 7 days).'))}</p></div>
     <div class="sdb"><button class="btn xs" data-act="bakPick">${icon('upload')} ${esc(name ? L('বদলান', 'Change') : L('বাছুন', 'Choose'))}</button>${name ? `<button class="btn soft xs" data-act="bakNow">${icon('refresh')} ${esc(L('এখনই', 'Now'))}</button>` : ''}</div></div>`;
+}
+
+/** days since the newest backup we know of (cloud, folder, file); null when none was ever made */
+export function backupAge() {
+  const t = Math.max(Number(dev.get().lastBackup) || 0, Number(settings().lastBackupAt) || 0, Date.parse(lsGet('bakLast') || '') || 0);
+  return t ? Math.floor((Date.now() - t) / 864e5) : null;
+}
+/** protection status: green shield (≤7 days), amber (older), red (never) */
+export function shieldCard() {
+  const d = backupAge(), z = d === null ? 2 : d <= 7 ? 0 : 1, t = [L('আপনার তথ্য সুরক্ষিত', 'Your data is protected'), L('ব্যাকআপ একটু পুরনো', 'Backup is getting old'), L('এখনো ব্যাকআপ নেই', 'No backup yet')][z];
+  const sub = d === null ? L('নিচ থেকে একটি ব্যাকআপ নিন — ফোন হারালেও তথ্য থাকবে।', 'Make a backup below — your data survives a lost phone.') : d === 0 ? L('শেষ ব্যাকআপ আজ', 'Last backup today') : L(`শেষ ব্যাকআপ ${fmtNum(d)} দিন আগে`, `Last backup ${fmtNum(d)} days ago`);
+  return `<div class="card shield z${z}"><span class="shd"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z" fill="currentColor" opacity=".18"/><path d="M12 2.5l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10v-6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>${z === 0 ? '<path d="M8 12.2l2.8 2.8L16 9.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' : '<path d="M12 8v5M12 16.2v.1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'}</svg></span><div><b>${esc(t)}</b><small class="mut">${esc(sub)}</small></div></div>`;
 }

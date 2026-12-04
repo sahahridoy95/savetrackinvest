@@ -149,7 +149,7 @@ acts.fNav = el => {
 submits.navSave = f => { const x = find(f.id.value), p = n$(f.p.value); if (!x || !(p > 0)) return; put('accounts', { ...x.a, price: p, priceDate: todayISO() }); closeSheet(); toast(L('আপডেট হয়েছে ✓', 'Updated ✓')); rerender(); };
 acts.fDel = async el => {
   const x = find(el.dataset.id); if (!x) return;
-  if (!(await confirmSheet({ title: L('ফান্ডটি মুছবেন?', 'Delete this fund?'), text: L('পরে "ফিরিয়ে আনুন" চাপলে ফেরত পাবেন।', 'You can undo right after.'), ok: L('মুছুন', 'Delete'), danger: true }))) return;
+  if (!(await confirmSheet({ title: L('ফান্ডটি মুছবেন?', 'Delete this fund?'), text: L('পরে "ফিরিয়ে আনুন" চাপলে ফেরত পাবেন।', 'You can undo right after.'), ok: L('মুছুন', 'Delete'), danger: true, item: accTitle(x.a), days: 3 }))) return;
   remove('accounts', x.a.id); go('funds', { replace: true }); undoBar();
 };
 
@@ -192,7 +192,7 @@ export function detail(x) {
   /* the same money in a bank deposit: is the fund beating it? (compounded yearly at a rate the user can change) */
   const cr = Number(settings().cmpRate ?? 8), t0 = todayISO(), bank = (p.lots || []).filter(l => !l.sell).reduce((s0, l) => s0 + (Number(l.amt) || 0) * Math.pow(1 + cr / 100, Math.max(0, (Date.parse(t0) - Date.parse(l.d)) / 864e5 / 365)), 0);
   const cmp = known && tdep > 0 && bank > 0 ? (() => { const diff = n.value - bank; return `<section class="card"><div class="kv"><span>${esc(L(`একই টাকা ${fmtNum(cr)}% ব্যাংক সুদে থাকলে`, `Same money in a ${fmtNum(cr)}% bank deposit`))}</span><b>${esc(fmtMoney(Math.round(bank)))}</b></div><div class="kv tot"><span>${esc(diff >= 0 ? L('ফান্ড এগিয়ে', 'Fund is ahead by') : L('ব্যাংক এগিয়ে', 'Bank is ahead by'))}</span><b style="color:var(--${diff >= 0 ? 'ok' : 'bad'})">${esc(fmtMoney(Math.round(Math.abs(diff))))}</b></div><button class="link" data-act="cmpRate">${esc(L('তুলনার হার বদলান', 'Change the comparison rate'))}</button></section>`; })() : '';
-  return { title: '', body: head + today + cmp + chart + exitBox + lotPl + hist + ac + `<div class="row2" style="margin-top:10px"><button class="btn soft xs" data-act="printStmt" data-id="${esc(a.id)}">${icon('print')} ${esc(L('বিবরণী', 'Statement'))}</button></div>` };
+  return { title: '', body: head + today + cmp + chart + exitBox + lotPl + hist + ac + `<div class="row2" style="margin-top:10px"><button class="btn soft xs" data-act="printStmt" data-id="${esc(a.id)}">${icon('print')} ${esc(L('ডকুমেন্ট', 'Document'))}</button></div>` };
 }
 
 /* tappable history rows: every old purchase / sale / dividend can be edited or deleted */

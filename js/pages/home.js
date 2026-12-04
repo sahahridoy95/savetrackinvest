@@ -108,9 +108,11 @@ export function donut(t, live = true, legend = true) {
 }
 
 import { weekCard } from './extras.js';
+import { secHead, dayTag, statusIcon } from '../kit.js';
+import { backupAge } from '../autobak.js';
 import { todayPrices, refreshToday } from './real.js';
 import { liabHistory } from './hub.js';
-import { inflowCard, concNote, yearEnd, renewMany, milestone, ladder } from './homex.js';
+import { inflowCard, concNote, yearEnd, renewMany, milestone, ladder, liquidCard, debtMeter } from './homex.js';
 export function html() {
   const p = profile(), list = activeRows(), t = totals(list), al = alerts().filter(i => !snoozed(i)), sd = sipDue(), pf = pendingFlow(), sf = shortfalls();
   if (!rows().length) {
@@ -123,14 +125,14 @@ export function html() {
   const pts = history(12), many = pts.some(x => x.v > 0), n = al.length + sd.length + pf.length + sf.length;
   const infos = [milestone(t.value), yearEnd(), concNote(), weekCard()].filter(Boolean);
   const body = `${greet(p)}
-    <section class="hero"><div class="lab">${esc(L('আজ পর্যন্ত আপনার মোট সম্পদ', 'YOUR WEALTH TODAY'))}</div><div class="big" data-count="${Math.round(t.value)}">${esc(fmtMoney(Math.round(t.value)))}</div>
+    <section class="hero" data-mini-t="${esc(L('মোট সম্পদ', 'Total wealth'))}" data-mini-v="${esc(fmtMoney(Math.round(t.value)))}"><div class="lab">${esc(L('আজ পর্যন্ত আপনার মোট সম্পদ', 'YOUR WEALTH TODAY'))}</div><div class="big ser" data-count="${Math.round(t.value)}">${esc(fmtMoney(Math.round(t.value)))}</div>
       ${many ? `<button class="sparkbtn" data-act="go" data-to="chart/wealth">${tri(pts)}${sparkNote(pts)}</button>` : ''}${earnLine()}${todayPrices(t.value)}<div class="two"><div class="mini"><small>${esc(L('নিজে জমা দিয়েছেন', 'You put in'))}</small><b>${esc(fmtShort(t.invested))}</b></div><div class="mini"><small>${esc(L('আজ পর্যন্ত আয়', 'Earned so far'))}</small><b>${esc(t.earned >= 0 ? '+ ' : '− ')}${esc(fmtShort(Math.abs(t.earned)))}</b></div></div></section>
     ${ladder(t.value - (liabHistory([todayISO()])[0] || 0))}${wishCard(p)}${profAsk(p)}
     ${tdl.length ? `<div class="sec"><h3>${esc(L('করণীয়', 'To do'))}</h3><span class="badge warn">${esc(fmtNum(tdl.length + n2))}</span></div><div class="card tday"><div class="th">${emo('point', 54)}<div><b>${esc(L('আজ কী করবেন', 'Today'))}</b><small class="mut">${esc(L('শুধু আজকের কাজ — হয়ে গেলে সরে যাবে', 'Only today’s items — they vanish once done'))}</small></div></div>${tdl.join('')}</div>${renewMany()}` : (n2 ? `<div class="sec"><h3>${esc(L('করণীয়', 'To do'))}</h3><span class="badge warn">${esc(fmtNum(n2))}</span></div>` : '')}
     ${n2 ? sf2.map(shortTodo).join('') + flowGroup(pf2) + sd2.map(sipTodo).join('') + al2.map(todo).join('') : ''}
-    ${soonStrip()}${infos.slice(0, 2).join('')}${incompleteHint()}
+    ${(() => { const d = backupAge(); return d === null || d >= 7 ? `<button class="card tapcard bknudge" data-act="go" data-to="backup">${statusIcon('soon')}<div><b>${esc(L('ব্যাকআপ নেওয়ার সময়', 'Time for a backup'))}</b><small class="mut">${esc(d === null ? L('এখনো কোনো ব্যাকআপ নেই', 'No backup yet') : L(`শেষ ব্যাকআপ ${fmtNum(d)} দিন আগে`, `Last backup ${fmtNum(d)} days ago`))}</small></div><span class="gnx">${icon('next')}</span></button>` : ''; })()}${!tdl.length && !n2 ? `<div class="card calm">${statusIcon('done')}<div><b>${esc(L('আজ কোনো কাজ নেই', 'Nothing to do today'))}</b><small class="mut">${esc(L('সব ঠিকঠাক চলছে — নিশ্চিন্তে থাকুন', 'All is in order — relax'))}</small></div></div>` : ''}${soonStrip()}${infos.slice(0, 2).join('')}${incompleteHint()}
     ${clsCard()}
-    ${inflowCard()}<div class="sec"><h3>${esc(L('কোথায় রাখা আছে', 'Where it sits'))}</h3></div><button class="tapcard" data-act="go" data-to="chart/alloc" style="display:block;width:100%;padding:0;background:none;border:0;text-align:inherit;color:inherit">${allocBar(t)}</button>${hiddenCount() ? note(hiddenCount()) : ''}`;
+    ${inflowCard()}${liquidCard()}${debtMeter(t.value, liabHistory([todayISO()])[0] || 0)}${secHead({ ic: 'layers', title: L('কোথায় রাখা আছে', 'Where it sits'), to: 'chart/alloc' })}<button class="tapcard" data-act="go" data-to="chart/alloc" style="display:block;width:100%;padding:0;background:none;border:0;text-align:inherit;color:inherit">${allocBar(t)}</button>${hiddenCount() ? note(hiddenCount()) : ''}`;
   return { title: '', body, after: el => { bindEarn(el); refreshToday(); } };
 }
 const incompleteHint = () => { if ((dev.get().hintHide || '') > todayISO()) return ''; const bad = activeRows().filter(x => completeness(x.a).pct < 70); return bad.length ? `<div class="card hintc"><button class="x" data-act="hintHide" aria-label="x">${icon('x')}</button><button class="hl" data-act="go" data-to="a/${esc(bad[0].a.id)}"><b>${esc(L(`${fmtNum(bad.length)}টি হিসাবের তথ্য অসম্পূর্ণ`, `${bad.length} account(s) need more details`))}</b><small class="mut">${esc(L('নমিনি, হিসাব নম্বর ইত্যাদি যোগ করে নিন', 'Add nominee, account number etc.'))}</small></button></div>` : ''; };
@@ -177,7 +179,7 @@ export function tri(pts, { W = 300, H = 150 } = {}) {
 const KC = { installment: '#e8590c', maturity: '#5b7cff', interest: '#12b886', payout: '#12b886' };
 function soonStrip() {
   const list = alerts().filter(i => i.days > 7).sort((a, b) => a.days - b.days).slice(0, 8); if (!list.length) return '';
-  return `<div class="sec"><h3>${esc(L('সামনের ৩০ দিন', 'Next 30 days'))}</h3></div><div class="tix">${list.map(i => `<button class="tk" style="--c:${KC[i.kind] || '#0a8a73'}" data-act="go" data-to="a/${esc(i.a.id)}"><b>${esc(fmtNum(Number(i.date.slice(8, 10))))}</b><small>${esc(L(['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'].join('|'), 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec').split('|')[Number(i.date.slice(5, 7)) - 1])}</small><span>${esc(accTitle(i.a))}</span></button>`).join('')}</div>`;
+  return `<div class="sec"><h3>${esc(L('সামনের ৩০ দিন', 'Next 30 days'))}</h3></div><div class="tix">${list.map(i => `<button class="tk" style="--c:${KC[i.kind] || '#0a8a73'}" data-act="go" data-to="a/${esc(i.a.id)}"><b>${esc(fmtNum(Number(i.date.slice(8, 10))))}</b><small>${esc(L(['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'].join('|'), 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec').split('|')[Number(i.date.slice(5, 7)) - 1])}</small><i class="cut"></i><span>${esc(accTitle(i.a))}</span>${dayTag(i.date)}</button>`).join('')}</div>`;
 }
 
 const snoozed = i => (dev.get().snz || {})[`${i.a.id}:${i.kind}`] > todayISO();

@@ -8,3 +8,23 @@
 .inflc .iflg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.76rem;color:var(--mut);margin-bottom:6px}.inflc .iflg span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.inflc .iflg i{width:9px;height:9px;border-radius:3px;display:inline-block}.inflc .iflg .a{background:var(--ac)}.inflc .iflg .b{background:var(--soft);box-shadow:inset 0 0 0 1.5px var(--mut)}
 .inflc .iflg .un{color:var(--ink);font-weight:700}
 .inflc .ifr{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);min-width:0}.inflc .ifr .tic{width:36px;height:36px;border-radius:12px;flex:none}.inflc .ifn{flex:1;min-width:0}.inflc .ifn b{display:block;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.inflc .ifn small{color:var(--mut);font-size:.74rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.inflc .ifa{flex:none;font-size:.92rem;text-align:right}
+/* ticket stub with notches */
+.tix .tk{width:104px;position:relative;padding:10px 8px 9px;-webkit-mask:radial-gradient(circle 6px at 0 62px,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 6px at 100% 62px,#0000 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 6px at 0 62px,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 6px at 100% 62px,#0000 98%,#000) right/51% 100% no-repeat}
+.tix .tk .cut{display:block;height:0;border-top:1.5px dashed rgba(255,255,255,.55);margin:8px 4px 6px}
+.tix .tk .dtag{display:block;margin:4px auto 0;width:max-content;max-width:100%;background:rgba(255,255,255,.22);color:#fff;font-size:.64rem;padding:1px 7px}
+/* liquidity */
+.liq{padding:14px}.liqb{display:flex;height:14px;border-radius:999px;overflow:hidden;gap:2px;background:var(--soft);margin-bottom:10px}.liqb i{display:block;min-width:6px}
+.liqb .h,.lk.h{background:var(--ok)}.liqb .m,.lk.m{background:var(--ac)}.liqb .l,.lk.l{background:var(--mut)}
+.liqr{display:flex;align-items:center;gap:8px;padding:6px 0;min-width:0}.liqr .lk{width:10px;height:10px;border-radius:3px;flex:none}.liqr .ln{flex:1;min-width:0;font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.liqr b{flex:none;font-size:.9rem}.liqr em{flex:none;width:38px;text-align:right;font-style:normal;font-size:.74rem;color:var(--mut)}
+/* debt pressure */
+.dmeter{display:block;width:100%;text-align:left;color:inherit;font:inherit}.dmh{display:flex;align-items:center;gap:8px}.dmh b{flex:1;font-size:.95rem}.dmh em{font-style:normal;font-weight:800}
+.dmb{position:relative;display:flex;height:12px;border-radius:999px;margin:12px 0 4px;gap:3px}.dmb i{flex:1;border-radius:999px}.dmb .a{background:var(--ok)}.dmb .b{background:var(--warn)}.dmb .c{background:var(--bad)}
+.dmb u{position:absolute;top:-4px;width:6px;height:20px;border-radius:3px;background:var(--ink);transform:translateX(-50%);box-shadow:0 0 0 2px var(--bg);text-decoration:none}
+.dml{display:flex;justify-content:space-between;font-size:.68rem;color:var(--mut);margin-bottom:6px}
+/* calm */
+.calm{display:flex;align-items:center;gap:12px}.calm .sti{width:30px;height:30px}.calm .sti svg{width:17px;height:17px}.calm b{display:block}.calm small{display:block}
+.liqb .m,.lk.m{background:repeating-linear-gradient(135deg,var(--ac) 0 4px,color-mix(in srgb,var(--ac) 55%,#fff) 4px 8px)}
+/* chart pages */
+.gw{position:relative;padding-left:34px}.gw .gl{position:absolute;left:0;top:0;bottom:0;width:32px}.gw .gl em{position:absolute;left:0;transform:translateY(-50%);font-style:normal;font-size:.62rem;color:var(--mut);white-space:nowrap}
+.splitc{display:block;width:100%;height:auto}
+.ldrw{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.ldrw:first-child{border-top:0}.ldrw .medal{font-size:1.2rem;width:26px;text-align:center}.ldrw .ln{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
