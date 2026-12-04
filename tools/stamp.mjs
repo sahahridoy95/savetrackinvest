@@ -1,7 +1,7 @@
 import './clean.mjs';
 // Stamps sw.js (cache version + file list), js/build.js and version.json. Run: node tools/stamp.mjs
 import fs from 'fs'; import path from 'path'; import crypto from 'crypto';
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', 'app');
 const skip = new Set(['tools', 'README-bn.md', '_headers', 'version.json', 'sw.js']);
 const old = fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), prevFiles = [...old.matchAll(/"(\.\/[^"]*)"/g)].map(m => m[1]);
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => { const p = path.join(d, e.name), r = path.relative(root, p); if (skip.has(r.split(path.sep)[0]) && !r.startsWith('js')) return []; return e.isDirectory() ? walk(p) : [r.split(path.sep).join('/')]; });

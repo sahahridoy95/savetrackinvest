@@ -20,10 +20,10 @@ jobs:
         with: { name: savetrackinvest-apk, path: android/app/build/outputs/apk/release/*.apk }
       - name: publish APK next to the site (public link)
         run: |
-          mkdir -p downloads
-          cp android/app/build/outputs/apk/release/app-release.apk downloads/savetrackinvest.apk
+          mkdir -p app/downloads
+          cp android/app/build/outputs/apk/release/app-release.apk app/downloads/savetrackinvest.apk
           git config user.name "apk-bot"; git config user.email "apk-bot@users.noreply.github.com"
-          git add downloads/savetrackinvest.apk
+          git add app/downloads/savetrackinvest.apk
           git commit -m "Build Android app" || exit 0
           git pull --rebase origin main
           git push origin HEAD:main

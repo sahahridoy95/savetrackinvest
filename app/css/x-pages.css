@@ -22,3 +22,9 @@ mark{background:color-mix(in srgb,var(--ac) 28%,transparent);color:inherit;borde
 .cal-l{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:.72rem;color:var(--mut)}.cal-l span{display:inline-flex;align-items:center;gap:5px}.cal-l i{width:8px;height:8px;border-radius:50%;display:inline-block}.cal-l .hl{padding:0 8px;border-radius:6px;background:color-mix(in srgb,var(--warn) 18%,var(--bg))}
 .card .ifr{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);min-width:0}.card .ifr:first-child{border-top:0}.card .ifr .tic{width:36px;height:36px;border-radius:12px;flex:none;margin:0}
 .card .ifn{flex:1;min-width:0}.card .ifn b{display:block;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card .ifn small{color:var(--mut);font-size:.74rem;display:block}.card .ifa{flex:none;font-size:.92rem}
+/* prices inside the purple hero: solid tiles, readable text */
+.today .ptl,.hero .ptl{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.today .ptl .ph b,.today .ptl small,.today .ptl .pv em,.hero .ptl .ph b,.hero .ptl small,.hero .ptl .pv em{color:var(--mut);opacity:1}
+.today .ptl .pv,.hero .ptl .pv{color:var(--ink);-webkit-text-fill-color:var(--ink)}
+.today .tpn,.hero .tpn{color:#fff;opacity:.92}
+.hero .ptl small,.today .ptl small{color:var(--mut)!important;opacity:1!important;-webkit-text-fill-color:var(--mut)}

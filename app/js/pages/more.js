@@ -42,7 +42,7 @@ const DEVTILE = ['dev', 'sliders', '#e03131', ['ডেভেলপার', 'Deve
 export const Menu = { html() {
   const tiles = isDev() ? [...TILES, DEVTILE] : TILES;
   const p = profile(), rows = activeRows(), tot = totals(rows).value;
-  const head = p ? `<button class="card tapcard phead" data-act="go" data-to="profiles">${avatarHtml(p, 'avatar', 'box-shadow:none')}<div><b>${esc(p.name)}</b><small class="mut">${esc(L(`${fmtNum(rows.length)}টি হিসাব · মোট ${fmtMoney(Math.round(tot))}`, `${fmtNum(rows.length)} accounts · total ${fmtMoney(Math.round(tot))}`))}</small></div><span class="gnx">${icon('next')}</span></button>` : '';
+  const head = '';
   return { title: '', body: `${head}<div class="menu">${tiles.map(([to, ic, col, t, s]) => `<button class="mt" data-act="go" data-to="${to}"><span class="tic" style="--c:${col}">${icon(ic)}</span><b>${esc(L(...t))}</b><small>${esc(L(...s))}</small></button>`).join('')}</div>` };
 } };
 

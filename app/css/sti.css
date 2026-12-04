@@ -890,7 +890,7 @@ button.wxchip{font:inherit;color:inherit;cursor:pointer;background:var(--card)!i
 .lgt{flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;color:#fff;font-weight:800;background:linear-gradient(135deg,var(--b1,#4b6bff),var(--b2,#2a3fb0));overflow:hidden}.lgt img{width:100%;height:100%;object-fit:contain;background:#fff;padding:3px}
 .lgfb{display:grid;gap:2px;cursor:pointer;flex:1;min-width:0}.lgfb b{font-size:.92rem}
 .rtop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.rtop .chv{min-width:0}.rbtn{display:flex;flex-direction:column;gap:6px;flex:none}.rbtn .btn{white-space:nowrap}
-.tapcard{box-shadow:none!important;background:none!important;border-radius:20px}
+.tapcard:not(.card){box-shadow:none!important;background:none!important;border-radius:20px}.card.tapcard{background:var(--glass)!important;box-shadow:var(--shadow)!important;border-radius:22px}
 #boot{background:var(--hero,linear-gradient(160deg,#0f5c4d,#07211f))!important}
 #boot::before{content:"";position:absolute;inset:0;background:radial-gradient(60vmax 50vmax at 50% 40%,color-mix(in srgb,var(--ac,#12b886) 40%,transparent),transparent 70%)}
 #boot .wrap,#boot h1,#boot p,#boot .ld{position:relative}

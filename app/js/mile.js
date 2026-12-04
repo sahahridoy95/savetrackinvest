@@ -38,7 +38,7 @@ export function mileBar(x, late) {
   const pc = Math.round(m.fill * 100);
   // hide a label that would sit on top of its neighbour (the dot stays); the last label always wins
   const show = m.marks.map(() => true); let prev = -1;
-  m.marks.forEach((k, i) => { if (prev >= 0 && k.at - m.marks[prev].at < 0.17) show[i === m.marks.length - 1 ? prev : i] = false; if (show[i]) prev = i; });
+  m.marks.forEach((k, i) => { if (prev >= 0 && k.at - m.marks[prev].at < 0.27) show[i === m.marks.length - 1 ? prev : i] = false; if (show[i]) prev = i; });
   return `<div class="mb${late ? ' late' : ''}" data-hit="${m.hit}" data-id="${esc(x.a.id)}"><div class="mbt"><i style="width:${pc}%"></i>${m.marks.map((k, i) => `<u class="${k.done ? 'on' : ''}${show[i] ? '' : ' nl'}" style="left:${(k.at * 100).toFixed(2)}%"><s></s><b>${esc(k.label)}</b></u>`).join('')}</div><p class="mn">${esc(m.next)}</p></div>`;
 }
 
