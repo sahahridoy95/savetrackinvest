@@ -48,7 +48,6 @@ export const hiddenCount = (pid = S.profileId) => live('accounts').filter(a => a
 /** Everything that is bought through a BO account (BOID) lives in Funds, never in Accounts. */
 export const BO_TYPES = ['mfund', 'share', 'tbill'];
 export const isFund = a => BO_TYPES.includes(a.type);
-export const isMarket = a => a.type === 'mfund' || a.type === 'share';
 export const activeRows = () => rows().filter(x => x.a.status !== 'closed');
 export const accRows = () => activeRows().filter(x => !isFund(x.a) && !LIAB_TYPES.includes(x.a.type));
 export const loanRows = () => activeRows().filter(x => x.a.type === 'loan');
@@ -158,7 +157,6 @@ export function bankBadge(a, cls = '') {
 /** the institution an account sits under: a fund/share sits under its brokerage (the BO holder), anything else under its bank */
 export const instOf = a => (['mfund', 'share', 'tbill'].includes(a?.type) ? (a.broker || a.bank) : a?.bank) || '';
 export const bankShort = name => { const p = String(name || '').split('/').map(s => s.trim()).filter(Boolean); return (getLang() === 'bn' ? p[0] : p[p.length - 1]) || ''; };
-export const daysTo = iso => diffDays(todayISO(), iso);
 
 /** One-time move: bank "SIP" and "Lump sum" entries become mutual-fund holdings (banks have no SIP / lump sum). Nothing is deleted. */
 export const legacyFunds = () => live('accounts').filter(a => a.profileId === S.profileId && (a.type === 'sip' || a.type === 'lumpsum'));
@@ -176,11 +174,6 @@ export async function moveLegacyFunds() {
 }
 
 /** estimated total value of the given accounts on any date (past or future) — maturities are paid out, nothing is re-invested */
-export function valueAt(e, list = activeRows()) {
-  const accs = list.map(x => x.a), st = settings(), sRates = assignSanchayaRates(accs, st); let v = 0;
-  for (const a of accs) { if ((a.start || '9999') > e) continue; try { v += nowOf({ a, r: analyze(a, { settings: st, today: e, sRates, sAccs: accs }) }).value; } catch { /* skip */ } }
-  return v;
-}
 
 /** one account as it stands on a given date: nowOf() computed for that day */
 export function nowAt(x, e) { const st = settings(), accs = activeRows().map(y => y.a), sRates = assignSanchayaRates(accs, st); return nowOf({ a: x.a, r: analyze(x.a, { settings: st, today: e, sRates, sAccs: accs }) }); }

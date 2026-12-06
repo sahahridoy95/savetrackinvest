@@ -69,10 +69,29 @@ let deferred = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; });
 addEventListener('appinstalled', () => { deferred = null; try { toast(L('অ্যাপ ইনস্টল হয়েছে ✓', 'Installed ✓')); } catch { /* ignore */ } });
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const browser = () => {
+  const u = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(u) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios) return /crios|fxios|edgios/i.test(u) ? 'iosOther' : 'iosSafari';
+  if (/samsungbrowser/i.test(u)) return 'samsung'; if (/firefox/i.test(u)) return /android/i.test(u) ? 'ffAndroid' : 'ffDesktop';
+  if (/edg\//i.test(u)) return 'edge'; if (/opr\/|opera/i.test(u)) return 'opera'; if (/chrome|chromium/i.test(u)) return /android/i.test(u) ? 'chromeAndroid' : 'chromeDesktop';
+  if (/safari/i.test(u)) return 'safariMac'; return 'other';
+};
+const STEPS = {
+  iosSafari: ['Safari-র নিচের Share (□↑) বোতাম চাপুন → "Add to Home Screen" → "Add"।', 'In Safari tap Share (□↑) → “Add to Home Screen” → “Add”.'],
+  iosOther: ['আইফোনে শুধু Safari দিয়ে ইনস্টল হয়: এই পাতার লিংক Safari-তে খুলে Share → "Add to Home Screen" চাপুন।', 'On iPhone only Safari can install: open this page in Safari, then Share → “Add to Home Screen”.'],
+  samsung: ['ব্রাউজারের মেনু (≡) → "Add page to" → "Home screen"।', 'Browser menu (≡) → “Add page to” → “Home screen”.'],
+  ffAndroid: ['Firefox মেনু (⋮) → "Install" (না থাকলে "Add to Home screen")।', 'Firefox menu (⋮) → “Install” (or “Add to Home screen”).'],
+  ffDesktop: ['কম্পিউটারের Firefox অ্যাপ ইনস্টল করতে দেয় না। Chrome বা Edge-এ খুললে ঠিকানা-বারের ডানে ইনস্টল আইকন পাবেন।', 'Desktop Firefox cannot install apps. Open this in Chrome or Edge and use the install icon in the address bar.'],
+  edge: ['ঠিকানা-বারের ডানে ইনস্টল আইকন (⊕) চাপুন, অথবা মেনু (…) → "Apps" → "Install this site as an app"।', 'Click the install icon (⊕) in the address bar, or menu (…) → Apps → “Install this site as an app”.'],
+  opera: ['মেনু → "Add to Home screen" (বা ঠিকানা-বারের ইনস্টল আইকন)।', 'Menu → “Add to Home screen” (or the install icon in the address bar).'],
+  chromeAndroid: ['Chrome মেনু (⋮) → "Install app" (না থাকলে "Add to Home screen")।', 'Chrome menu (⋮) → “Install app” (or “Add to Home screen”).'],
+  chromeDesktop: ['ঠিকানা-বারের ডানে ইনস্টল আইকন (⊕) চাপুন, অথবা মেনু (⋮) → "Cast, save, and share" → "Install page as app"।', 'Click the install icon (⊕) in the address bar, or menu (⋮) → Cast, save and share → “Install page as app”.'],
+  safariMac: ['Safari মেনু বারে File → "Add to Dock"।', 'In Safari choose File → “Add to Dock”.'],
+  other: ['ব্রাউজারের মেনুতে "Install app" বা "Add to Home screen" খুঁজুন।', 'Look for “Install app” or “Add to Home screen” in the browser menu.']
+};
 export const installCard = () => {
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), done = standalone();
-  const how = done ? '' : deferred ? '' : ios ? L('আইফোনে: নিচের Share বোতাম চেপে "Add to Home Screen" বেছে নিন।', 'On iPhone: tap Share, then “Add to Home Screen”.') : L('ব্রাউজারের মেনু (⋮) খুলে "অ্যাপ ইনস্টল করুন" বা "Add to Home screen" চাপুন।', 'Open the browser menu (⋮) and choose “Install app” or “Add to Home screen”.');
-  return `<div class="sec"><h3>${esc(L('অ্যাপ হিসেবে ইনস্টল', 'Install as an app'))}</h3></div><div class="card"><div class="set"><div><b>${esc(done ? L('অ্যাপ হিসেবে চলছে ✓', 'Running as an app ✓') : L('ফোন বা কম্পিউটারে অ্যাপ বানান', 'Add to your phone or computer'))}</b><small>${esc(done ? L('হোম স্ক্রিন থেকে সরাসরি খুলতে পারবেন।', 'Open it straight from your home screen.') : how || L('ইন্টারনেট ছাড়াও চলবে, আলাদা ব্রাউজার ট্যাব লাগবে না।', 'Works offline, no browser tab needed.'))}</small></div>${!done && deferred ? `<button class="btn xs" data-act="installApp">${esc(L('ইনস্টল', 'Install'))}</button>` : ''}</div></div><div class="card dlc"><div class="set"><div><b>${esc(L('Android অ্যাপ (.apk)', 'Android app (.apk)'))}</b><small>${esc(L('ফোনে ডাউনলোড করে ইনস্টল করুন।', 'Download and install on your phone.'))}</small></div><a class="btn xs" href="downloads/savetrackinvest.apk" download>${esc(L('ডাউনলোড', 'Download'))}</a></div><div class="set"><div><b>${esc(L('Windows অ্যাপ (.exe)', 'Windows app (.exe)'))}</b><small>${esc(L('কম্পিউটারের জন্য। একই হিসাব, একই আপডেট।', 'For computers. Same data, same updates.'))}</small></div><a class="btn xs" href="downloads/savetrackinvest.exe" download>${esc(L('ডাউনলোড', 'Download'))}</a></div></div>`;
+  const done = standalone(), s = STEPS[browser()] || STEPS.other;
+  return `<div class="sec"><h3>${esc(L('অ্যাপ হিসেবে ইনস্টল', 'Install as an app'))}</h3></div><div class="card"><div class="set"><div><b>${esc(done ? L('অ্যাপ হিসেবে চলছে ✓', 'Running as an app ✓') : L('ফোন বা কম্পিউটারে অ্যাপ বানান', 'Add to your phone or computer'))}</b><small>${esc(done ? L('হোম স্ক্রিন থেকে সরাসরি খুলতে পারবেন।', 'Open it straight from your home screen.') : deferred ? L('এক চাপেই ইনস্টল হবে; ইন্টারনেট ছাড়াও চলবে।', 'One tap to install; works offline too.') : L(s[0], s[1]))}</small></div>${!done && deferred ? `<button class="btn xs" data-act="installApp">${esc(L('ইনস্টল', 'Install'))}</button>` : ''}</div></div>`;
 };
 acts.installApp = async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch { /* ignore */ } deferred = null; import('./main.js').then(m => m.rerender()); };
 

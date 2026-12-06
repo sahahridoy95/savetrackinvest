@@ -2,9 +2,6 @@
 // This stub only keeps old imports working and repairs institution logos that were attached to the other-language spelling.
 import { live, put, settings, saveSettings } from './store.js';
 import { brandOf, colorsFromImage, setBrandOverrides } from './brand.js';
-export const convertText = s => s;
-export const syncNames = () => {};
-export const NAME_FIELDS = [];
 /** logos/colours the user set earlier are keyed by the spelling at that time — make them follow every spelling an account has used */
 export function fixLogos() {
   try {

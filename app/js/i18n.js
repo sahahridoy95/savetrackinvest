@@ -9,7 +9,6 @@ export const fmtNum = (n, max = 2) => new Intl.NumberFormat(loc(), { maximumFrac
 let hide = false;
 export const setHide = v => { hide = !!v; };
 export const isHidden = () => hide;
-export const withShown = fn => { const h = hide; hide = false; try { return fn(); } finally { hide = h; } };
 const money2 = n => { const x = Math.round(Math.abs(Number(n) || 0) * 100) / 100; return new Intl.NumberFormat(loc(), { minimumFractionDigits: Number.isInteger(x) ? 0 : 2, maximumFractionDigits: 2 }).format(x); };
 export const fmtMoney = n => (hide ? '৳ ••••' : ((n < 0) ? '−' : '') + '৳' + money2(n));
 /** Short lakh/crore label: 23,78,212 -> "২৩.৮ লাখ" / "23.8 lakh". */

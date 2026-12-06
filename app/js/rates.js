@@ -4,8 +4,6 @@ import { SUPA_URL } from './config.js';
 const KEY = 'stiRates', HIST = 'stiRateHist', BHORI = 11.664;
 const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } return null; };
 export const cachedRates = () => ls(KEY);
-export const goldPerGram = r => r.gold22 / BHORI;
-export const goldPerBhori = r => r.gold22;
 export const rateHistory = () => ls(HIST) || {};
 export async function refreshRates(force) {
   const c = cachedRates(); if (!force && c && Date.now() - c.t < 3 * 36e5) return c;

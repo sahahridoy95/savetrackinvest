@@ -105,7 +105,6 @@ export async function cloudRestoreAt(at) {
   const v = await decryptEnvelope(env);
   await snapNow('before-cloud-restore'); replaceVault(v); dirty = true; syncNow({ force: true });
 }
-export async function cloudDeleteAll() { const a = await getAuth(); if (a) await rpc('cloud_delete_all', { p_user: nameOf(), p_auth: a.key }); }
 
 /* ---------- automatic behaviour ---------- */
 export function startCloud() {
@@ -175,7 +174,6 @@ export async function recoveryCall(body) {
   return r.json().catch(() => ({ ok: false, error: 'server' }));
 }
 const escKey = () => 'sti.escrow.' + (S.user?.id || '');
-export const escrowOn = () => { try { return localStorage.getItem(escKey()) === (settings().email || '-'); } catch { return false; } };
 let pendingEsc = null;
 export async function escrowCode(pin, email, code) {
   pendingEsc = { pin, email, code };

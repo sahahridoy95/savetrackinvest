@@ -20,7 +20,6 @@ import * as Add from './pages/add.js';
 import * as Detail from './pages/detail.js';
 import * as More from './pages/more.js';
 import * as Tax from './pages/tax.js';
-import { autoFlow, autoBar } from './pages/wallet.js';
 import { Need } from './pages/extras.js';
 import * as Nominee from './pages/nominee.js';
 import * as Lock from './pages/lock.js';
@@ -178,7 +177,6 @@ export function afterLogin() {
   else if (list.length === 1) enterProfile(list[0].id, true);
   else render();
   moveLegacyFunds().then(n => { if (n) { toast(L(`${fmtNum(n)}টি SIP/Lump sum এখন ফান্ড সেকশনে`, `${fmtNum(n)} SIP/lump sum moved to Funds`)); rerender(); } }).catch(() => {});
-  { const n = autoFlow(); if (n) { autoBar(n); rerender(); } }
   snapToday(); setTimeout(offers, 2500); setTimeout(whatsNewOnce, 4200);
   // share prices + open-end fund NAV: every app start (4h cache inside), and again when the app comes back to the front
   const px = () => refreshDse().then(n => { if (n && !$('#sheet')) rerender(); }).catch(() => {});
@@ -194,7 +192,6 @@ on(ev => { if (ev === 'login') afterLogin(); if (ev === 'logout') { S.profileId 
 
 /* ---------- lock ---------- */
 let locked = false;
-export const isLocked = () => locked;
 export function lockNow() { if (!S.user || locked) return; locked = true; Lock.show(() => { locked = false; touch(); }); }
 const touch = () => dev.set({ lastActive: Date.now() });
 let tt = 0; ['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => { if (Date.now() - tt > 5000) { tt = Date.now(); if (!locked) touch(); } }, { passive: true }));

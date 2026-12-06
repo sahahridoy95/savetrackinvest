@@ -23,4 +23,4 @@
 Colours come from CSS variables (`--ac`, `--bg`, `--ink`, `--soft`, `--hero` …) switched by `html[data-accent]`, `[data-scheme]` and `[data-black]`. New UI must use these variables only — never fixed colours — so every theme stays readable.
 
 ## Release
-Push to `main` → Vercel deploys the web app. The `apk` workflow builds the Android wrapper and commits `app/downloads/savetrackinvest.apk`; the `exe` workflow does the same for the Windows `.exe` (`desktop/`).
+Push to `main` → Vercel deploys the `app/` folder. Nothing else is built or committed by automation.

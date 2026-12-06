@@ -33,7 +33,6 @@ export const itile = (name, col = '') => `<span class="itl" style="${col ? `--c:
 export const secHead = ({ ic = '', title = '', count = null, to = '', all = true } = {}) => `<div class="sech"><span>${ic ? icon(ic) : ''}<b>${esc(title)}</b>${count != null ? `<em>${esc(fmtNum(count, 0))}</em>` : ''}</span>${to && all ? `<button class="sall" data-act="go" data-to="${esc(to)}">${esc(L('সব দেখুন', 'See all'))} ›</button>` : ''}</div>`;
 
 /** old-ledger row: name ……… amount (dotted leader). Pass html for the amount if you need markup. */
-export const ledgerRow = (name, amtHtml, extra = '') => `<div class="ldr"><span class="ln">${esc(name)}</span><i></i><b>${amtHtml}</b>${extra}</div>`;
 
 /** progress bar with diagonal stripes; running bars (ongoing accounts) are marked .run and moved only inside a detail page */
 export const stripeBar = (pct, { late = false, done = false } = {}) => `<div class="sbar${late ? ' late' : ''}${done ? ' done' : ''}"><i style="width:${Math.max(2, Math.min(100, Math.round(pct * 100)))}%"></i></div>`;

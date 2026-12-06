@@ -165,7 +165,6 @@ export function addSugg(kind, name) {
 export const suggestions = kind => live('sugg').filter(s => s.kind === kind).map(s => s.name).sort((a, b) => a.localeCompare(b));
 export const settings = () => S.vault.meta.settings;
 /** Remember inside the vault (so it travels with every backup) when a backup was made. No 'saved' event on purpose. */
-export function stampBackup(t = Date.now()) { if (S.vault) S.vault.meta.settings.lastBackupAt = t; }
 export function trashList() { const cut = Date.now() - 3 * 864e5; return (settings().trash || []).filter(x => x.t > cut && S.vault[x.c]?.[x.rec.id]?.del).sort((a, b) => b.t - a.t); }
 export function restoreTrash(id) {
   const x = (settings().trash || []).find(q => q.rec.id === id); if (!x) return false;
@@ -289,12 +288,6 @@ export async function restoreAsNewUser(env, pin) {
   await startSession(row, key, vault, pin);
 }
 /** Merge a backup file of the SAME user into the open vault. */
-export async function mergeBackup(env, pin) {
-  if (env?.app !== 'bank-diary' || !env.ct) throw new Error('badfile');
-  if (idOf(env.user) !== S.user.id) throw new Error('otheruser');
-  const other = await decryptEnvelope(env, pin);
-  replaceVault(mergeVaults(S.vault, other));
-}
 export async function forgetDevice() {
   const id = S.user.id;
   await db.del('users', id); await db.del('kv', 'session'); await db.del('kv', 'rp:' + id);

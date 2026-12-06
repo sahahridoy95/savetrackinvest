@@ -11,7 +11,7 @@ import { APP_VERSION } from '../config.js';
 import { L, getLang, setLang, fmtNum, fmtDate, localDigits, fmtMoney } from '../i18n.js';
 import { esc, todayISO, secretIssue, validEmail } from '../util.js';
 import { $, acts, submits, changes, icon, LOGO, fld, kv, sheet, closeSheet, confirmSheet, toast } from '../ui.js';
-import { loadNotes, notesHtml, updatePending } from '../update.js';
+import { loadNotes, notesHtml, updatePending, checkServerBuild } from '../update.js';
 import { autoBakCard, shieldCard } from '../autobak.js';
 import { fyOf } from '../calc.js';
 import { closedRows, profile, hiddenCount, rows, activeRows, totals } from '../data.js';
@@ -102,8 +102,7 @@ export const Settings = { html() {
     <div class="set"><b>${esc(L('ভাষা', 'Language'))}</b><div class="seg" style="min-width:150px"><button data-act="setLang" data-v="bn" class="${getLang() === 'bn' ? 'on' : ''}">বাংলা</button><button data-act="setLang" data-v="en" class="${getLang() === 'en' ? 'on' : ''}">English</button></div></div>
     <div class="set"><b>${esc(L('মোড', 'Mode'))}</b><div class="seg pill" style="min-width:230px">${[['light', L('দিন', 'Light')], ['dark', L('রাত', 'Dark')], ['auto', L('অটো', 'Auto')]].map(([v, t]) => `<button data-act="setMode" data-v="${v}" class="${(p?.mode || 'light') === v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div></div>
     <div class="set"><b>${esc(L('রং', 'Colour'))}</b><div class="thm">${Object.entries(ACC).map(([k, c]) => `<button class="thb ${(p?.theme || 'emerald') === k ? 'on' : ''}" data-act="setAccent" data-v="${k}" aria-label="${esc(L(c[0], c[1]))}"><span class="swatch" style="--g:${c[2]}"></span></button>`).join('')}</div></div>
-  </div>${installCard()}<div class="sec"><h3>${esc(L('কাজ ও নিয়ম', 'Work & rules'))}</h3></div><div class="card">
-    <div class="set"><div><b>${esc(L('পরিশোধ হয়েছে ধরে নিন', 'Assume payments are done'))}</b><small>${esc(L('লিংক করা হিসাবে তারিখ এলে নিজে নিশ্চিত হবে, ফেরত নেওয়া যাবে', 'On the due date, linked accounts update by themselves; undo is offered'))}</small></div><button class="sw ${st.autoFlow ? 'on' : ''}" data-act="setAuto" aria-label="auto"></button></div></div>
+  </div>${installCard()}<div class="sec"><h3>${esc(L('আপডেট', 'Updates'))}</h3></div><div class="card"><div class="set"><div><b>${esc(L('নতুন সংস্করণ আছে কিনা', 'Check for updates'))}</b><small>${esc(L('আপডেটে আবার ডাউনলোড লাগে না', 'No re-download needed'))}</small></div><button class="btn xs soft" data-act="chkUpd">${esc(L('দেখুন', 'Check'))}</button></div></div>
   <div class="card">
     <div class="set"><div><b>${esc(L('মনে রাখা নামের তালিকা', 'Remembered names'))}</b><small>${esc(L('ভুল বা এলোমেলো নাম সাজেশন থেকে বাদ দিন', 'Remove wrong or random names from suggestions'))}</small></div><button class="btn xs soft" data-act="suggSheet">${esc(L('দেখুন', 'Manage'))}</button></div></div>`
   };
@@ -115,7 +114,6 @@ acts.setLang = el => { const l = el.dataset.v; setLang(l); dev.set({ lang: l });
 acts.setMode = el => upd({ mode: el.dataset.v });
 acts.setAccent = el => upd({ theme: el.dataset.v });
 acts.setTin = () => upd({ hasTin: profile().hasTin === false });
-acts.setAuto = () => { saveSettings({ autoFlow: !settings().autoFlow }); toast(settings().autoFlow ? L('চালু ✓', 'On ✓') : L('বন্ধ', 'Off')); rerender(); };
 acts.rulesUpdate = async () => {
   if (!navigator.onLine) return toast(L('ইন্টারনেট নেই', 'You are offline'));
   let rules; try { const r = await fetch('rules.json?x=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; rules = await r.json(); } catch { return toast(L('আনা যায়নি', 'Could not fetch')); }
@@ -140,6 +138,7 @@ export const Profiles = { html() {
     ${others.length ? `<div class="sec"><h3>${esc(L('অন্যান্য প্রোফাইল', 'Other profiles'))}</h3></div><div class="card plist">${others.map(p => `<button class="prow" data-act="enterProf2" data-id="${esc(p.id)}">${avatarHtml(p)}<span class="nm"><b>${esc(p.name)}</b><small>${esc(L(`${fmtNum(cnt(p.id))}টি হিসাব`, `${cnt(p.id)} accounts`))}</small></span><span class="go">${icon('next')}</span></button>`).join('')}</div>` : ''}
     <button class="btn block" data-act="profNew">${icon('plus')} ${esc(L('নতুন প্রোফাইল', 'New profile'))}</button><div class="row2" style="margin-top:10px"><button class="btn soft xs" data-act="doLock">${icon('lock')} ${esc(L('লক', 'Lock'))}</button><button class="btn soft xs" data-act="doLogout">${icon('out')} ${esc(L('লগআউট', 'Log out'))}</button></div>` };
 } };
+acts.chkUpd = async () => { try { localStorage.removeItem('updLater'); } catch { /* ignore */ } toast(L('দেখা হচ্ছে…', 'Checking…')); const r = await checkServerBuild(); if (!r) toast(navigator.onLine ? L('আপনি সর্বশেষ সংস্করণে আছেন ✓', 'You are up to date ✓') : L('ইন্টারনেট নেই', 'You are offline')); };
 acts.profToggle = () => { profOpen = !profOpen; rerender(); };
 acts.profNew = () => sheet(`<form data-submit="profAdd" novalidate><h3>${esc(L('নতুন প্রোফাইল', 'New profile'))}</h3>${fld(L('নাম (যেমন স্ত্রীর নাম)', 'Name (e.g. spouse)'), '<input name="n" required autocomplete="off">')}${profFields()}<p class="err" id="pfErr"></p><button class="btn block" type="submit">${icon('plus')} ${esc(L('যোগ করুন', 'Add'))}</button></form>`);
 acts.enterProf2 = el => enterProfile(el.dataset.id);

@@ -9,7 +9,6 @@ export const APP_VERSION = '1.0.0';
 
 // Optional: put your Google OAuth Web Client ID here to pre-enable Drive sync
 // for everyone using this build. Users can also paste it in Settings.
-export const DRIVE_CLIENT_ID = '';
 
 export const PBKDF2_ITER = 250000;
 
@@ -21,8 +20,6 @@ export const SUPA_KEY = 'sb_publishable_MDA2yD0SOMqNzJdu7vtC0Q_YtyPbZuK';
 export const FREQS = ['daily', 'monthly', 'quarterly', 'halfyearly', 'yearly', 'maturity'];
 export const FREQ_MONTHS = { monthly: 1, quarterly: 3, halfyearly: 6, yearly: 12 };
 
-export const THEMES = ['teal', 'blue', 'violet', 'rose', 'amber', 'slate'];
-export const MODES = ['auto', 'light', 'dark'];
 
 /*
  kind:
@@ -92,5 +89,4 @@ export const DEFAULT_SETTINGS = {
   slabs: DEFAULT_SLABS,
 };
 
-export const DEFAULT_PROFILE = { lang: 'bn', theme: 'emerald', mode: 'light', hasTin: true };
 export const VAPID_PUB = 'BBCqsO5XRRXY_4XRbeLZSbZbou46qTkiKunKWbMMw9jQg0UcwVqsOCAETrF0ZoOJX1VnOdEQjcX0mpO4mQ0bU_8';   // public half only

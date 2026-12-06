@@ -19,18 +19,18 @@
 .today .tph .big.ser{font-size:clamp(1.15rem,13cqw,2rem);max-width:100%;overflow:visible;padding-right:2px}
 .hero .big.ser{container-type:normal}
 /* ---- হালখাতা ledger page (replaces chat bubbles) ---- */
-.hk{--rl:color-mix(in srgb,var(--bad) 55%,var(--bg));background:color-mix(in srgb,#e9d49a 14%,var(--bg2));border:1px solid var(--line);border-top:4px double var(--rl);border-radius:14px;margin:0 0 14px;overflow:hidden;box-shadow:var(--shadow)}
-.hkt{padding:10px 14px 8px;font-weight:800;font-size:.95rem;color:var(--bad);text-align:center;border-bottom:1px solid var(--rl);overflow-wrap:anywhere}
+.hk{--rl:#d9534f;--rule:color-mix(in srgb,#5b86c9 30%,var(--bg2));background-color:color-mix(in srgb,#fff 86%,var(--bg2));border:1px solid var(--line);border-radius:12px;margin:0 0 14px;overflow:hidden;box-shadow:var(--shadow)}html[data-scheme=dark] .hk,html[data-scheme=dark][data-black] .hk{background-color:color-mix(in srgb,#fff 7%,var(--bg2));--rule:color-mix(in srgb,#8fb0e8 22%,var(--bg2))}
+.hkt{padding:11px 14px 9px;font-weight:800;font-size:.95rem;color:var(--ink);text-align:center;border-bottom:1.5px solid var(--rl);overflow-wrap:anywhere}
 .hkh,.hkr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:stretch;width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:0;margin:0}
-.hkh{font-size:.7rem;font-weight:800;color:var(--mut);border-bottom:2px solid var(--rl)}
+.hkh{font-size:.7rem;font-weight:800;color:var(--mut);border-bottom:1px solid var(--rule)}
 .hkh span,.hkr>span{padding:7px 10px;min-width:0}
-.hkh span+span,.hkr>span+span{border-left:1px dashed var(--rl);text-align:right;white-space:nowrap}
+.hkh span+span,.hkr>span+span{border-left:1px solid var(--rule);text-align:right;white-space:nowrap}.hkh span:first-child,.hkr>span:first-child{border-right:0;box-shadow:inset -2px 0 0 var(--rl);padding-right:12px}
 .hkh span:nth-child(2),.hkr .ha{min-width:88px}.hkh span:nth-child(3),.hkr .hb{min-width:88px}
-.hkr{border-bottom:1px solid var(--line);cursor:pointer}div.hkr{cursor:default}
+.hkr{border-bottom:1px solid var(--rule);cursor:pointer}div.hkr{cursor:default}.hkr:last-of-type{border-bottom:0}
 .hkr .hd b{display:block;font-size:.8rem;line-height:1.3}.hkr .hd small{display:block;font-size:.72rem;color:var(--mut);line-height:1.3;overflow-wrap:anywhere}
 .hkr .ha{font-size:.84rem;font-weight:700;align-self:center}.hkr.up .ha{color:var(--ink)}.hkr.dn .ha{color:var(--ok)}
 .hkr .hb{font-size:.84rem;font-weight:800;align-self:center}
-.hkf{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border-top:3px double var(--rl);font-weight:800}
+.hkf{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-top:1.5px solid var(--rl);font-weight:800}
 @media(max-width:340px){.hkh span:nth-child(2),.hkr .ha,.hkh span:nth-child(3),.hkr .hb{min-width:70px}.hkr .ha,.hkr .hb{font-size:.76rem}}
 /* every card-like element gets a solid colour under its gradient */
 :root{--solid:color-mix(in srgb,var(--ac) 3%,#fff)}:root[data-scheme=dark]{--solid:color-mix(in srgb,var(--ac) 11%,#0c1f1c)}

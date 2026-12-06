@@ -27,10 +27,6 @@ export async function decryptJSON(key, { iv, ct }) {
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(iv) }, key, fromB64(ct));
   return JSON.parse(dec.decode(pt));
 }
-export async function sha256hex(str) {
-  const h = await crypto.subtle.digest('SHA-256', enc.encode(str));
-  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
-}
 
 /* ---------- recovery code ---------- */
 const RC_ALPHA = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';           // no I, L, O, U: hard to misread

@@ -306,20 +306,6 @@ export function analyze(acc0, ctx) {
 }
 
 /* ---------- roll-ups ---------- */
-export function summarize(rows) {
-  const z = () => ({ count: 0, deposit: 0, gross: 0, interest: 0, tax: 0, excise: 0, net: 0 });
-  const total = z(), byType = {}, loan = { count: 0, emi: 0, remaining: 0 };
-  for (const { a, r } of rows) {
-    if (r.kind === 'loan') { loan.count++; loan.emi += r.emi; loan.remaining += r.remaining; continue; }
-    const b = (byType[a.type] ||= z());
-    for (const o of [b, total]) {
-      o.count++; o.deposit += r.deposit; o.gross += r.gross; o.interest += r.interest; o.tax += r.tax; o.excise += r.excise; o.net += r.net;
-    }
-  }
-  for (const o of [total, ...Object.values(byType)]) for (const k of Object.keys(o)) o[k] = r2(o[k]);
-  loan.emi = r2(loan.emi); loan.remaining = r2(loan.remaining);
-  return { total, byType, loan };
-}
 
 /* ---------- reminders ---------- */
 /** rows: [{a, r}] (active accounts only). Returns sorted reminder items. */
@@ -342,7 +328,6 @@ export function remindersOf(rows, today, windowDays) {
 export const fyOf = (iso, startMonth = 7) => { const y = Number(iso.slice(0, 4)), m = Number(iso.slice(5, 7)); return startMonth === 1 ? y : (m >= startMonth ? y : y - 1); };
 export const fyRange = (fy, startMonth = 7) => ({ from: `${fy}-${pad(startMonth)}-01`, to: addDays(`${startMonth === 1 ? fy + 1 : fy + 1}-${pad(startMonth)}-01`, -1) });
 /** Label of the year that STARTS in `fy`: Jul 2025–Jun 2026 is called 2026-2027 (as the user's tax calendar does). */
-export const fyLabel = (fy, startMonth = 7) => (startMonth === 1 ? String(fy + 1) : `${fy + 1}-${fy + 2}`);
 
 /* ---------- shares / mutual funds: no promised return; value = units × the price the user last entered ---------- */
 function xirr(flows) {                      // flows: [{d, v}] (buys negative, sells/final value positive) -> annual %

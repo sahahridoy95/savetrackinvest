@@ -22,23 +22,6 @@ export function applyFlow(wa, e, ok) {
   if (e.kind === 'inst') { const no = Number(e.key.split(':i')[1]); if (no) s.pd = { ...(s.pd || {}), [no]: !!ok }; }
   put('accounts', s);
 }
-/** Optional (Settings): instalments and interest payouts that came due are assumed done. One undo bar; the user can still correct the balance. */
-let autoPrev = [];
-export function autoFlow() {
-  if (!settings().autoFlow) return 0;
-  const list = pendingFlow().filter(x => x.e.kind === 'inst' || x.e.kind === 'pay'); if (!list.length) return 0;
-  autoPrev = [];
-  for (const { w, e } of list) {
-    const cur = find(w.a.id)?.a, src = find(e.srcId)?.a; if (!cur) continue;
-    autoPrev.push(cur, ...(src ? [src] : [])); applyFlow(cur, e, true);
-  }
-  return list.length;
-}
-acts.autoUndo = () => { const seen = new Set(); for (const a of autoPrev) if (!seen.has(a.id)) { seen.add(a.id); put('accounts', a); } autoPrev = []; document.getElementById('undoBar')?.remove(); rerender(); toast(L('ফেরত নেওয়া হয়েছে ✓', 'Undone ✓')); };
-export function autoBar(n) {
-  document.getElementById('undoBar')?.remove(); const b = document.createElement('div'); b.id = 'undoBar'; b.className = 'todo'; b.style.cssText = 'position:fixed;left:16px;right:16px;bottom:96px;max-width:560px;margin:auto;z-index:85';
-  b.innerHTML = `<div class="tx"><b>${esc(L(`${fmtNum(n)}টি কিস্তি/সুদ ধরে নেওয়া হলো`, `${fmtNum(n)} instalments/payouts taken as done`))}</b><small>${esc(L('ভুল হলে ফেরত নিন', 'Undo if wrong'))}</small></div><button class="btn xs" data-act="autoUndo">${esc(L('ফেরত', 'Undo'))}</button>`; document.body.appendChild(b); setTimeout(() => b.remove(), 12000);
-}
 const ev = (a, k) => walletView(a, flowEvents().get(a.id), todayISO()).forecast.find(e => e.key === k);
 const row = (a, e, pending) => `<div class="flr ${e.amt < 0 ? 'out' : 'in'}"><span class="d">${esc(fmtDate(e.date))}</span><span class="n"><b>${esc(e.name)}</b><small>${esc(KIND[e.kind] || '')}</small>${e.run != null && !pending ? `<small>${esc(L('এরপর ব্যালেন্স ', 'Balance after '))}${esc(fmtMoney(e.run))}</small>` : ''}</span><span class="a">${e.amt < 0 ? '−' : '+'} ${esc(fmtMoney(Math.abs(e.amt)))}</span>
   ${pending ? `<span class="b"><button class="btn xs" data-act="wOk" data-w="${esc(a.id)}" data-k="${esc(e.key)}">${icon('check')}</button><button class="btn xs soft" data-act="wNo" data-w="${esc(a.id)}" data-k="${esc(e.key)}">${icon('x')}</button></span>` : ''}</div>`;

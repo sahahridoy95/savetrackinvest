@@ -125,7 +125,6 @@ acts.logoClear = el => {
   saveSettings({ bankLogos: L1, bankColors: C1 }); setBrandOverrides(C1, L1);
   const { pic, ...rest } = a; put('accounts', rest); closeSheet(); toast(L('ডিফল্ট আইকন ✓', 'Default icon ✓')); rerender();
 };
-export const logoBtn = a => `<button class="link" data-act="logoSheet" data-id="${esc(a.id)}">${icon('upload')} ${esc(L('লোগো / ছবি', 'Logo / picture'))}</button>`;
 
 /* ---------- what the money is worth after inflation (the rate is the user's to set) ---------- */
 export function inflNote(x) {

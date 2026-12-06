@@ -70,9 +70,6 @@ export async function placeName(bn = true) {
   } catch { return null; }
 }
 /** Hijri (Umm al-Qura) date; Bangladesh sights the moon locally, so it can differ by a day */
-export function hijri(d = new Date(), bn = true) {
-  try { return new Intl.DateTimeFormat(bn ? 'bn-BD-u-ca-islamic-umalqura' : 'en-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(d); } catch { return ''; }
-}
 
 /** Bangla season by the Bangladesh-calendar month (Boishakh starts 14 April) */
 export function season(d = new Date()) {
