@@ -1,4 +1,5 @@
 // One account: where it stands today first; maturity payout details tucked into a fold; actions below.
+import { tapeBtn } from '../boost.js';
 import { put, remove, undoRemove, settings } from '../store.js';
 import { emo } from '../faces.js';
 import { L, fmtMoney, fmtDate, fmtNum, fmtPct, fmtTerm, typeName } from '../i18n.js';
@@ -64,13 +65,13 @@ export function html(id) {
     const ex = (r.exciseYears || []).filter(y => y.duty > 0);
     fold = `<details class="card"><summary>${esc(L('মেয়াদ শেষে কত পাবেন', 'What it pays at maturity'))}</summary><div style="margin-top:8px">
       ${kv(L('মেয়াদ শেষ', 'Matures on'), esc(fmtDate(r.maturity)) + (isOff(r.maturity || '') ? ` <span class="chip">🏦 ${esc(L('ছুটি — টাকা পাবেন ', 'Holiday — available ') + fmtDate(workDay(r.maturity)))}</span>` : ''))}${kv(L('মোট জমা', 'Total deposit'), esc(fmtMoney(r.deposit)))}${kv(L('মোট সুদ', 'Total interest'), esc(fmtMoney(r.interest)))}
-      ${kv(L(`কর (${fmtPct(r.taxRate)})`, `Tax (${fmtPct(r.taxRate)})`), '− ' + esc(fmtMoney(r.tax)))}${r.excise ? kv(L('আবগারি শুল্ক', 'Excise duty'), '− ' + esc(fmtMoney(r.excise))) : ''}
+      ${kv(L(`কর (${fmtPct(r.taxRate)})`, `Tax (${fmtPct(r.taxRate)})`), '− ' + esc(fmtMoney(r.tax)))}${r.excise ? kv(L('সরকারি চার্জ (আবগারি)', 'Excise duty'), '− ' + esc(fmtMoney(r.excise))) : ''}
       ${inflNote(x)}${ex.length > 1 ? ex.map(y => kv(`  ${fmtNum(y.year, 0).replace(/,/g, '')}`, esc(fmtMoney(y.duty)), 'sm')).join('') : ''}
-      ${kv(L('হাতে পাবেন', 'You receive'), esc(fmtMoney(r.net)), 'tot')}<div class="row2" style="margin-top:10px">${closed || r.matured ? '' : `<button class="btn xs soft" data-act="earlyBreak" data-id="${esc(a.id)}">${icon('cal')} ${esc(L('এখন ভাঙলে?', 'Break today?'))}</button>`}</div>
+      ${kv(L('হাতে পাবেন', 'You receive'), esc(fmtMoney(r.net)), 'tot')}<div class="row2" style="margin-top:10px">${tapeBtn(a.id)}${closed || r.matured ? '' : `<button class="btn xs soft" data-act="earlyBreak" data-id="${esc(a.id)}">${icon('cal')} ${esc(L('এখন ভাঙলে?', 'Break today?'))}</button>`}</div>
       ${r.payoutGross != null ? `<p class="mut sm" style="margin-top:8px">${esc(L('সুদ নিয়মিত তোলা হলে প্রতিবার ≈ ', 'Each regular interest payout ≈ '))}${esc(fmtMoney(r.payoutNet ?? r.payoutGross))}${esc(L(' (কর কাটার পর)', ' after tax'))}</p>` : ''}</div></details>`;
   } else if (r.kind === 'open') {
     const ex = (r.exciseYears || [])[0];
-    fold = `<details class="card"><summary>${esc(L('সুদ ও শুল্ক', 'Interest & duty'))}</summary><div style="margin-top:8px">${kv(L('এক বছরে আনুমানিক সুদ', 'Interest over a year'), esc(fmtMoney(r.interest)))}${kv(L(`কর (${fmtPct(r.taxRate)})`, `Tax (${fmtPct(r.taxRate)})`), '− ' + esc(fmtMoney(r.tax)))}${ex?.duty ? kv(L('আবগারি শুল্ক', 'Excise duty'), '− ' + esc(fmtMoney(ex.duty))) : ''}</div></details>`;
+    fold = `<details class="card"><summary>${esc(L('সুদ ও শুল্ক', 'Interest & duty'))}</summary><div style="margin-top:8px">${kv(L('এক বছরে আনুমানিক সুদ', 'Interest over a year'), esc(fmtMoney(r.interest)))}${kv(L(`কর (${fmtPct(r.taxRate)})`, `Tax (${fmtPct(r.taxRate)})`), '− ' + esc(fmtMoney(r.tax)))}${ex?.duty ? kv(L('সরকারি চার্জ (আবগারি)', 'Excise duty'), '− ' + esc(fmtMoney(ex.duty))) : ''}</div></details>`;
   }
   const acts_ = `<div class="acts" ${closed ? 'style="grid-template-columns:repeat(3,1fr)"' : ''}><button class="act" data-act="go" data-to="edit/${esc(a.id)}">${icon('edit')}${esc(L('সম্পাদনা', 'Edit'))}</button>
     ${r.kind === 'open' ? `<button class="act" data-act="setBal" data-id="${esc(a.id)}">${icon('coin')}${esc(L('ব্যালেন্স', 'Balance'))}</button>` : closed ? `<button class="act" data-act="reopen" data-id="${esc(a.id)}">${icon('play')}${esc(L('আবার চালু', 'Reopen'))}</button>` : NOREN ? `<button class="act" data-act="closeNew" data-id="${esc(a.id)}">${icon('split')}${esc(L('ভেঙে নতুন', 'Close & new'))}</button>` : `<button class="act" data-act="renew" data-id="${esc(a.id)}">${icon('refresh')}${esc(L('নবায়ন', 'Renew'))}</button>`}
@@ -153,7 +154,7 @@ acts.earlyBreak = el => {
   const cert = earlyCalc(x, rate).er, noTable = x.a.type === 'sanchaya' && x.a.scheme && !cert && x.r.maturity && todayISO() < x.r.maturity;
   sheet(`<h3>${esc(L('এখন ভাঙলে কত পাবেন?', 'What if I break it today?'))}</h3>${noTable ? `<p class="mut sm" style="margin-bottom:8px">${esc(L('এই সঞ্চয়পত্রের আগে-ভাঙার সরকারি হার যাচাই করা যায়নি; নিচের হার আপনি দিন।', 'The official early-encashment rates for this certificate are not verified — enter the rate.'))}</p>` : ''}
    ${cert ? '' : fld(L('আগে ভাঙলে ব্যাংক কত % সুদ দেয়?', 'Early-close rate the bank gives (%)'), `<input id="erate" data-input="earlyRate" value="${esc(rate)}" inputmode="decimal">`, L('সাধারণত সেভিংস হিসাবের হার। ব্যাংকের নিয়ম দেখে বদলান।', 'Usually the savings-account rate. Change it to match your bank.'))}
-   <div id="ebody">${earlyBody(x, rate)}</div><p class="mut sm" style="margin-top:8px">${esc(L('এটি আনুমানিক হিসাব — ব্যাংকের চূড়ান্ত অঙ্ক সামান্য আলাদা হতে পারে (আবগারি শুল্ক ধরা নেই)।', 'An estimate — the bank\'s final figure may differ a little (excise duty not included).'))}</p><input type="hidden" id="eid" value="${esc(x.a.id)}">`);
+   <div id="ebody">${earlyBody(x, rate)}</div><p class="mut sm" style="margin-top:8px">${esc(L('এটি আনুমানিক হিসাব — ব্যাংকের চূড়ান্ত অঙ্ক সামান্য আলাদা হতে পারে (সরকারি চার্জ (আবগারি) ধরা নেই)।', 'An estimate — the bank\'s final figure may differ a little (excise duty not included).'))}</p><input type="hidden" id="eid" value="${esc(x.a.id)}">`);
 };
 inputs.earlyRate = el => { const x = find($('#eid')?.value); const v = parseNum(normDigits(el.value)); if (!x || !Number.isFinite(v)) return; $('#ebody').innerHTML = earlyBody(x, v); };
 
@@ -220,7 +221,7 @@ acts.why = el => {
   else how = L('জমা বাড়তে থাকে — প্রতিবার সুদ আসল টাকার সঙ্গে যোগ হয়ে পরের বার সেই বাড়তি টাকার ওপরও সুদ হয় (চক্রবৃদ্ধি)।', 'The balance grows — each time interest is added to the principal and then earns interest too (compounding).');
   sheet(`<h3>${esc(L('হিসাবটা যেভাবে হলো', 'How it was worked out'))}</h3><p class="mut sm" style="margin-bottom:10px">${esc(how)}</p>
    ${step(L('মোট জমা', 'Total deposit'), esc(fmtMoney(r.deposit)))}${step(L('সুদের হার', 'Rate'), esc(r.mult ? fmtNum(r.mult) + '×' : fmtPct(r.rate)))}${yrs ? step(L('মেয়াদ', 'Term'), esc(yrs)) : ''}
-   ${step(L('মোট সুদ', 'Total interest'), '+ ' + esc(fmtMoney(r.interest)))}${step(L(`কর (সুদের ${fmtPct(tr)})`, `Tax (${fmtPct(tr)} of interest)`), '− ' + esc(fmtMoney(r.tax)))}${r.excise ? step(L('আবগারি শুল্ক (জমার স্ল্যাব অনুযায়ী)', 'Excise duty (by balance slab)'), '− ' + esc(fmtMoney(r.excise))) : ''}
+   ${step(L('মোট সুদ', 'Total interest'), '+ ' + esc(fmtMoney(r.interest)))}${step(L(`কর (সুদের ${fmtPct(tr)})`, `Tax (${fmtPct(tr)} of interest)`), '− ' + esc(fmtMoney(r.tax)))}${r.excise ? step(L('সরকারি চার্জ (আবগারি) (জমার স্ল্যাব অনুযায়ী)', 'Excise duty (by balance slab)'), '− ' + esc(fmtMoney(r.excise))) : ''}
    <div class="kv tot"><span>${esc(L('হাতে পাবেন', 'You receive'))}</span><b>${esc(fmtMoney(r.net))}</b></div>
    <p class="mut sm" style="margin-top:10px">${esc(L('হারগুলো সেটিংস ও নিয়ম-ফাইল থেকে আসে। ব্যাংকের সঙ্গে সামান্য পার্থক্য হলে ব্যাংকের শাখা-নিয়ম বা তারিখ গোনার ধরন কারণ হতে পারে।', 'Rates come from Settings and the rules file. A small gap with your bank can come from its own day-count rules.'))}</p>`);
 };

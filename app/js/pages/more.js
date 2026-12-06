@@ -26,12 +26,14 @@ import * as TaxP from './tax.js';
 import { printDoc } from '../printdoc.js';
 import { allPaper } from '../paper.js';
 import { installCard } from '../extras2.js';
+import { setSearch } from '../boost.js';
 import * as NomP from './nominee.js';
 import { addDemo, demoCount, removeDemo } from '../demo.js';
 
 /* ---------------- Menu ---------------- */
 const TILES = [
   ['calendar', 'calendar', '#0ca678', ['ক্যালেন্ডার', 'Calendar'], ['মেয়াদ, কিস্তি ও ছুটির দিন এক নজরে', 'Maturities, dues & holidays at a glance']],
+  ['calc', 'coin', '#d6336c', ['ক্যালকুলেটর', 'Calculators'], ['সুদ, ডিপিএস, কিস্তি ও কর হিসাব', 'Interest, DPS, EMI & tax']],
   ['records', 'receipt', '#e8590c', ['রেকর্ড ও স্টেটমেন্ট', 'Records & statements'], ['আর্থিক তথ্যপত্র ও কর-বছর', 'Financial & tax-year statements']],
   ['backup', 'lock', '#1c7ed6', ['নিরাপত্তা ও তথ্য', 'Security & data'], ['অটো-ব্যাকআপ, পিন, আঙুলের ছাপ, ইমেইল রিকভারি', 'Backup, PIN, fingerprint, email recovery']],
   ['settings', 'sliders', '#2f9e44', ['সেটিংস', 'Settings'], ['ভাষা, থিম, রং, কর-বছর ও নিয়ম', 'Language, theme, colour, tax year & rules']],
@@ -98,7 +100,7 @@ const ICS = [[/দেখতে|Look & feel/, 'sliders'], [/কাজ ও নি�
 const iconHeads = html => html.replace(/<div class="sec"><h3>([^<]*)<\/h3><\/div>/g, (m, t) => { const h = ICS.find(([r]) => r.test(t)); return h ? `<div class="sec ic"><h3><span class="shi">${icon(h[1])}</span>${t}</h3></div>` : m; });
 export const Settings = { html() {
   const p = profile(), st = settings(), fm = st.fyStartMonth || 7, MN = L(['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'].join('|'), 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec').split('|');
-  return { title: '', body: `<div class="sec"><h3>${esc(L('দেখতে', 'Look & feel'))}</h3></div><div class="card">
+  return { title: '', body: `${setSearch()}<div class="sec"><h3>${esc(L('দেখতে', 'Look & feel'))}</h3></div><div class="card">
     <div class="set"><b>${esc(L('ভাষা', 'Language'))}</b><div class="seg" style="min-width:150px"><button data-act="setLang" data-v="bn" class="${getLang() === 'bn' ? 'on' : ''}">বাংলা</button><button data-act="setLang" data-v="en" class="${getLang() === 'en' ? 'on' : ''}">English</button></div></div>
     <div class="set"><b>${esc(L('মোড', 'Mode'))}</b><div class="seg pill" style="min-width:230px">${[['light', L('দিন', 'Light')], ['dark', L('রাত', 'Dark')], ['auto', L('অটো', 'Auto')]].map(([v, t]) => `<button data-act="setMode" data-v="${v}" class="${(p?.mode || 'light') === v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div></div>
     <div class="set"><b>${esc(L('রং', 'Colour'))}</b><div class="thm">${Object.entries(ACC).map(([k, c]) => `<button class="thb ${(p?.theme || 'emerald') === k ? 'on' : ''}" data-act="setAccent" data-v="${k}" aria-label="${esc(L(c[0], c[1]))}"><span class="swatch" style="--g:${c[2]}"></span></button>`).join('')}</div></div>
