@@ -1,5 +1,5 @@
 // Optional extra details per account kind: a ✔/✘ question that reveals more fields. Saved in account.x.
-import { L, fmtNum } from './i18n.js';
+import { L, fmtNum, fmtMoney } from './i18n.js';
 import { esc } from './util.js';
 import { changes, icon } from './ui.js';
 
@@ -11,7 +11,9 @@ const DEF = {
   pf: [{ k: 'employer', t: ['নিয়োগকর্তাও জমা দেয়', 'Employer also contributes'], s: [['mine', ['আমার অংশ (%)', 'My share (%)'], N], ['theirs', ['নিয়োগকর্তার অংশ (%)', 'Employer share (%)'], N], ['org', ['নিয়োগকর্তা', 'Employer'], T]] }],
   loan: [{ k: 'kind', t: ['ঋণের ধরন', 'Loan type'], sel: [['personal', 'ব্যক্তিগত', 'Personal'], ['home', 'বাড়ি', 'Home'], ['car', 'গাড়ি', 'Car'], ['edu', 'শিক্ষা', 'Education'], ['biz', 'ব্যবসা', 'Business'], ['other', 'অন্য', 'Other']] },
     { k: 'prepay', t: ['আগে শোধে জরিমানা আছে', 'Prepayment penalty'], s: [['pct', ['জরিমানা (%)', 'Penalty (%)'], N]] }],
-  mkt: [{ k: 'div', t: ['লভ্যাংশ পাই', 'Receives dividends'], s: [['pct', ['বার্ষিক লভ্যাংশ (%)', 'Dividend (%)'], N], ['kind', ['ধরন (নগদ/বোনাস)', 'Cash / bonus'], T]] }],
+  mkt: [{ k: 'div', t: ['লভ্যাংশ পাই', 'Receives dividends'], s: [['pct', ['বার্ষিক লভ্যাংশ (%)', 'Dividend (%)'], N], ['kind', ['ধরন (নগদ/বোনাস)', 'Cash / bonus'], T]] },
+    { k: 'fee', t: ['ফান্ডের বার্ষিক ফি জানা আছে', 'Know the fund fee'], s: [['pct', ['বার্ষিক ফি (%)', 'Yearly fee (%)'], N]] },
+    { k: 'mix', t: ['ফান্ডের ভেতরের ভাগ জানা আছে', 'Know the fund mix'], s: [['stock', ['শেয়ার (%)', 'Stocks (%)'], N], ['bond', ['বন্ড (%)', 'Bonds (%)'], N], ['cash', ['নগদ (%)', 'Cash (%)'], N]] }],
   ins: [{ k: 'sum', t: ['বীমার অংক জানা আছে', 'Know the sum assured'], s: [['amt', ['বীমার অংক', 'Sum assured'], N], ['policy', ['পলিসি নম্বর', 'Policy no.'], T]] }],
   bank: [{ k: 'fee', t: ['বার্ষিক চার্জ কাটে', 'Yearly maintenance fee'], s: [['amt', ['চার্জ (টাকা)', 'Fee (৳)'], N]] }],
 };
@@ -50,7 +52,11 @@ export function xCard(a) {
     const v = x[d.k]; if (!v) continue;
     if (d.sel) { const o = d.sel.find(s => s[0] === v); rows.push([L(...d.t), o ? L(o[1], o[2]) : String(v)]); continue; }
     if (v === true) { rows.push([L(...d.t), '✔']); continue; }
-    rows.push([L(...d.t), d.s.map(([s, t]) => v[s] != null ? `${L(...t)}: ${typeof v[s] === 'number' ? fmtNum(v[s], 2) : v[s]}` : '').filter(Boolean).join(' · ') || '✔']);
+    rows.push([L(...d.t), d.s.map(([s, t]) => { const lb = L(...t), pc = /\(%\)/.test(lb); return v[s] != null ? (pc ? `${lb.replace(/\s*\(%\)/, '')} ${fmtNum(v[s], 2)}%` : `${lb}: ${typeof v[s] === 'number' ? fmtNum(v[s], 2) : v[s]}`) : ''; }).filter(Boolean).join(' · ') || '✔']);
   }
-  return rows.length ? `<section class="card"><b>${esc(L('শর্ত ও খুঁটিনাটি', 'Terms & extras'))}</b>${rows.map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</section>` : '';
+  const inv = Number(a.principal) || 0, x2 = x;
+  if (x2.fee?.pct && inv) rows.push([L('আনুমানিক বার্ষিক ফি', 'Approx. yearly fee'), fmtMoney(Math.round(inv * x2.fee.pct / 100))]);
+  if (x2.div?.pct && inv) rows.push([L('প্রত্যাশিত বার্ষিক লভ্যাংশ', 'Expected yearly dividend'), fmtMoney(Math.round(inv * x2.div.pct / 100))]);
+  const mx = x2.mix, mixBar = mx && (mx.stock || mx.bond || mx.cash) ? `<div class="pib" style="margin:8px 0">${[[mx.stock, 'var(--ac)'], [mx.bond, 'var(--warn)'], [mx.cash, 'var(--ok)']].filter(s => s[0] > 0).map(s => `<i style="flex:${s[0]};background-color:${s[1]}"></i>`).join('')}</div>` : '';
+  return rows.length ? `<section class="card"><b>${esc(L('শর্ত ও খুঁটিনাটি', 'Terms & extras'))}</b>${rows.map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}${mixBar}</section>` : '';
 }

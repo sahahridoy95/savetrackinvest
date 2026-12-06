@@ -1,12 +1,12 @@
 // Tax year: interest, tax and duty that actually fell inside the financial year (money already paid/credited up to today).
 import { stripeBar } from '../kit.js';
-import { settings } from '../store.js';
+import { settings, put } from '../store.js';
 import { emo } from '../faces.js';
 import { fyOf, fyRange } from '../calc.js';
 import { fyReport } from '../ledger.js';
 import { L, fmtMoney, fmtDate, fmtNum, typeName } from '../i18n.js';
 import { esc, todayISO } from '../util.js';
-import { icon, acts, kv, toast } from '../ui.js';
+import { icon, acts, changes, kv, toast } from '../ui.js';
 import { rows, profile, accTitle, bankBadge, bankShort } from '../data.js';
 import { rerender } from '../main.js';
 import { rebateCard } from '../boost.js';
@@ -20,13 +20,14 @@ export function html() {
   const st = settings(), sm = st.fyStartMonth || 7, today = todayISO(); if (fy === null) fy = fyOf(today, sm);
   const rep = fyReport(rows(), fy, st, today), sh = { interest: rep.done.interest, tax: rep.done.tax, excise: rep.done.excise, net: rep.done.net };
   const list = rep.list.map(x => { const done = x.events.filter(e => e.status === 'done'); if (!done.length) return ''; const s = done.reduce((o, e) => ({ i: o.i + e.interest, t: o.t + e.tax, x: o.x + e.excise }), { i: 0, t: 0, x: 0 });
-    return `<div class="card flat"><div class="row" style="margin-bottom:6px">${bankBadge(x.a)}<div style="min-width:0"><b>${esc(accTitle(x.a))}</b><div class="mut sm">${esc(bankShort(x.a.bank))}</div></div></div>${kv(L('সুদ', 'Interest'), esc(fmtMoney(s.i)))}${kv(L('কর', 'Tax'), '− ' + esc(fmtMoney(s.t)))}${s.x ? kv(L('শুল্ক', 'Duty'), '− ' + esc(fmtMoney(s.x))) : ''}</div>`; }).join('');
+    return `<div class="card flat"><div class="row" style="margin-bottom:6px">${bankBadge(x.a)}<div style="min-width:0"><b>${esc(accTitle(x.a))}</b><div class="mut sm">${esc(bankShort(x.a.bank))}</div></div></div>${kv(L('সুদ', 'Interest'), esc(fmtMoney(s.i)))}${kv(L('কর', 'Tax'), '− ' + esc(fmtMoney(s.t)))}${s.x ? kv(L('শুল্ক', 'Duty'), '− ' + esc(fmtMoney(s.x))) : ''}${s.t > 0 ? `<label class="set" style="cursor:pointer"><div><b>${esc(L('কর কাটার সার্টিফিকেট পেয়েছি', 'Got the tax-deduction certificate'))}</b></div><input type="checkbox" data-change="certTog" data-id="${esc(x.a.id)}" ${x.a.cert?.[fy] ? 'checked' : ''}></label>` : ''}</div>`; }).join('');
   return { title: L('কর-বছরের হিসাব', 'Tax year'), body: `<div class="row" style="justify-content:space-between;margin-bottom:14px"><button class="ib" data-act="fyPrev" aria-label="prev">${icon('back')}</button><div style="text-align:center"><b style="font-size:1.2rem">${esc(label(fy, sm))}</b><div class="mut sm">${esc(fmtDate(rep.from))} – ${esc(fmtDate(rep.to))}</div></div><button class="ib" data-act="fyNext" aria-label="next">${icon('next')}</button></div>${rebateCard(rep.from, rep.to)}${(() => { const d = x => Date.parse(x + 'T00:00:00Z'), f = d(rep.from), t = d(rep.to), n = d(today), pc = Math.max(0, Math.min(1, (n - f) / (t - f || 1))), left = Math.max(0, Math.round((t - n) / 864e5)); return `<div class="card fyp"><div class="fyl"><span>${esc(fmtDate(rep.from))}</span><b>${esc(fmtNum(Math.round(pc * 100)))}%</b><span>${esc(fmtDate(rep.to))}</span></div>${stripeBar(pc, { done: pc >= 1 })}<small class="mut">${esc(pc >= 1 ? L('এই কর-বছর শেষ', 'This tax year has ended') : pc <= 0 ? L('এই কর-বছর এখনো শুরু হয়নি', 'This tax year has not started') : L(`কর-বছর শেষ হতে আর ${fmtNum(left)} দিন`, `${fmtNum(left)} days left in this tax year`))}</small></div>`; })()}
     <section class="card">${kv(L('সুদ পেয়েছেন', 'Interest earned'), esc(fmtMoney(sh.interest)))}${kv(L('কর কেটেছে', 'Tax deducted'), '− ' + esc(fmtMoney(sh.tax)))}${kv(L('সরকারি চার্জ (আবগারি)', 'Excise duty'), '− ' + esc(fmtMoney(sh.excise)))}${kv(L('নিট সুদ', 'Net'), esc(fmtMoney(sh.net)), 'tot')}</section>
     ${list || `<div class="card empty">${emo('think', 104)}<h3>${esc(L('এই বছরে কিছু নেই', 'Nothing in this year'))}</h3></div>`}
     ${list ? `<button class="btn soft block" style="margin-bottom:8px" data-act="fyCopy">${icon('copy')} ${esc(L('সারাংশ কপি করুন', 'Copy summary'))}</button><button class="btn block" style="margin-bottom:8px" data-act="fyPrint">${icon('print')} ${esc(L('ছাপুন / PDF করুন', 'Print / save as PDF'))}</button>` : ''}
     <p class="mut sm" style="text-align:center;margin-top:12px">${esc(L('শুধু আজ পর্যন্ত যে সুদ/কর/শুল্ক সত্যিই জমা বা কাটা হয়েছে তা গোনা হয়েছে।', 'Counts only what was actually paid or deducted up to today.'))}</p>` };
 }
+changes.certTog = el => { const a = rows().find(r => r.a.id === el.dataset.id)?.a; if (!a) return; put('accounts', { ...a, cert: { ...(a.cert || {}), [fy]: el.checked || undefined } }); };
 acts.fyPrev = () => { fy--; rerender(); };
 acts.fyNext = () => { fy++; rerender(); };
 
