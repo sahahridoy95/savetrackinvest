@@ -19,6 +19,7 @@ import { go, back, rerender } from '../main.js';
 import { bankPick, readBank, walletOptions } from '../linkpick.js';
 import { walletRows } from '../data.js';
 import { confirmSheet } from '../ui.js';
+import { xFields, xRead } from '../extras4.js';
 
 let draft = null, step = 1, editing = null;
 const NOINT0 = ['mfs', 'current', 'insurance'];   // usually pay no interest: the switch starts off
@@ -121,6 +122,7 @@ function form() {
     ${fld(L('সুদ/মেয়াদের টাকা কোন হিসাবে আসবে?', 'Interest / maturity goes into'), `<select name="payTo">${walletOptions(d.payTo)}</select>`)}
     ${fld(L('মেয়াদ শেষে কী আসবে?', 'At maturity'), `<select name="matPay">${[['both', L('আসল + সুদ', 'Principal + interest')], ['interest', L('শুধু সুদ', 'Interest only')], ['principal', L('শুধু আসল', 'Principal only')]].map(([v, t]) => `<option value="${v}" ${d.matPay === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`)}</div></details>` : ''}
    ${d.type === 'tbill' ? `<details class="card" open><summary>${esc(L('BO অ্যাকাউন্ট', 'BO account'))}</summary><div style="margin-top:12px">${fld(L('ID ধরন', 'ID type'), idSel(d.idType))}${fld(L('ID নম্বর (BO / BP / Client)', 'ID number'), `<input name="bo" inputmode="numeric" value="${esc(d.bo || '')}">`)}${fld(L('ব্রোকার / DP', 'Broker / DP'), `<input name="broker" value="${esc(d.broker || '')}">`)}${bankPick(d)}</div></details>` : ''}
+   ${xFields(d.type, editing)}
    <p class="err" id="addErr" role="alert"></p>
    <div class="sticky"><button class="btn block" type="submit">${icon('check')} ${esc(editing ? L('সংরক্ষণ', 'Save') : L('হিসাব যোগ করুন', 'Add account'))}</button></div>
    <datalist id="dlBank">${banks.map(b => `<option value="${esc(b)}">`).join('')}</datalist><datalist id="dlPerson">${people.map(b => `<option value="${esc(b)}">`).join('')}</datalist>
@@ -206,7 +208,7 @@ submits.addSave = async f => {
   }
   const base = editing ? { ...editing } : { id: newId(), profileId: S.profileId, status: 'active' };
   let log; if (editing) { const c = {}; for (const k of ['bank', 'branch', 'principal', 'rate', 'start', 'holder1', 'holder2', 'nominee', 'accNo', 'nick', 'taxRate']) { const o = editing[k], n = acc[k]; if (String(o ?? '') !== String(n ?? '') && !((o == null || o === '') && (n == null || n === ''))) c[k] = [o ?? '', n ?? '']; } if (Object.keys(c).length) log = [...(editing.log || []), { t: todayISO(), c }].slice(-20); }
-  const rec = put('accounts', { ...base, ...acc, ...(log ? { log } : {}) });
+  const xr = xRead(f, acc.type), rec = put('accounts', { ...base, ...acc, ...(xr ? { x: xr } : {}), ...(log ? { log } : {}) });
   try { localStorage.removeItem('sti_draft'); } catch { /* ignore */ }
   addSugg('bank', rec.bank); for (const n of [rec.holder1, rec.holder2, rec.nominee]) addSugg('person', n);
   const was = editing; draft = null; editing = null; step = 1;

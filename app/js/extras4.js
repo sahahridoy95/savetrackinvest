@@ -1,0 +1,56 @@
+// Optional extra details per account kind: a ✔/✘ question that reveals more fields. Saved in account.x.
+import { L, fmtNum } from './i18n.js';
+import { esc } from './util.js';
+import { changes, icon } from './ui.js';
+
+const N = 'num', T = 'text';
+const FIX = ['fdr', 'double', 'triple', 'lumpsum', 'nbfi'];
+const DEF = {
+  fix: [{ k: 'autoRenew', t: ['মেয়াদ শেষে নিজে নবায়ন হয়', 'Renews by itself at maturity'] }, { k: 'penalty', t: ['আগে ভাঙলে জরিমানা আছে', 'Early-break penalty'], s: [['pct', ['জরিমানা (%)', 'Penalty (%)'], N]] }],
+  dps: [{ k: 'late', t: ['কিস্তি দেরির জরিমানা আছে', 'Late-instalment fine'], s: [['per100', ['প্রতি ১০০ টাকায় জরিমানা', 'Fine per ৳100'], N]] }],
+  pf: [{ k: 'employer', t: ['নিয়োগকর্তাও জমা দেয়', 'Employer also contributes'], s: [['mine', ['আমার অংশ (%)', 'My share (%)'], N], ['theirs', ['নিয়োগকর্তার অংশ (%)', 'Employer share (%)'], N], ['org', ['নিয়োগকর্তা', 'Employer'], T]] }],
+  loan: [{ k: 'kind', t: ['ঋণের ধরন', 'Loan type'], sel: [['personal', 'ব্যক্তিগত', 'Personal'], ['home', 'বাড়ি', 'Home'], ['car', 'গাড়ি', 'Car'], ['edu', 'শিক্ষা', 'Education'], ['biz', 'ব্যবসা', 'Business'], ['other', 'অন্য', 'Other']] },
+    { k: 'prepay', t: ['আগে শোধে জরিমানা আছে', 'Prepayment penalty'], s: [['pct', ['জরিমানা (%)', 'Penalty (%)'], N]] }],
+  mkt: [{ k: 'div', t: ['লভ্যাংশ পাই', 'Receives dividends'], s: [['pct', ['বার্ষিক লভ্যাংশ (%)', 'Dividend (%)'], N], ['kind', ['ধরন (নগদ/বোনাস)', 'Cash / bonus'], T]] }],
+  ins: [{ k: 'sum', t: ['বীমার অংক জানা আছে', 'Know the sum assured'], s: [['amt', ['বীমার অংক', 'Sum assured'], N], ['policy', ['পলিসি নম্বর', 'Policy no.'], T]] }],
+  bank: [{ k: 'fee', t: ['বার্ষিক চার্জ কাটে', 'Yearly maintenance fee'], s: [['amt', ['চার্জ (টাকা)', 'Fee (৳)'], N]] }],
+};
+const group = t => FIX.includes(t) ? 'fix' : ['dps', 'sip'].includes(t) ? 'dps' : t === 'pf' ? 'pf' : t === 'loan' ? 'loan' : ['share', 'mfund'].includes(t) ? 'mkt' : t === 'insurance' ? 'ins' : ['savings', 'current'].includes(t) ? 'bank' : '';
+const defs = t => DEF[group(t)] || [];
+
+export function xFields(type, a) {
+  const ds = defs(type); if (!ds.length) return '';
+  const x = a?.x || {};
+  return `<details class="card" ${Object.keys(x).length ? 'open' : ''}><summary>${esc(L('শর্ত ও খুঁটিনাটি (ঐচ্ছিক)', 'Terms & extras (optional)'))}</summary><div style="margin-top:10px">${ds.map(d => {
+    if (d.sel) return `<label class="fld"><span class="lb">${esc(L(...d.t))}</span><select name="x_${d.k}">${d.sel.map(([v, b, e]) => `<option value="${v}" ${x[d.k] === v ? 'selected' : ''}>${esc(L(b, e))}</option>`).join('')}</select></label>`;
+    const on = !!x[d.k], sx = (typeof x[d.k] === 'object' && x[d.k]) || {};
+    return `<label class="set" style="cursor:pointer"><div><b>${esc(L(...d.t))}</b></div><input type="checkbox" name="x_${d.k}" ${on ? 'checked' : ''} ${d.s ? `data-change="xTog" data-k="${d.k}"` : ''}></label>${d.s ? `<div data-xr="${d.k}" ${on ? '' : 'hidden'}>${d.s.map(([s, t, ty]) => `<label class="fld"><span class="lb">${esc(L(...t))}</span><input name="x_${d.k}__${s}" ${ty === N ? 'inputmode="decimal"' : ''} value="${esc(sx[s] ?? '')}"></label>`).join('')}</div>` : ''}`;
+  }).join('')}</div></details>`;
+}
+changes.xTog = el => { const b = document.querySelector(`[data-xr="${el.dataset.k}"]`); if (b) b.hidden = !el.checked; };
+
+/** read the form → account.x (only what was ticked/filled), or null when the form has none of these fields */
+export function xRead(f, type) {
+  const ds = defs(type); if (!ds.length || !f?.elements) return null; const x = {};
+  for (const d of ds) {
+    const el = f.elements['x_' + d.k]; if (!el) continue;
+    if (d.sel) { if (el.value) x[d.k] = el.value; continue; }
+    if (!el.checked) continue;
+    if (!d.s) { x[d.k] = true; continue; }
+    const o = {}; for (const [s, , ty] of d.s) { const v = String(f.elements[`x_${d.k}__${s}`]?.value || '').trim(); if (v) o[s] = ty === N ? Number(v.replace(/,/g, '.')) || 0 : v; }
+    x[d.k] = Object.keys(o).length ? o : true;
+  }
+  return x;
+}
+
+/** read-only list on the account page */
+export function xCard(a) {
+  const x = a?.x; if (!x) return ''; const rows = [];
+  for (const d of defs(a.type)) {
+    const v = x[d.k]; if (!v) continue;
+    if (d.sel) { const o = d.sel.find(s => s[0] === v); rows.push([L(...d.t), o ? L(o[1], o[2]) : String(v)]); continue; }
+    if (v === true) { rows.push([L(...d.t), '✔']); continue; }
+    rows.push([L(...d.t), d.s.map(([s, t]) => v[s] != null ? `${L(...t)}: ${typeof v[s] === 'number' ? fmtNum(v[s], 2) : v[s]}` : '').filter(Boolean).join(' · ') || '✔']);
+  }
+  return rows.length ? `<section class="card"><b>${esc(L('শর্ত ও খুঁটিনাটি', 'Terms & extras'))}</b>${rows.map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</section>` : '';
+}

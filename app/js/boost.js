@@ -83,3 +83,8 @@ export const Calc = { html() { return { title: L('ক্যালকুলেট
 /* ---------- settings search ---------- */
 export const setSearch = () => `<div class="card sset"><input type="search" placeholder="${esc(L('সেটিংসে খুঁজুন…', 'Search settings…'))}" data-input="setFind" autocomplete="off"></div>`;
 inputs.setFind = el => { const q = el.value.trim().toLowerCase(); for (const c of document.querySelectorAll('main .card:not(.sset)')) { for (const s of c.querySelectorAll('.set')) s.style.display = !q || s.textContent.toLowerCase().includes(q) ? '' : 'none'; c.style.display = !q || [...c.querySelectorAll('.set')].some(s => s.style.display !== 'none') ? '' : 'none'; } };
+
+/* ---------- month headings inside long date-ordered lists ---------- */
+const MN = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'], ME = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** returns a function: call with an ISO date, get a heading string when the month changes ('' otherwise) */
+export const monthHeads = () => { let last = ''; return iso => { const m = String(iso || '').slice(0, 7); if (!/^\d{4}-\d\d$/.test(m) || m === last) return ''; last = m; const i = Number(m.slice(5)) - 1; return `<div class="mh">${esc(L(MN[i], ME[i]))} ${esc(fmtNum(Number(m.slice(0, 4)), 0).replace(/,/g, ''))}</div>`; }; };

@@ -38,7 +38,9 @@ const blank = a => ({ id: a.id, kind: 'lump', type: a.type, principal: 0, deposi
 export function rows(pid = S.profileId) {
   const today = todayISO(), k = pid + today;
   if (cache && ckey === k) return cache;
-  const accs = live('accounts').filter(a => a.profileId === pid && !HIDDEN_TYPES.includes(a.type));
+  const me = String(profileById(pid)?.name || '').trim().toLowerCase(), same = n => me && String(n || '').trim().toLowerCase() === me;
+  // a joint account appears in the other holder's profile too when the second holder's name matches that profile (same record, so edits stay in step)
+  const accs = live('accounts').filter(a => !HIDDEN_TYPES.includes(a.type) && (a.profileId === pid || (a.accType === 'joint' && a.status !== 'deleted' && (same(a.holder2) || same(a.holder1)))));
   const sRates = assignSanchayaRates(accs, settings());
   const ctx = { settings: settings(), today, sRates, sAccs: accs };
   cache = accs.map(a => { let r; try { r = analyze(a, ctx); } catch (e) { console.error('analyze failed', a, e); r = blank(a); } return { a, r }; });
