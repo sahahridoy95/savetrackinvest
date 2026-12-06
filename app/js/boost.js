@@ -2,9 +2,9 @@
 // "hisab-er kagoj" paper tape, calculator page, settings search.
 import { L, fmtMoney, fmtShort, fmtNum, fmtDate } from './i18n.js';
 import { esc, todayISO } from './util.js';
-import { acts, inputs, icon, sheet, toast } from './ui.js';
-import { activeRows, totals, nowOf, find, completeness, profile, alerts } from './data.js';
-import { settings } from './store.js';
+import { acts, inputs, submits, icon, sheet, closeSheet, toast } from './ui.js';
+import { activeRows, totals, nowOf, find, completeness, profile, alerts, accRows, loanRows, flowEvents } from './data.js';
+import { settings, saveSettings } from './store.js';
 import { dev } from './device.js';
 import { backupAge } from './autobak.js';
 import { nomList } from './noms.js';
@@ -44,13 +44,20 @@ export function timelineCard() {
 }
 
 /* ---------- same money in an FDR ---------- */
+const benchData = () => {
+  const ref = Number(settings().benchRate) || 9, now = Date.parse(todayISO()), rows = [];
+  for (const x of activeRows()) { if (LOAN(x.a) || !x.a.start) continue; const n = nowOf(x), y = Math.max(0, (now - Date.parse(x.a.start)) / 31557600000); if (!(n.invested > 0) || y < 0.25) continue; rows.push({ id: x.a.id, name: x.a.nick || x.a.bank || x.a.type, inv: n.invested, y, earn: n.earned, hyp: n.invested * ref / 100 * y }); }
+  return { ref, rows, inv: rows.reduce((s, r) => s + r.inv, 0), earn: rows.reduce((s, r) => s + r.earn, 0), hyp: rows.reduce((s, r) => s + r.hyp, 0) };
+};
 export function benchCard() {
-  const st = settings(), ref = Number(st.benchRate) || 9, now = Date.parse(todayISO()); let inv = 0, earn = 0, hyp = 0;
-  for (const x of activeRows()) { if (LOAN(x.a) || !x.a.start) continue; const n = nowOf(x), y = Math.max(0, (now - Date.parse(x.a.start)) / 31557600000); if (!(n.invested > 0) || y < 0.25) continue; inv += n.invested; earn += n.earned; hyp += n.invested * ref / 100 * y; }
-  if (!(inv > 0) || !(hyp > 0)) return '';
-  const diff = earn - hyp, good = diff >= 0;
-  return `<div class="card bench"><div><small class="mut">${esc(L(`একই টাকা ${fmtNum(ref, 0)}% FDR-এ থাকলে`, `Same money in a ${fmtNum(ref, 0)}% FDR`))}</small><b>${esc(fmtMoney(Math.round(hyp)))}</b></div><div><small class="mut">${esc(L('আপনার আসল আয়', 'Your actual gain'))}</small><b>${esc(fmtMoney(Math.round(earn)))}</b></div><p style="color:var(--${good ? 'ok' : 'bad'})">${esc(good ? L(`FDR-এর চেয়ে ${fmtMoney(Math.round(diff))} বেশি`, `${fmtMoney(Math.round(diff))} ahead of an FDR`) : L(`FDR-এর চেয়ে ${fmtMoney(Math.round(-diff))} কম`, `${fmtMoney(Math.round(-diff))} behind an FDR`))}</p></div>`;
+  const d = benchData(); if (!(d.inv > 0) || !(d.hyp > 0)) return '';
+  const diff = d.earn - d.hyp, good = diff >= 0;
+  return `<button class="card bench" data-act="benchOpen" style="width:100%;text-align:left"><div><small class="mut">${esc(L(`${fmtNum(d.ref, 0)}% FDR-এ রাখলে`, `If in a ${fmtNum(d.ref, 0)}% FDR`))}</small><b>${esc(fmtMoney(Math.round(d.hyp)))}</b></div><div><small class="mut">${esc(L('আপনার আয়', 'Your gain'))}</small><b>${esc(fmtMoney(Math.round(d.earn)))}</b></div><p style="color:var(--${good ? 'ok' : 'bad'})">${esc(good ? L(`FDR-এর চেয়ে ${fmtMoney(Math.round(diff))} বেশি`, `${fmtMoney(Math.round(diff))} ahead of an FDR`) : L(`FDR-এর চেয়ে ${fmtMoney(Math.round(-diff))} কম`, `${fmtMoney(Math.round(-diff))} behind an FDR`))} <span class="mut sm">· ${esc(L('হিসাব দেখুন ›', 'See how ›'))}</span></p></button>`;
 }
+acts.benchOpen = () => {
+  const d = benchData(), l = (a, b, c = '') => `<div class="l ${c}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`;
+  sheet(`<h3>${esc(L('FDR-এর সাথে তুলনা', 'Compared with an FDR'))}</h3><p class="mut sm" style="margin:6px 0 10px">${esc(L(`প্রতিটি হিসাবের জমা টাকা শুরুর দিন থেকে আজ পর্যন্ত ${fmtNum(d.ref, 0)}% সুদের FDR-এ রাখলে যা হতো (জমা × ${fmtNum(d.ref, 0)}% × বছর), তার সাথে আপনার আসল আয়ের তুলনা।`, `Each account's deposit, kept in a ${fmtNum(d.ref, 0)}% FDR from its start date until today (deposit × ${fmtNum(d.ref, 0)}% × years), against what you really earned.`))}</p><div class="tape">${d.rows.map(r => `<div style="margin-bottom:6px"><b>${esc(r.name)}</b>${l(L(`জমা ${fmtMoney(Math.round(r.inv))} · ${fmtNum(r.y, 1)} বছর`, `Deposit ${fmtMoney(Math.round(r.inv))} · ${fmtNum(r.y, 1)} yr`), '')}${l(L('FDR হলে', 'In an FDR'), fmtMoney(Math.round(r.hyp)))}${l(L('আপনার আয়', 'Your gain'), fmtMoney(Math.round(r.earn)))}</div>`).join('')}${l(L('মোট FDR হলে', 'Total in FDR'), fmtMoney(Math.round(d.hyp)), 't')}${l(L('মোট আপনার আয়', 'Total your gain'), fmtMoney(Math.round(d.earn)), 't')}</div>`);
+};
 
 /* ---------- slide to confirm ---------- */
 export const slider = (act, data = '') => `<div class="slide" data-slide="${esc(act)}" ${data}><i>›</i><span>${esc(L('টেনে নিশ্চিত করুন', 'Slide to confirm'))}</span></div>`;
@@ -78,13 +85,49 @@ const calcOut = (k, f) => { const c = CALC[k], v = {}; for (const [n] of c.f) v[
 acts.calcOpen = el => { const k = el.dataset.k, c = CALC[k]; sheet(`<form data-calc="${k}" onsubmit="return false"><h3>${esc(L(...c.t))}</h3>${c.f.map(([n, t, d]) => `<label class="fld"><span>${esc(L(...t))}</span><input name="${n}" inputmode="decimal" value="${d}" data-input="calcIn"></label>`).join('')}<div class="tape" id="calcOut" style="margin-top:12px">${calcOutInit(k)}</div></form>`); };
 const calcOutInit = k => { const c = CALC[k], v = Object.fromEntries(c.f.map(([n, , d]) => [n, d])); return c.run(v).map(([t, n, b]) => `<div class="l ${b ? 't' : ''}"><span>${esc(L(...t))}</span><span>${esc(fmtMoney(Math.round(n)))}</span></div>`).join(''); };
 inputs.calcIn = el => { const f = el.closest('form'); document.getElementById('calcOut').innerHTML = calcOut(f.dataset.calc, f); };
-export const Calc = { html() { return { title: L('ক্যালকুলেটর', 'Calculators'), body: `<div class="menu">${Object.entries(CALC).map(([k, c]) => `<button class="mt" style="--c:${c.c}" data-act="calcOpen" data-k="${k}"><span class="wm">${icon(c.ic)}</span><span class="tic" style="--c:${c.c}">${icon(c.ic)}</span><b>${esc(L(...c.t))}</b></button>`).join('')}</div><p class="mut sm" style="text-align:center;margin-top:14px">${esc(L('সব হিসাব আনুমানিক।', 'All figures are approximate.'))}</p>` }; } };
+export const Calc = { html() { return { title: L('ক্যালকুলেটর', 'Calculators'), body: `<div class="menu">${Object.entries(CALC).map(([k, c]) => `<button class="mt" style="--c:${c.c}" data-act="calcOpen" data-k="${k}"><span class="tic" style="--c:${c.c}">${icon(c.ic)}</span><b>${esc(L(...c.t))}</b></button>`).join('')}</div><p class="mut sm" style="text-align:center;margin-top:14px">${esc(L('সব হিসাব আনুমানিক।', 'All figures are approximate.'))}</p>` }; } };
 
-/* ---------- settings search ---------- */
-export const setSearch = () => `<div class="card sset"><input type="search" placeholder="${esc(L('সেটিংসে খুঁজুন…', 'Search settings…'))}" data-input="setFind" autocomplete="off"></div>`;
-inputs.setFind = el => { const q = el.value.trim().toLowerCase(); for (const c of document.querySelectorAll('main .card:not(.sset)')) { for (const s of c.querySelectorAll('.set')) s.style.display = !q || s.textContent.toLowerCase().includes(q) ? '' : 'none'; c.style.display = !q || [...c.querySelectorAll('.set')].some(s => s.style.display !== 'none') ? '' : 'none'; } };
 
 /* ---------- month headings inside long date-ordered lists ---------- */
 const MN = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'], ME = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 /** returns a function: call with an ISO date, get a heading string when the month changes ('' otherwise) */
 export const monthHeads = () => { let last = ''; return iso => { const m = String(iso || '').slice(0, 7); if (!/^\d{4}-\d\d$/.test(m) || m === last) return ''; last = m; const i = Number(m.slice(5)) - 1; return `<div class="mh">${esc(L(MN[i], ME[i]))} ${esc(fmtNum(Number(m.slice(0, 4)), 0).replace(/,/g, ''))}</div>`; }; };
+
+/* ---------- loan: principal vs interest, paid vs still to pay ---------- */
+export function loanBar(x) {
+  const p = x.r.prog; if (!p || p.type !== 'loan') return '';
+  const seg = [[p.principalPaid, 'var(--ok)', L('আসল শোধ', 'Principal paid')], [p.interestPaid, '#2fa8ff', L('সুদ শোধ', 'Interest paid')], [p.outstanding, 'var(--warn)', L('আসল বাকি', 'Principal left')], [Math.max(0, (p.remAmt || 0) - (p.outstanding || 0)), 'var(--bad)', L('সুদ বাকি', 'Interest left')]].filter(s => s[0] > 0);
+  if (seg.length < 2) return '';
+  return `<section class="card"><b>${esc(L('আসল বনাম সুদ', 'Principal vs interest'))}</b><div class="pib">${seg.map(s => `<i style="flex:${s[0]};background-color:${s[1]}"></i>`).join('')}</div>${seg.map(s => `<div class="kv"><span><u class="dt" style="background-color:${s[1]}"></u>${esc(s[2])}</span><b>${esc(fmtMoney(Math.round(s[0])))}</b></div>`).join('')}</section>`;
+}
+
+/* ---------- previous / next account ---------- */
+export function navArrows(a) {
+  const list = [...accRows(), ...loanRows()].filter(x => x.a.type === a.type); const i = list.findIndex(x => x.a.id === a.id); if (list.length < 2 || i < 0) return '';
+  const go = (j, ic) => `<button class="ib" data-act="go" data-to="a/${esc(list[j].a.id)}" data-replace="1" aria-label="${ic}">${icon(ic === 'prev' ? 'back' : 'next')}</button>`;
+  return `<div class="pn">${i > 0 ? go(i - 1, 'prev') : '<span class="ib off"></span>'}<small class="mut">${esc(fmtNum(i + 1, 0))} / ${esc(fmtNum(list.length, 0))}</small>${i < list.length - 1 ? go(i + 1, 'next') : '<span class="ib off"></span>'}</div>`;
+}
+
+/* ---------- tax rebate meter (approximate: 3% of income is the usual investment limit, 15% rebate) ---------- */
+const ELIG = ['dps', 'sanchaya', 'share', 'mfund', 'pension', 'insurance', 'postal'];
+export function rebateCard(fyFrom, fyTo) {
+  const st = settings(), inc = Number(st.taxIncome) || 0; let inv = 0;
+  for (const x of activeRows()) if (ELIG.includes(x.a.type) && x.a.start >= fyFrom && x.a.start <= fyTo) inv += Number(x.a.principal) || 0;
+  const lim = inc * 0.03, use = Math.min(inv, lim), pc = lim ? clamp(inv / lim * 100, 0, 100) : 0;
+  return `<section class="card"><div class="row" style="justify-content:space-between"><b>${esc(L('কর-রিবেট মিটার', 'Tax rebate meter'))}</b><button class="btn xs soft" data-act="rebSet">${esc(inc ? L('আয় বদলান', 'Change income') : L('আয় দিন', 'Add income'))}</button></div>${inc ? `<div class="pib" style="margin:10px 0 6px"><i style="flex:${Math.max(1, pc)};background-color:var(--ok)"></i><i style="flex:${Math.max(0, 100 - pc)};background-color:var(--line)"></i></div><div class="kv"><span>${esc(L('এই বছরে যোগ্য বিনিয়োগ', 'Eligible investment this year'))}</span><b>${esc(fmtMoney(Math.round(inv)))}</b></div><div class="kv"><span>${esc(L('সীমা (আয়ের ৩%)', 'Limit (3% of income)'))}</span><b>${esc(fmtMoney(Math.round(lim)))}</b></div><div class="kv"><span>${esc(L('আনুমানিক রিবেট (১৫%)', 'Rebate ≈ 15%'))}</span><b>${esc(fmtMoney(Math.round(use * 0.15)))}</b></div>` : `<p class="mut sm">${esc(L('বার্ষিক করযোগ্য আয় দিলে দেখাবে কতটা বিনিয়োগে কর-ছাড় পেতে পারেন।', 'Add your yearly taxable income to see how much investment can earn a rebate.'))}</p>`}<p class="mut sm" style="margin-top:6px">${esc(L('আনুমানিক হিসাব; কর পরামর্শ নয়। নিয়ম বদলাতে পারে।', 'Approximate, not tax advice. Rules may change.'))}</p></section>`;
+}
+acts.rebSet = () => sheet(`<form data-submit="rebSave"><h3>${esc(L('বার্ষিক করযোগ্য আয়', 'Yearly taxable income'))}</h3><label class="fld"><span>${esc(L('টাকা', 'Amount'))}</span><input name="inc" inputmode="decimal" value="${esc(settings().taxIncome || '')}"></label><button class="btn block" type="submit" style="margin-top:12px">${esc(L('সংরক্ষণ', 'Save'))}</button></form>`);
+submits.rebSave = f => { saveSettings({ taxIncome: Number(String(f.inc.value).replace(/[,\s]/g, '')) || 0 }); closeSheet(); rerender(); };
+
+/* ---------- receipt shown right after a payment is confirmed ---------- */
+export function receipt(e, from) {
+  const l = (a, b, c = '') => `<div class="l ${c}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`;
+  sheet(`<div style="text-align:center"><div class="tic" style="--c:#2ec4a0;width:56px;height:56px;margin:0 auto 8px">${icon('check')}</div><h3>${esc(L('নিশ্চিত হয়েছে', 'Confirmed'))}</h3></div><div class="tape">${l(L('বিষয়', 'For'), e.name || '')}${from ? l(L('হিসাব', 'Account'), from) : ''}${l(L('তারিখ', 'Date'), fmtDate(e.date || todayISO()))}${l(L('অঙ্ক', 'Amount'), fmtMoney(Math.abs(e.amt)), 't')}</div>`);
+}
+
+/* ---------- safe to spend: cash at hand minus what leaves in the next 30 days ---------- */
+export function safeSpend(hand) {
+  const t = todayISO(), to = new Date(Date.parse(t) + 30 * 864e5).toISOString().slice(0, 10); let out = 0;
+  try { for (const list of flowEvents().values()) for (const e of list) if (e.amt < 0 && e.date >= t && e.date <= to) out += -e.amt; } catch { /* ignore */ }
+  return { out, safe: Math.max(0, hand - out) };
+}

@@ -26,7 +26,6 @@ import * as TaxP from './tax.js';
 import { printDoc } from '../printdoc.js';
 import { allPaper } from '../paper.js';
 import { installCard } from '../extras2.js';
-import { setSearch } from '../boost.js';
 import * as NomP from './nominee.js';
 import { addDemo, demoCount, removeDemo } from '../demo.js';
 
@@ -45,7 +44,7 @@ export const Menu = { html() {
   const tiles = isDev() ? [...TILES, DEVTILE] : TILES;
   const p = profile(), rows = activeRows(), tot = totals(rows).value;
   const head = '', nb = { calendar: alerts().length };
-  return { title: '', body: `${head}<div class="menu">${tiles.map(([to, ic, col, t, s]) => `<button class="mt" style="--c:${col}" data-act="go" data-to="${to}">${nb[to] ? `<span class="nb">${esc(fmtNum(nb[to]))}</span>` : ''}<span class="wm">${icon(ic)}</span><span class="tic" style="--c:${col}">${icon(ic)}</span><b>${esc(L(...t))}</b><small>${esc(L(...s))}</small></button>`).join('')}</div>` };
+  return { title: '', body: `${head}<div class="menu">${tiles.map(([to, ic, col, t, s]) => `<button class="mt" style="--c:${col}" data-act="go" data-to="${to}">${nb[to] ? `<span class="nb">${esc(fmtNum(nb[to]))}</span>` : ''}<span class="tic" style="--c:${col}">${icon(ic)}</span><b>${esc(L(...t))}</b><small>${esc(L(...s))}</small></button>`).join('')}</div>` };
 } };
 
 /* ---------------- Archive ---------------- */
@@ -100,7 +99,7 @@ const ICS = [[/দেখতে|Look & feel/, 'sliders'], [/কাজ ও নি�
 const iconHeads = html => html.replace(/<div class="sec"><h3>([^<]*)<\/h3><\/div>/g, (m, t) => { const h = ICS.find(([r]) => r.test(t)); return h ? `<div class="sec ic"><h3><span class="shi">${icon(h[1])}</span>${t}</h3></div>` : m; });
 export const Settings = { html() {
   const p = profile(), st = settings(), fm = st.fyStartMonth || 7, MN = L(['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'].join('|'), 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec').split('|');
-  return { title: '', body: `${setSearch()}<div class="sec"><h3>${esc(L('দেখতে', 'Look & feel'))}</h3></div><div class="card">
+  return { title: '', body: `<div class="sec"><h3>${esc(L('দেখতে', 'Look & feel'))}</h3></div><div class="card">
     <div class="set"><b>${esc(L('ভাষা', 'Language'))}</b><div class="seg" style="min-width:150px"><button data-act="setLang" data-v="bn" class="${getLang() === 'bn' ? 'on' : ''}">বাংলা</button><button data-act="setLang" data-v="en" class="${getLang() === 'en' ? 'on' : ''}">English</button></div></div>
     <div class="set"><b>${esc(L('মোড', 'Mode'))}</b><div class="seg pill" style="min-width:230px">${[['light', L('দিন', 'Light')], ['dark', L('রাত', 'Dark')], ['auto', L('অটো', 'Auto')]].map(([v, t]) => `<button data-act="setMode" data-v="${v}" class="${(p?.mode || 'light') === v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div></div>
     <div class="set"><b>${esc(L('রং', 'Colour'))}</b><div class="thm">${Object.entries(ACC).map(([k, c]) => `<button class="thb ${(p?.theme || 'emerald') === k ? 'on' : ''}" data-act="setAccent" data-v="${k}" aria-label="${esc(L(c[0], c[1]))}"><span class="swatch" style="--g:${c[2]}"></span></button>`).join('')}</div></div>

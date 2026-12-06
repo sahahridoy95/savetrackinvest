@@ -55,7 +55,7 @@ function flowTodo({ w, e }) {
 const flowGroup = list => list.length <= 2 ? list.map(flowTodo).join('') : `<details class="card"><summary><b>${esc(L(`${fmtNum(list.length)}টি লেনদেন নিশ্চিত করার অপেক্ষায়`, `${fmtNum(list.length)} transfers waiting to be confirmed`))}</b></summary><div style="margin-top:8px">${list.map(flowTodo).join('')}</div><button class="btn block" style="margin-top:8px" data-act="flAll">${icon('check')} ${esc(L('সবগুলো হয়েছে', 'All done'))}</button></details>`;
 acts.flAll = () => { for (const x of pendingFlow().filter(y => y.days !== 0)) applyFlow(x.w.a, x.e, true); rerender(); };
 const pickFlow = el => pendingFlow().find(x => x.w.a.id === el.dataset.w && x.e.key === el.dataset.k);
-acts.flOk = el => { const x = pickFlow(el); if (!x) return; applyFlow(x.w.a, x.e, true); rerender(); };
+acts.flOk = el => { const x = pickFlow(el); if (!x) return; applyFlow(x.w.a, x.e, true); rerender(); receipt(x.e, accTitle(x.w.a)); };
 acts.flNo = el => { const x = pickFlow(el); if (!x) return; applyFlow(x.w.a, x.e, false); rerender(); };
 function sipTodo(x) {
   const a = x.a, [ic, col] = typeUI('mfund');
@@ -112,7 +112,7 @@ import { secHead, dayTag, statusIcon } from '../kit.js';
 import { backupAge } from '../autobak.js';
 import { todayPrices, refreshToday } from './real.js';
 import { liabHistory } from './hub.js';
-import { healthCard, starterCard, timelineCard, benchCard, slider } from '../boost.js';
+import { receipt, healthCard, starterCard, timelineCard, benchCard, slider } from '../boost.js';
 import { inflowCard, concNote, yearEnd, renewMany, milestone, ladder, liquidCard, debtMeter } from './homex.js';
 export function html() {
   const p = profile(), list = activeRows(), t = totals(list), al = alerts().filter(i => !snoozed(i)), sd = sipDue(), pf = pendingFlow(), sf = shortfalls();

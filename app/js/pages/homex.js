@@ -9,6 +9,7 @@ import { isWallet } from '../flow.js';
 import { emo } from '../faces.js';
 import { unitNum, dayTag, secHead, statusIcon } from '../kit.js';
 import { rerender } from '../main.js';
+import { safeSpend } from '../boost.js';
 
 export const MN = [['জানু', 'Jan'], ['ফেব্রু', 'Feb'], ['মার্চ', 'Mar'], ['এপ্রিল', 'Apr'], ['মে', 'May'], ['জুন', 'Jun'], ['জুলাই', 'Jul'], ['আগস্ট', 'Aug'], ['সেপ্টে', 'Sep'], ['অক্টো', 'Oct'], ['নভে', 'Nov'], ['ডিসে', 'Dec']];
 export const inflow = () => {
@@ -97,7 +98,8 @@ export function liquidCard() {
   for (const x of activeRows()) { if (typeUI && x.a.type === 'loan') continue; const v = Math.max(0, nowOf(x).value); if (soon.has(x.a.id)) mon += v; else if (HAND.includes(x.a.type) || isWallet(x.a)) hand += v; else lock += v; }
   const tot = hand + mon + lock; if (!(tot > 0)) return '';
   const pc = v => Math.round(v / tot * 100), seg = [['h', hand, L('হাতে আছে', 'In hand')], ['m', mon, L('৩০ দিনে মিলবে', 'Within 30 days')], ['l', lock, L('মেয়াদে আটকা', 'Locked')]];
-  return `${secHead({ ic: 'wallet', title: L('টাকা কতটা হাতের কাছে', 'How reachable is it') })}<div class="card liq"><div class="liqb">${seg.filter(x => x[1] > 0).map(x => `<i class="${x[0]}" style="flex:${x[1]}"></i>`).join('')}</div>${seg.map(x => `<div class="liqr"><span class="lk ${x[0]}"></span><span class="ln">${esc(x[2])}</span><b>${unitNum(x[1])}</b><em>${esc(fmtNum(pc(x[1])))}%</em></div>`).join('')}</div>`;
+  const ss = safeSpend(hand);
+  return `${secHead({ ic: 'wallet', title: L('টাকা কতটা হাতের কাছে', 'How reachable is it') })}<div class="card liq"><div class="liqb">${seg.filter(x => x[1] > 0).map(x => `<i class="${x[0]}" style="flex:${x[1]}"></i>`).join('')}</div>${seg.map(x => `<div class="liqr"><span class="lk ${x[0]}"></span><span class="ln">${esc(x[2])}</span><b>${unitNum(x[1])}</b><em>${esc(fmtNum(pc(x[1])))}%</em></div>`).join('')}</div>${ss.out > 0 ? `<p class="mut sm" style="margin:8px 0 0">${esc(L('আগামী ৩০ দিনে যাবে ', 'Going out in 30 days '))}<b>${esc(fmtMoney(Math.round(ss.out)))}</b> · ${esc(L('নিরাপদে খরচ করা যায় ≈ ', 'Safe to spend ≈ '))}<b>${esc(fmtMoney(Math.round(ss.safe)))}</b></p>` : ''}</div>`;
 }
 
 /** debt pressure: total owed against everything owned, three plain zones */

@@ -82,7 +82,7 @@ acts.deleteAll = async () => {
 };
 
 /* ---------- share the app: link ---------- */
-export const shareHtml = () => `<div class="card" style="text-align:center"><h3 style="margin-bottom:6px">${esc(L('অ্যাপটি অন্যকে দিন', 'Share this app'))}</h3><p class="mut sm" style="margin-bottom:10px">${esc(L('লিংকটি পাঠান। খুলে “হোম স্ক্রিনে যোগ করুন” চাপলেই ইনস্টল। আপনার তথ্য যাবে না।', 'Send the link; open it and tap “Add to home screen” to install. Your data is not shared.'))}</p><div class="row2"><button class="btn soft" data-act="shareLink">${icon('share')} ${esc(L('পাঠান', 'Send'))}</button><button class="btn soft" data-act="copyLink">${icon('copy')} ${esc(L('কপি', 'Copy'))}</button></div></div>`;
+export const shareHtml = () => `<div class="card" style="text-align:center"><h3 style="margin-bottom:6px">${esc(L('অ্যাপটি অন্যকে দিন', 'Share this app'))}</h3><p class="mut sm" style="margin-bottom:10px">${esc(L('লিংকটি পাঠান। খুলে “হোম স্ক্রিনে যোগ করুন” চাপলেই ইনস্টল। আপনার তথ্য যাবে না।', 'Send the link; open it and tap “Add to home screen” to install. Your data is not shared.'))}</p><div class="row2" style="grid-template-columns:1fr"><button class="btn soft" data-act="shareLink">${icon('share')} ${esc(L('পাঠান', 'Send'))}</button></div></div>`;
 const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
 acts.copyLink = async () => { try { await navigator.clipboard.writeText(appUrl()); toast(L('লিংক কপি হয়েছে ✓', 'Link copied ✓')); } catch { toast(appUrl()); } };
 acts.shareLink = async () => { try { if (navigator.share) await navigator.share({ title: 'Save, Track, & Invest', url: appUrl() }); else await acts.copyLink(); } catch { /* cancelled */ } };
