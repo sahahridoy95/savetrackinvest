@@ -14,7 +14,7 @@ import { $, acts, submits, changes, icon, LOGO, fld, kv, sheet, closeSheet, conf
 import { loadNotes, notesHtml, updatePending, checkServerBuild } from '../update.js';
 import { autoBakCard, shieldCard } from '../autobak.js';
 import { fyOf } from '../calc.js';
-import { closedRows, profile, hiddenCount, rows, activeRows, totals } from '../data.js';
+import { closedRows, profile, hiddenCount, rows, activeRows, totals, alerts } from '../data.js';
 import { card } from './accounts.js';
 import { go, rerender, applyLook, enterProfile, lockNow } from '../main.js';
 import { bioSupported, bioEnroll, bioAuth, bioOn } from './lock.js';
@@ -42,8 +42,8 @@ const DEVTILE = ['dev', 'sliders', '#e03131', ['ডেভেলপার', 'Deve
 export const Menu = { html() {
   const tiles = isDev() ? [...TILES, DEVTILE] : TILES;
   const p = profile(), rows = activeRows(), tot = totals(rows).value;
-  const head = '';
-  return { title: '', body: `${head}<div class="menu">${tiles.map(([to, ic, col, t, s]) => `<button class="mt" data-act="go" data-to="${to}"><span class="tic" style="--c:${col}">${icon(ic)}</span><b>${esc(L(...t))}</b><small>${esc(L(...s))}</small></button>`).join('')}</div>` };
+  const head = '', nb = { calendar: alerts().length };
+  return { title: '', body: `${head}<div class="menu">${tiles.map(([to, ic, col, t, s]) => `<button class="mt" style="--c:${col}" data-act="go" data-to="${to}">${nb[to] ? `<span class="nb">${esc(fmtNum(nb[to]))}</span>` : ''}<span class="wm">${icon(ic)}</span><span class="tic" style="--c:${col}">${icon(ic)}</span><b>${esc(L(...t))}</b><small>${esc(L(...s))}</small></button>`).join('')}</div>` };
 } };
 
 /* ---------------- Archive ---------------- */
