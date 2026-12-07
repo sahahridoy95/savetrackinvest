@@ -11,7 +11,7 @@ import { analyze, assignSanchayaRates } from '../calc.js';
 import { TYPES, FREQS, HIDDEN_TYPES } from '../config.js';
 import { plan, rulesOf, combinedPeak, eligibility, SCHEME_KEYS } from '../sanchaya.js';
 import { BANKS_BD } from '../banks.js';
-import { L, fmtMoney, fmtDate, typeName } from '../i18n.js';
+import { L, fmtMoney, fmtDate, fmtNum, typeName } from '../i18n.js';
 import { esc, parseNum, todayISO, isISO, normDigits, addDays, addMonths } from '../util.js';
 import { $, acts, inputs, changes, submits, icon, fld, toast } from '../ui.js';
 import { idSel, GROUPS, typeUI, find, profile, accTitle, LIEN_TYPES, activeRows } from '../data.js';
@@ -81,7 +81,7 @@ function form() {
   const custom = !s.sanch || d.scheme === '';
   const canInt = s.rate && d.type !== 'loan' && !s.sanch, intOn = !canInt || d.hasInt !== false;
   const intSw = canInt ? `<label class="set" style="cursor:pointer"><div><b>${esc(L('সুদ / মুনাফা আছে?', 'Pays interest / profit?'))}</b><small>${esc(intOn ? L('হ্যাঁ — সুদ সংক্রান্ত তথ্য নিচে', 'Yes — interest details below') : L('না — সুদের ঘর ও কর দেখাবে না', 'No — interest and tax fields stay hidden'))}</small></div><input type="checkbox" name="hasInt" ${intOn ? 'checked' : ''} data-change="intToggle"></label>` : '';
-  const term = `<div class="fld"><span class="lb">${esc(L('মেয়াদ', 'Term'))}</span><div class="trio">${[['ty', L('বছর', 'yr')], ['tm', L('মাস', 'mo')], ['td', L('দিন', 'd')]].map(([n, u]) => `<label><input name="${n}" value="${esc(d[n])}" inputmode="decimal" placeholder="0" data-input="addPrev" autocomplete="off"><span>${u}</span></label>`).join('')}</div></div><div class="fld"><span class="lb">${esc(L('অথবা মেয়াদ শেষের তারিখ', 'Or the maturity date'))}</span><input type="date" name="matd" data-input="matFromDate" value="${esc(matOf(d.start, d.ty, d.tm, d.td))}"></div>`;
+  const term = `<div class="fld"><span class="lb">${esc(L('মেয়াদ', 'Term'))}</span><div class="trio">${[['ty', L('বছর', 'yr')], ['tm', L('মাস', 'mo')], ['td', L('দিন', 'd')]].map(([n, u]) => `<label><input name="${n}" value="${esc(d[n])}" inputmode="decimal" placeholder="0" data-input="addPrev" autocomplete="off"><span>${u}</span></label>`).join('')}</div><div class="chips" style="margin-top:8px">${[3, 6, 12, 24, 36, 60].map(m => `<button type="button" class="chip" data-act="termPick" data-m="${m}">${esc(fmtNum(m, 0))} ${esc(L('মাস', 'mo'))}</button>`).join('')}</div></div><div class="fld"><span class="lb">${esc(L('অথবা মেয়াদ শেষের তারিখ', 'Or the maturity date'))}</span><input type="date" name="matd" data-input="matFromDate" value="${esc(matOf(d.start, d.ty, d.tm, d.td))}"></div>`;
   return `<div class="steps"><i class="on"></i><i class="on"></i></div>
   <div class="row" style="margin-bottom:14px"><span class="tcard" style="width:auto;display:flex;gap:10px;align-items:center;cursor:default;box-shadow:none;padding:8px 14px 8px 8px"><span class="tic" style="--c:${col};margin:0;width:34px;height:34px">${icon(ic)}</span><b>${esc(typeName(d.type))}</b>${hintBtn(d.type)}</span>${editing ? '' : `<button class="link" data-act="changeKind">${esc(L('বদলান', 'Change'))}</button>`}</div>
   <form id="addForm" data-submit="addSave" autocomplete="off" novalidate>
@@ -255,3 +255,5 @@ function wizard() {
     i = Math.max(0, Math.min(groups.length - 1, i + d)); show(); });
   show();
 }
+
+acts.termPick = el => { const f = el.closest('form'), m = Number(el.dataset.m); if (!f) return; f.ty.value = m >= 12 && m % 12 === 0 ? m / 12 : ''; f.tm.value = m >= 12 && m % 12 === 0 ? '' : m; f.td.value = ''; f.ty.dispatchEvent(new Event('input', { bubbles: true })); };

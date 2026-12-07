@@ -131,3 +131,29 @@ export function safeSpend(hand) {
   try { for (const list of flowEvents().values()) for (const e of list) if (e.amt < 0 && e.date >= t && e.date <= to) out += -e.amt; } catch { /* ignore */ }
   return { out, safe: Math.max(0, hand - out) };
 }
+
+/* ---------- shares & funds: heat-map of holdings, dividend calendar ---------- */
+const MKT = ['share', 'mfund'];
+export function heatCard() {
+  const rows = activeRows().filter(x => MKT.includes(x.a.type) && x.r.prog && x.r.prog.cost > 0).map(x => ({ x, v: Math.max(1, nowOf(x).value), pc: x.r.prog.pl / x.r.prog.cost * 100 })).sort((p, q) => q.v - p.v).slice(0, 12);
+  if (rows.length < 2) return '';
+  const tot = rows.reduce((s, r) => s + r.v, 0);
+  return `<section class="card"><b>${esc(L('হিট-ম্যাপ', 'Heat-map'))}</b><div class="heat">${rows.map(r => { const k = Math.min(70, 18 + Math.abs(r.pc) * 3), c = r.pc >= 0 ? 'var(--ok)' : 'var(--bad)'; return `<button data-act="go" data-to="a/${esc(r.x.a.id)}" style="flex:${Math.max(8, Math.round(r.v / tot * 100))} 1 ${r.v / tot > 0.2 ? 38 : 22}%;background-color:color-mix(in srgb,${c} ${k}%,var(--solid))"><b>${esc(String(r.x.a.nick || r.x.a.bank || r.x.a.type).slice(0, 14))}</b><small>${r.pc >= 0 ? '▲' : '▼'} ${esc(fmtNum(Math.abs(r.pc).toFixed(1)))}%</small></button>`; }).join('')}</div></section>`;
+}
+export function divCal() {
+  const now = new Date(), months = []; for (let k = 11; k >= 0; k--) { const d = new Date(now.getFullYear(), now.getMonth() - k, 1); months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`); }
+  const amt = Object.fromEntries(months.map(m => [m, 0])); let exp = 0, any = false;
+  for (const x of activeRows()) { if (!MKT.includes(x.a.type)) continue; for (const d of x.a.divs || []) { const m = String(d.d || '').slice(0, 7); if (m in amt && d.mode !== 'cip') { amt[m] += (Number(d.amt) || 0) - (Number(d.tax) || 0); any = true; } } if (x.a.x?.div?.pct) exp += (Number(x.a.principal) || 0) * x.a.x.div.pct / 100; }
+  if (!any && !exp) return '';
+  const mx = Math.max(1, ...Object.values(amt)), MS = L('জা,ফে,মা,এ,মে,জু,জু,আ,সে,অ,ন,ডি', 'J,F,M,A,M,J,J,A,S,O,N,D').split(',');
+  return `<section class="card"><b>${esc(L('লভ্যাংশ ক্যালেন্ডার', 'Dividend calendar'))}</b><div class="dcal">${months.map(m => `<div><i style="height:${Math.max(3, Math.round(amt[m] / mx * 56))}px;${amt[m] ? '' : 'background-color:var(--line)'}"></i><small>${esc(MS[Number(m.slice(5)) - 1])}</small></div>`).join('')}</div>${exp ? `<p class="mut sm" style="margin:6px 0 0">${esc(L('প্রত্যাশিত বার্ষিক লভ্যাংশ ≈ ', 'Expected yearly dividend ≈ '))}<b>${esc(fmtMoney(Math.round(exp)))}</b></p>` : ''}</section>`;
+}
+
+/* ---------- loan: how the rate changed over time (step line) ---------- */
+export function rateStep(a) {
+  const h = (a.rateHist || []).slice().sort((p, q) => p.from.localeCompare(q.from)); if (!h.length) return '';
+  const pts = [{ d: a.start, r: Number(a.rate) || 0 }, ...h.map(x => ({ d: x.from, r: Number(x.rate) || 0 }))].filter(p => p.d), t0 = Date.parse(pts[0].d), t1 = Math.max(Date.parse(todayISO()), Date.parse(pts[pts.length - 1].d) + 864e5 * 30), W = 300, H = 70;
+  const rs = pts.map(p => p.r), lo = Math.min(...rs) - 0.5, hi = Math.max(...rs) + 0.5, X = d => 8 + (Date.parse(d) - t0) / (t1 - t0 || 1) * (W - 16), Y = r => H - 12 - (r - lo) / (hi - lo || 1) * (H - 26);
+  let d = `M${X(pts[0].d)},${Y(pts[0].r)}`; for (let i = 1; i < pts.length; i++) d += ` H${X(pts[i].d)} V${Y(pts[i].r)}`; d += ` H${W - 8}`;
+  return `<svg class="rstep" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--ac)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${pts.map(p => `<circle cx="${X(p.d)}" cy="${Y(p.r)}" r="3.5" fill="var(--ac)"/>`).join('')}</svg>`;
+}

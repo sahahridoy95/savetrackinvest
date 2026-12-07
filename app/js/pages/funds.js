@@ -15,6 +15,7 @@ import { BANKS_BD } from '../banks.js';
 import { go, rerender } from '../main.js';
 import { undoBar } from './detail.js';
 import { xCard } from '../extras4.js';
+import { heatCard, divCal } from '../boost.js';
 
 const col = typeUI('mfund')[1], n$ = v => { const x = parseNum(normDigits(String(v ?? ''))); return Number.isFinite(x) ? x : NaN; };
 /** annualised return (XIRR) from the dated buys and today's value; null when it can't be worked out */
@@ -44,7 +45,7 @@ export const Funds = { html() {
       <div style="margin-top:10px">${g.rows.map(x => { const n = nowOf(x), pr = x.a.type === 'tbill' ? null : x.r.prog; return `<button class="acc" style="--tc:${col};margin:0 0 8px" data-act="go" data-to="a/${esc(x.a.id)}"><div class="hd">${bankBadge(x.a)}<div class="nm"><b>${esc(accTitle(x.a))}</b><small>${esc(x.a.bank || '')} · ${esc(x.a.type === 'tbill' ? (x.r.maturity ? L('মেয়াদ ', 'Matures ') + fmtDate(x.r.maturity) : L('ট্রেজারি', 'Treasury')) : x.a.type === 'share' ? L('শেয়ার', 'Shares') : x.a.fundMode === 'sip' ? 'SIP' : L('এককালীন', 'Lump sum'))}</small></div><div class="am"><b>${esc(fmtMoney(Math.round(n.value)))}</b>${pr && pr.cost > 0 && pr.price > 0 && x.a.type !== 'tbill' ? pill(pr.pct) : ''}</div></div></button>`; }).join('')}</div>
 </section>`;
   }).join('');
-  return { title: '', body: hero + `<div class="sec"><h3>${esc(L('BO অ্যাকাউন্ট ও ফান্ড', 'BO accounts & funds'))}</h3></div>` + bar + (list || `<div class="card empty"><p class="mut">${esc(L('এই ফিল্টারে কিছু মেলেনি।', 'Nothing matches this filter.'))}</p></div>`) + `<button class="btn soft block" data-act="go" data-to="navs" style="margin-top:6px">${icon('trend')} ${esc(L('সব ফান্ডের NAV একসাথে', 'Update all NAVs'))}</button>` };
+  return { title: '', body: hero + `<div class="sec"><h3>${esc(L('BO অ্যাকাউন্ট ও ফান্ড', 'BO accounts & funds'))}</h3></div>` + bar + heatCard() + divCal() + (list || `<div class="card empty"><p class="mut">${esc(L('এই ফিল্টারে কিছু মেলেনি।', 'Nothing matches this filter.'))}</p></div>`) + `<button class="btn soft block" data-act="go" data-to="navs" style="margin-top:6px">${icon('trend')} ${esc(L('সব ফান্ডের NAV একসাথে', 'Update all NAVs'))}</button>` };
 } };
 
 /* ---------- add / edit fund ---------- */

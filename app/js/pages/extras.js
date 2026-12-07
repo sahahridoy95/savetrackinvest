@@ -3,7 +3,7 @@ import { S, live, put, remove, settings, saveSettings } from '../store.js';
 import { L, fmtMoney, fmtDate, fmtNum, fmtPct, typeName } from '../i18n.js';
 import { esc, todayISO, parseNum, normDigits } from '../util.js';
 import { $, acts, inputs, changes, submits, icon, fld, sheet, closeSheet, confirmSheet, toast } from '../ui.js';
-import { lienMap, activeRows, find, nowOf, accTitle, bankShort, profile, rows, bankBadge, instOf } from '../data.js';
+import { totals, lienMap, activeRows, find, nowOf, accTitle, bankShort, profile, rows, bankBadge, instOf } from '../data.js';
 import { isWallet, balanceOf } from '../flow.js';
 import { earlyCalc } from './detail.js';
 import { snapNow } from '../snap.js';
@@ -82,7 +82,7 @@ acts.deleteAll = async () => {
 };
 
 /* ---------- share the app: link ---------- */
-export const shareHtml = () => `<div class="card" style="text-align:center"><h3 style="margin-bottom:6px">${esc(L('অ্যাপটি অন্যকে দিন', 'Share this app'))}</h3><p class="mut sm" style="margin-bottom:10px">${esc(L('লিংকটি পাঠান। খুলে “হোম স্ক্রিনে যোগ করুন” চাপলেই ইনস্টল। আপনার তথ্য যাবে না।', 'Send the link; open it and tap “Add to home screen” to install. Your data is not shared.'))}</p><div class="row2" style="grid-template-columns:1fr"><button class="btn soft" data-act="shareLink">${icon('share')} ${esc(L('পাঠান', 'Send'))}</button></div></div>`;
+export const shareHtml = () => `<div class="card" style="text-align:center"><h3 style="margin-bottom:6px">${esc(L('অ্যাপটি অন্যকে দিন', 'Share this app'))}</h3><p class="mut sm" style="margin-bottom:10px">${esc(L('লিংকটি পাঠান। খুলে “হোম স্ক্রিনে যোগ করুন” চাপলেই ইনস্টল। আপনার তথ্য যাবে না।', 'Send the link; open it and tap “Add to home screen” to install. Your data is not shared.'))}</p><div class="row2" style="grid-template-columns:1fr"><button class="btn soft" data-act="shareLink">${icon('share')} ${esc(L('পাঠান', 'Send'))}</button><button class="btn soft" data-act="famSnap">${icon('users')} ${esc(L('পরিবারের জন্য সারাংশ (শুধু দেখার)', 'Family summary (view only)'))}</button></div></div>`;
 const appUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
 acts.copyLink = async () => { try { await navigator.clipboard.writeText(appUrl()); toast(L('লিংক কপি হয়েছে ✓', 'Link copied ✓')); } catch { toast(appUrl()); } };
 acts.shareLink = async () => { try { if (navigator.share) await navigator.share({ title: 'Save, Track, & Invest', url: appUrl() }); else await acts.copyLink(); } catch { /* cancelled */ } };
@@ -150,3 +150,12 @@ acts.weekHide = () => { const t = todayISO(), dow = new Date(t + 'T00:00:00Z').g
 
 export const headBadge = a => `<button class="lgb" data-act="logoSheet" data-id="${esc(a.id)}" aria-label="${esc(L('লোগো / ছবি', 'Logo / picture'))}">${bankBadge(a, 'lg')}<i>${icon('upload')}</i></button>`;
 export const nameEditBtn = () => '';
+
+acts.famSnap = async () => {
+  const rows = activeRows(), tt = totals(), P = profile();
+  const li = rows.map(x => `<tr><td>${esc(x.a.nick || x.a.bank || x.a.type)}</td><td>${esc(x.a.type)}</td><td style="text-align:right">${esc(fmtMoney(Math.round(nowOf(x).value)))}</td></tr>`).join('');
+  const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(P?.name || '')} — ${esc(L('সারাংশ', 'Summary'))}</title><style>body{font:16px system-ui;margin:0;padding:18px;background:#f5f6fa;color:#1b2033}h1{font-size:1.2rem}.c{background:#fff;border-radius:16px;padding:14px;margin:12px 0}table{width:100%;border-collapse:collapse}td{padding:8px 4px;border-bottom:1px solid #e6e8f0}small{color:#667}</style><h1>${esc(P?.name || '')}</h1><small>${esc(L('এই ফাইলটি ', 'Snapshot of '))}${esc(fmtDate(todayISO()))}${esc(L(' তারিখের ছবি — শুধু দেখার জন্য, লাইভ নয়, কোনো পিন/গোপন তথ্য নেই।', ' — view only, not live, no PIN or secrets.'))}</small><div class="c"><small>${esc(L('মোট জমা', 'Total'))}</small><br><b style="font-size:1.6rem">${esc(fmtMoney(Math.round(tt.value ?? tt.total ?? 0)))}</b></div><div class="c"><table>${li}</table></div>`;
+  const file = new File([html], 'summary-' + todayISO() + '.html', { type: 'text/html' });
+  try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: file.name }); return; } } catch { return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(L('ফাইল নামানো হয়েছে ✓', 'Downloaded ✓'));
+};

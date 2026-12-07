@@ -94,7 +94,7 @@ function header() {
     return `<header class="top"><button class="brandmark" data-act="homeRefresh" aria-label="${esc(L('হোমে যান', 'Go home'))}">${LOGO(34)}<b class="gold">Save, Track, &amp; Invest</b><i id="sdot" class="sdot"></i></button>
       <button class="ib" data-act="toggleHide" aria-label="${esc(L('অঙ্ক লুকান', 'Hide amounts'))}">${icon(isHidden() ? 'eyeoff' : 'eye')}</button>
       <button class="ib" data-act="openSearch" aria-label="${esc(L('খুঁজুন', 'Search'))}">${icon('search')}</button>
-      <button class="avatar" data-act="go" data-to="profiles" aria-label="${esc(L('প্রোফাইল', 'Profile'))}" style="${p?.photo ? `background:url(${esc(p.photo)}) center/cover;color:transparent` : ''}">${esc([...name][0] || '?')}</button></header>`;
+      <button class="avatar" data-act="go" data-to="profiles" aria-label="${esc(L('প্রোফাইল', 'Profile'))}" style="${p?.photo ? `background:url(${esc(p.photo)}) center/cover;color:transparent` : p?.color ? `background:${esc(p.color)};color:#fff` : ''}">${esc([...name][0] || '?')}</button></header>`;
   }
   return `<header class="top"><button class="ib" data-act="back" aria-label="${esc(L('পেছনে', 'Back'))}">${icon('back')}</button><div class="ttl" id="pgTitle"></div><button class="ib bare" data-act="homeRefresh" aria-label="${esc(L('হোমে যান', 'Go home'))}">${LOGO(28)}</button></header>`;
 }

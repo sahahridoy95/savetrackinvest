@@ -50,3 +50,4 @@ html[data-scheme=dark] .card .card,html[data-scheme=dark] .sheet .card{backgroun
 .chips .chip{box-shadow:none}.chips{padding:2px 0}
 .pn{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 10px}.pn .ib{width:34px;height:34px;padding:0}.pn .ib.off{visibility:hidden}.pn small{min-width:44px;text-align:center}
 .pib{display:flex;gap:2px;height:10px;border-radius:6px;overflow:hidden;margin:10px 0}.pib i{display:block;min-width:3px}.dt{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.pcols{display:flex;gap:8px;flex-wrap:wrap}.pcol i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:2px solid transparent;font-style:normal;font-weight:800;font-size:.8rem;color:var(--mut);background-color:var(--soft)}.pcol input:checked+i{border-color:var(--ink);box-shadow:0 0 0 2px var(--solid) inset}
