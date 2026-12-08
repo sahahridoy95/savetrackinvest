@@ -1,1 +1,1 @@
-{"bn": ["ডিজাইন আরও সুন্দর ও পরিষ্কার", "ছোটখাটো ভুল ঠিক করা হয়েছে", "নতুন ঘর ও হিসাব যোগ হয়েছে"], "en": ["UI/UX improvements", "Bug fixes", "New fields and calculations added"], "v": "1.0.0"}
+{"bn": ["মিউচুয়াল ফান্ডের ইউনিট ও লাভ-ক্ষতির হিসাব ঠিক হয়েছে", "ফান্ড কিনলে লিংক করা সেভিংস থেকে টাকা কাটে", "সম্পদের গ্রাফের প্রতিটি লাইনে মান দেখা যায়"], "en": ["Fund units and gain/loss now calculate correctly", "Fund purchases are deducted from the linked savings account", "Every dotted line on the wealth chart shows its value"], "v": "1.0.1"}

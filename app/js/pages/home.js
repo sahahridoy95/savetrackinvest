@@ -170,8 +170,7 @@ export function tri(pts, { W = 300, H = 150 } = {}) {
   const X = i => padL + i * (W - padL - padR) / Math.max(1, pts.length - 1), Y = v => padT + (H - padT - padB) * (1 - (v - lo) / span);
   const path = vs => vs.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
   const LN = [['#9cc8ff', L('সম্পদ', 'Assets'), pts.map(p => p.v)], ['#7ee8b0', L('নিট', 'Net'), net], ['#ffb38a', L('দায়', 'Debt'), dl]], n = pts.length - 1;
-  const tk = niceTicks(lo, hi, 3), mid = tk.length > 1 ? (tk[1] - tk[0]) / 2 : 0, minor = mid ? [tk[0] - mid, ...tk.map(v => v + mid)].filter(v => v >= lo && v <= hi).map(v => `<line x1="${padL}" x2="${W - padR + 4}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="gl gm"/>`).join('') : '';
-  const grid = minor + tk.map(v => `<line x1="${padL}" x2="${W - padR + 4}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="gl"/><text x="${padL - 5}" y="${(Y(v) + 3.5).toFixed(1)}" class="gt" text-anchor="end">${esc(fmtShort(v))}</text>`).join('');
+  const grid = niceTicks(lo, hi, 7).map(v => `<line x1="${padL}" x2="${W - padR + 4}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="gl"/><text x="${padL - 5}" y="${(Y(v) + 3.5).toFixed(1)}" class="gt" text-anchor="end">${esc(fmtShort(v))}</text>`).join('');
   const ends = LN.map(([c, t, vs]) => ({ c, t, y: Y(vs[n]), v: vs[n] })).sort((a, b) => a.y - b.y);
   let prev = -99; for (const e of ends) { e.ly = Math.max(e.y, prev + 12); prev = e.ly; }
   const lab = ends.map(e => `<circle cx="${X(n).toFixed(1)}" cy="${e.y.toFixed(1)}" r="3.4" fill="${e.c}"/><text x="${(X(n) + 8).toFixed(1)}" y="${(e.ly + 4).toFixed(1)}" fill="${e.c}" font-size="10.5" font-weight="700">${esc(e.t)}</text>`).join('');
