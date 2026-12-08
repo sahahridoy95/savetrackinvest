@@ -345,7 +345,17 @@ function analyzeMarket(acc, ctx, out, P, start) {
     if (!l.sell) { if (!(u > 0)) { missing++; unk += amt + fee; } units += u; cost += amt + fee; flows.push({ d: l.d, v: -(amt + fee) }); if (u > 0) fifo.push({ d: l.d, u }); }
     else { const avg = units > 0 ? cost / units : 0, sold = Math.min(u, units); cost -= avg * sold; units -= sold; realized += amt - fee - avg * sold; flows.push({ d: l.d, v: amt - fee }); let k = sold; while (k > 1e-9 && fifo.length) { const t = Math.min(k, fifo[0].u); fifo[0].u -= t; k -= t; if (fifo[0].u <= 1e-9) fifo.shift(); } }
   }
-  if (num(acc.unitsOver) > 0) { units = num(acc.unitsOver); fifo.length = 0; fifo.push({ d: lots[0]?.d || start, u: units }); unk = 0; missing = 0; }   // units typed by the user cover every buy, so none is left out of the gain
+  const uo = num(acc.unitsOver);
+  if (uo > 0) {
+    const first = lots[0]?.d || start;
+    if (acc.unitsOverAt) {   // the user typed the total on that day: only trades after it are added on top
+      units = uo; fifo.length = 0; fifo.push({ d: first, u: uo }); unk = 0; missing = 0;
+      for (const l of lots) { if (!(l.d > acc.unitsOverAt)) continue; const amt = num(l.amt), fee = num(l.fee), u = num(l.units) || (num(l.price) > 0 ? amt / num(l.price) : 0);
+        if (!l.sell) { if (u > 0) { units += u; fifo.push({ d: l.d, u }); } else { missing++; unk += amt + fee; } } else { const sold = Math.min(u, units); units -= sold; let k = sold; while (k > 1e-9 && fifo.length) { const q = Math.min(k, fifo[0].u); fifo[0].u -= q; k -= q; if (fifo[0].u <= 1e-9) fifo.shift(); } } }
+    } else if (missing > 0) {   // older entries: the typed total stands in for the buys that have no units; buys that do have units are added on top
+      units += uo; fifo.unshift({ d: first, u: uo }); unk = 0; missing = 0;
+    } else { units = uo; fifo.length = 0; fifo.push({ d: first, u: units }); unk = 0; missing = 0; }
+  }
   const price = num(acc.price), known = units > 0 && price > 0;
   /* exit fee: units still inside the fee window (bought less than N months ago) */
   const xm = num(acc.exitMonths), xv = num(acc.exitVal); let exit = null;

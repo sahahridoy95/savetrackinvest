@@ -1,0 +1,89 @@
+// Run:  node --test tests/
+// Independent hand-calculated checks for the money maths (accounts, funds, lend/borrow, cards).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { analyze, accrue, instCount } from '../app/js/calc.js';
+import { DEFAULT_SETTINGS } from '../app/js/config.js';
+import * as LN from '../app/js/loancalc.js';
+import * as CC from '../app/js/cardcalc.js';
+
+const settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+const ctx = today => ({ today, settings });
+const near = (a, b, tol = 0.02, msg = '') => assert.ok(Math.abs(a - b) <= tol, `${msg} expected ${b}, got ${a}`);
+
+test('FDR: 1 year, quarterly compounding', () => {
+  const r = analyze({ id: 'f', type: 'fdr', principal: 100000, rate: 10, start: '2026-01-01', term: { y: 1 }, freq: 'quarterly' }, ctx('2026-12-08'));
+  near(r.deposit, 100000);
+  near(r.deposit + r.interest, 100000 * Math.pow(1.025, 4), 1, 'maturity value');
+  near(r.tax, r.interest * r.taxRate / 100, 1, 'tax on interest');
+  assert.equal(r.maturity, '2027-01-01');
+});
+
+test('accrue: monthly compounding for 12 months', () => near(accrue(100000, 12, '2026-01-01', '2027-01-01', 'monthly'), 100000 * Math.pow(1.01, 12), 0.5));
+
+test('DPS: instalment count and deposit', () => {
+  assert.equal(instCount({ y: 1 }), 12);
+  const r = analyze({ id: 'd', type: 'dps', principal: 5000, rate: 8, start: '2026-01-05', term: { y: 1 }, freq: 'monthly' }, ctx('2026-12-08'));
+  near(r.deposit, 60000);
+  assert.ok(r.interest > 0 && r.interest < 60000 * 0.08, 'interest must be below a full year on the whole deposit');
+});
+
+/* ---- mutual funds / shares: units, value, gain ---- */
+const fund = (extra = {}) => ({ id: 'm', type: 'mfund', start: '2026-09-14', principal: 0, price: 15.73, priceDate: '2026-12-08', ...extra });
+const mk = a => analyze(a, ctx('2026-12-08')).prog;
+
+test('fund: every buy has units -> value = units x NAV, gain = value - cost', () => {
+  const p = mk(fund({ lots: [{ d: '2026-09-14', amt: 2000, units: 125 }, { d: '2026-10-05', amt: 2000, units: 120 }, { d: '2026-12-07', amt: 2000, units: 127, price: 15.75 }] }));
+  near(p.units, 372, 0.001); near(p.cost, 6000); near(p.value, 372 * 15.73); near(p.pl, 372 * 15.73 - 6000);
+});
+
+test('fund: buy with amount + NAV but no units -> units = amount / NAV', () => {
+  const p = mk(fund({ lots: [{ d: '2026-12-07', amt: 2000, price: 16 }] }));
+  near(p.units, 125, 0.001);
+});
+
+test('fund: typed total units (older entries) + a new buy with units -> the new units are ADDED (the Dec-2026 bug)', () => {
+  const lots = [{ d: '2026-09-14', amt: 2000 }, { d: '2026-10-05', amt: 2000 }, { d: '2026-11-05', amt: 2000 }, { d: '2026-12-07', amt: 2000, units: 127, price: 15.75 }];
+  const p = mk(fund({ lots, unitsOver: 387 }));
+  near(p.units, 514, 0.001, 'units'); near(p.cost, 8000); near(p.value, 514 * 15.73);
+  assert.ok(p.pl > -100, 'a flat NAV must not look like a 24% loss');
+});
+
+test('fund: typed total on a date -> only later trades are added', () => {
+  const lots = [{ d: '2026-09-14', amt: 2000, units: 100 }, { d: '2026-12-07', amt: 2000, units: 127 }];
+  assert.equal(mk(fund({ lots, unitsOver: 300, unitsOverAt: '2026-12-01' })).units, 427);
+  assert.equal(mk(fund({ lots, unitsOver: 300, unitsOverAt: '2026-12-07' })).units, 300);
+});
+
+test('fund: units without NAV are left out of the gain, valued at cost', () => {
+  const p = mk(fund({ lots: [{ d: '2026-09-14', amt: 2000, units: 100 }, { d: '2026-12-07', amt: 2000 }] }));
+  near(p.value, 100 * 15.73 + 2000); near(p.pl, 100 * 15.73 - 2000);
+});
+
+test('fund: selling reduces units and books realised gain', () => {
+  const p = mk(fund({ lots: [{ d: '2026-09-14', amt: 2000, units: 100 }, { d: '2026-12-01', amt: 1000, units: 40, sell: true }] }));
+  near(p.units, 60, 0.001); near(p.realized, 1000 - 40 * 20, 0.01);
+});
+
+/* ---- lend / borrow ---- */
+const loan = { dir: 'lend', person: 'A', amount: 10000, date: '2026-01-01', tx: [] };
+test('lend: balance, given, back', () => {
+  const l = { ...loan, tx: [{ id: 1, d: '2026-02-01', amt: 3000, k: 'back' }, { id: 2, d: '2026-03-01', amt: 2000, k: 'more' }, { id: 3, d: '2026-04-01', amt: 500, k: 'off' }] };
+  assert.equal(LN.given(l), 12000); assert.equal(LN.back(l), 3000); assert.equal(LN.off(l), 500); assert.equal(LN.balance(l), 8500);
+});
+test('lend: balance never negative and respects the date', () => {
+  const l = { ...loan, tx: [{ id: 1, d: '2026-02-01', amt: 15000, k: 'back' }] };
+  assert.equal(LN.balance(l), 0); assert.equal(LN.balance(l, '2026-01-15'), 10000);
+});
+test('lend: simple interest on the running balance', () => {
+  const l = { ...loan, rate: 12, tx: [{ id: 1, d: '2026-07-01', amt: 5000, k: 'back' }] };
+  const days1 = 181, days2 = 184;   // 1 Jan -> 1 Jul, 1 Jul -> 1 Jan 2027
+  near(LN.interest(l, '2027-01-01'), Math.round(10000 * 0.12 / 365 * days1 + 5000 * 0.12 / 365 * days2), 1);
+  assert.equal(LN.interest({ ...loan }, '2027-01-01'), 0);
+});
+
+/* ---- cards ---- */
+test('card: outstanding and available limit', () => {
+  const c = { limit: 100000, tx: [{ amt: 30000 }, { amt: -5000 }], emis: [] };
+  assert.equal(CC.outstanding(c), 25000); assert.equal(CC.available(c, '2026-12-08'), 75000);
+});
