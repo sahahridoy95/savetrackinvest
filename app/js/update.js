@@ -29,7 +29,6 @@ const backupBeforeUpdate = async () => {
   } catch { /* never block an update */ }
 };
 acts.applyUpdate = async el => { el.disabled = true; el.textContent = '…'; await safetyCopy(); await backupBeforeUpdate(); await hardRefresh(); };
-acts.fixCache = async () => { await safetyCopy(); toast(L('ঠিক করা হচ্ছে…', 'Fixing…')); await hardRefresh(); };
 let pending = null;   // { build, notes } when a newer version is on the server
 export const updatePending = () => pending;
 export async function loadNotes(fresh = true) {

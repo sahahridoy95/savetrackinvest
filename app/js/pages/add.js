@@ -62,7 +62,6 @@ export function html(id) {
 export function startCopy(a) { editing = null; draft = { ...toDraft(a), accNo: '', start: todayISO() }; step = 2; }
 const recent = () => { try { return JSON.parse(localStorage.getItem('sti_recent') || '[]'); } catch { return []; } };
 const noteRecent = k => { try { localStorage.setItem('sti_recent', JSON.stringify([k, ...recent().filter(x => x !== k)].slice(0, 3))); } catch {} };
-inputs.kindFind = el => { const q = el.value.trim().toLowerCase(); document.querySelectorAll('.kinds .kind').forEach(b => { b.style.display = !q || b.textContent.toLowerCase().includes(q) ? '' : 'none'; }); document.querySelectorAll('.kinds').forEach(g => { const h = g.previousElementSibling; const any = [...g.children].some(b => b.style.display !== 'none'); g.style.display = any ? '' : 'none'; if (h && h.classList.contains('sec')) h.style.display = any ? '' : 'none'; }); };
 acts.pickKind = el => { const k = el.dataset.k; noteRecent(k); if (k === 'mfund' || k === 'share') { go('funds'); acts.fundKind({ dataset: { k, bo: '' } }); return; } draft = fresh(k); step = 2; rerender(); };
 acts.changeKind = () => { draft = null; step = 1; try { localStorage.removeItem('sti_draft'); } catch { /* ignore */ } rerender(); };
 

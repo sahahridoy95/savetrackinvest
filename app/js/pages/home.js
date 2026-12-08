@@ -112,7 +112,7 @@ import { secHead, dayTag, statusIcon } from '../kit.js';
 import { backupAge } from '../autobak.js';
 import { todayPrices, refreshToday } from './real.js';
 import { liabHistory } from './hub.js';
-import { receipt, healthCard, starterCard, timelineCard, benchCard, slider } from '../boost.js';
+import { receipt, starterCard, slider } from '../boost.js';
 import { inflowCard, concNote, yearEnd, renewMany, milestone, ladder, liquidCard, debtMeter } from './homex.js';
 export function html() {
   const p = profile(), list = activeRows(), t = totals(list), al = alerts().filter(i => !snoozed(i)), sd = sipDue(), pf = pendingFlow(), sf = shortfalls();
@@ -133,7 +133,7 @@ export function html() {
     ${n2 ? sf2.map(shortTodo).join('') + flowGroup(pf2) + sd2.map(sipTodo).join('') + al2.map(todo).join('') : ''}
     ${(() => { const d = backupAge(); return d === null || d >= 7 ? `<button class="card tapcard bknudge" data-act="go" data-to="backup">${statusIcon('soon')}<div><b>${esc(L('ব্যাকআপ নেওয়ার সময়', 'Time for a backup'))}</b><small class="mut">${esc(d === null ? L('এখনো কোনো ব্যাকআপ নেই', 'No backup yet') : L(`শেষ ব্যাকআপ ${fmtNum(d)} দিন আগে`, `Last backup ${fmtNum(d)} days ago`))}</small></div><span class="gnx">${icon('next')}</span></button>` : ''; })()}${!tdl.length && !n2 ? `<div class="card calm">${statusIcon('done')}<div><b>${esc(L('আজ কোনো কাজ নেই', 'Nothing to do today'))}</b><small class="mut">${esc(L('সব ঠিকঠাক চলছে — নিশ্চিন্তে থাকুন', 'All is in order — relax'))}</small></div></div>` : ''}${soonStrip()}${infos.slice(0, 2).join('')}${incompleteHint()}
     ${starterCard()}${clsCard()}
-    ${inflowCard()}${liquidCard()}${healthCard(liabHistory([todayISO()])[0] || 0)}${timelineCard()}${benchCard()}${debtMeter(t.value, liabHistory([todayISO()])[0] || 0)}${secHead({ ic: 'layers', title: L('কোথায় রাখা আছে', 'Where it sits'), to: 'chart/alloc' })}<button class="tapcard" data-act="go" data-to="chart/alloc" style="display:block;width:100%;padding:0;background:none;border:0;text-align:inherit;color:inherit">${allocBar(t)}</button>${hiddenCount() ? note(hiddenCount()) : ''}`;
+    ${inflowCard()}${liquidCard()}${debtMeter(t.value, liabHistory([todayISO()])[0] || 0)}${secHead({ ic: 'layers', title: L('কোথায় রাখা আছে', 'Where it sits'), to: 'chart/alloc' })}<button class="tapcard" data-act="go" data-to="chart/alloc" style="display:block;width:100%;padding:0;background:none;border:0;text-align:inherit;color:inherit">${allocBar(t)}</button>${hiddenCount() ? note(hiddenCount()) : ''}`;
   return { title: '', body, after: el => { bindEarn(el); refreshToday(); } };
 }
 const incompleteHint = () => { if ((dev.get().hintHide || '') > todayISO()) return ''; const bad = activeRows().filter(x => completeness(x.a).pct < 70); return bad.length ? `<div class="card hintc"><button class="x" data-act="hintHide" aria-label="x">${icon('x')}</button><button class="hl" data-act="go" data-to="a/${esc(bad[0].a.id)}"><b>${esc(L(`${fmtNum(bad.length)}টি হিসাবের তথ্য অসম্পূর্ণ`, `${bad.length} account(s) need more details`))}</b><small class="mut">${esc(L('নমিনি, হিসাব নম্বর ইত্যাদি যোগ করে নিন', 'Add nominee, account number etc.'))}</small></button></div>` : ''; };
@@ -170,7 +170,8 @@ export function tri(pts, { W = 300, H = 150 } = {}) {
   const X = i => padL + i * (W - padL - padR) / Math.max(1, pts.length - 1), Y = v => padT + (H - padT - padB) * (1 - (v - lo) / span);
   const path = vs => vs.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
   const LN = [['#9cc8ff', L('সম্পদ', 'Assets'), pts.map(p => p.v)], ['#7ee8b0', L('নিট', 'Net'), net], ['#ffb38a', L('দায়', 'Debt'), dl]], n = pts.length - 1;
-  const grid = niceTicks(lo, hi, 3).map(v => `<line x1="${padL}" x2="${W - padR + 4}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="gl"/><text x="${padL - 5}" y="${(Y(v) + 3.5).toFixed(1)}" class="gt" text-anchor="end">${esc(fmtShort(v))}</text>`).join('');
+  const tk = niceTicks(lo, hi, 3), mid = tk.length > 1 ? (tk[1] - tk[0]) / 2 : 0, minor = mid ? [tk[0] - mid, ...tk.map(v => v + mid)].filter(v => v >= lo && v <= hi).map(v => `<line x1="${padL}" x2="${W - padR + 4}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="gl gm"/>`).join('') : '';
+  const grid = minor + tk.map(v => `<line x1="${padL}" x2="${W - padR + 4}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="gl"/><text x="${padL - 5}" y="${(Y(v) + 3.5).toFixed(1)}" class="gt" text-anchor="end">${esc(fmtShort(v))}</text>`).join('');
   const ends = LN.map(([c, t, vs]) => ({ c, t, y: Y(vs[n]), v: vs[n] })).sort((a, b) => a.y - b.y);
   let prev = -99; for (const e of ends) { e.ly = Math.max(e.y, prev + 12); prev = e.ly; }
   const lab = ends.map(e => `<circle cx="${X(n).toFixed(1)}" cy="${e.y.toFixed(1)}" r="3.4" fill="${e.c}"/><text x="${(X(n) + 8).toFixed(1)}" y="${(e.ly + 4).toFixed(1)}" fill="${e.c}" font-size="10.5" font-weight="700">${esc(e.t)}</text>`).join('');

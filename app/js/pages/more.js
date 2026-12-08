@@ -32,7 +32,6 @@ import { addDemo, demoCount, removeDemo } from '../demo.js';
 /* ---------------- Menu ---------------- */
 const TILES = [
   ['calendar', 'calendar', '#0ca678', ['ক্যালেন্ডার', 'Calendar'], ['মেয়াদ, কিস্তি ও ছুটির দিন এক নজরে', 'Maturities, dues & holidays at a glance']],
-  ['calc', 'coin', '#d6336c', ['ক্যালকুলেটর', 'Calculators'], ['সুদ, ডিপিএস, কিস্তি ও কর হিসাব', 'Interest, DPS, EMI & tax']],
   ['records', 'receipt', '#e8590c', ['রেকর্ড ও স্টেটমেন্ট', 'Records & statements'], ['আর্থিক তথ্যপত্র ও কর-বছর', 'Financial & tax-year statements']],
   ['backup', 'lock', '#1c7ed6', ['নিরাপত্তা ও তথ্য', 'Security & data'], ['অটো-ব্যাকআপ, পিন, আঙুলের ছাপ, ইমেইল রিকভারি', 'Backup, PIN, fingerprint, email recovery']],
   ['settings', 'sliders', '#2f9e44', ['সেটিংস', 'Settings'], ['ভাষা, থিম, রং, কর-বছর ও নিয়ম', 'Language, theme, colour, tax year & rules']],
@@ -114,18 +113,6 @@ const upd = patch => { const p = profile(); put('profiles', { ...p, ...patch });
 acts.setLang = el => { const l = el.dataset.v; setLang(l); dev.set({ lang: l }); upd({ lang: l });  };
 acts.setMode = el => upd({ mode: el.dataset.v });
 acts.setAccent = el => upd({ theme: el.dataset.v });
-acts.setTin = () => upd({ hasTin: profile().hasTin === false });
-acts.rulesUpdate = async () => {
-  if (!navigator.onLine) return toast(L('ইন্টারনেট নেই', 'You are offline'));
-  let rules; try { const r = await fetch('rules.json?x=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; rules = await r.json(); } catch { return toast(L('আনা যায়নি', 'Could not fetch')); }
-  const old = settings(), ch = [];
-  if (rules.tax) for (const [k, v] of Object.entries(rules.tax)) if (old.tax?.[k] !== undefined && old.tax[k] !== v) ch.push(`${k}: ${old.tax[k]} → ${v}`);
-  if (rules.slabs && JSON.stringify(rules.slabs) !== JSON.stringify(old.slabs)) ch.push(L('আবগারি শুল্কের স্ল্যাব বদলেছে', 'Excise duty slabs changed'));
-  const patch = { rulesVer: rules.version }; if (rules.tax) patch.tax = { ...settings().tax, ...rules.tax }; if (rules.slabs) patch.slabs = rules.slabs; if (rules.sanchaya) patch.sanchaya = rules.sanchaya;
-  if (Array.isArray(rules.holidays)) { patch.holidays = rules.holidays; setHolidays(rules.holidays); }
-  saveSettings(patch); toast(L('নিয়ম আপডেট হয়েছে ✓', 'Rules updated ✓')); rerender();
-  if (ch.length) sheet(`<h3>${esc(L('কী বদলেছে', 'What changed'))}</h3><p class="mut sm" style="margin:6px 0 10px">${esc(L('আপনার সব হিসাব এখন নতুন নিয়মে নিজে নতুন করে গোনা হয়েছে।', 'All your accounts were recalculated with the new rules.'))}</p>${ch.map(c => `<div class="kv"><span>${esc(c)}</span></div>`).join('')}`);
-};
 
 /* ---------------- Profiles ---------------- */
 let profOpen = false;

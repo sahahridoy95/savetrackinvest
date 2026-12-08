@@ -23,4 +23,3 @@ export function readBank(f, normDigits) {
   if (v === '_x') return { boWallet: undefined, boBank: (f.boBank?.value || '').trim(), boBankNo: normDigits(f.boBankNo?.value || '').trim() };
   return { boWallet: undefined, boBank: '', boBankNo: '' };
 }
-acts.addWallet = () => { go('add'); };

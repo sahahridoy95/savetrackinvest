@@ -61,15 +61,6 @@ inputs.needAmt = el => { amt = el.value; const e = $('#needRes'); if (e) e.inner
 /* ---------- calendar reminders (.ics) ---------- */
 const stamp = d => d.replace(/-/g, '');
 const esc2 = s => String(s).replace(/[,;\\]/g, m => '\\' + m);
-acts.icsAcc = el => {
-  const x = find(el.dataset.id); if (!x) return; const { a, r } = x, today = todayISO(), ev = [];
-  if (r.maturity && r.maturity >= today) ev.push([r.maturity, L('মেয়াদ শেষ: ', 'Matures: ') + accTitle(a)]);
-  if (r.kind === 'inst' && r.prog?.items) for (const i of r.prog.items) { const d = i.sd || i.date; if (!i.paid && d >= today) ev.push([d, L('কিস্তি: ', 'Instalment: ') + accTitle(a) + ' ' + fmtMoney(i.amt)]); }
-  if (!ev.length) return toast(L('সামনে কোনো তারিখ নেই', 'No upcoming dates'));
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Save Track Invest//BN'];
-  ev.slice(0, 80).forEach(([d, t], k) => { const n = new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10); lines.push('BEGIN:VEVENT', `UID:sti-${a.id}-${k}@local`, `DTSTAMP:${stamp(today)}T000000Z`, `DTSTART;VALUE=DATE:${stamp(d)}`, `DTEND;VALUE=DATE:${stamp(n)}`, `SUMMARY:${esc2(t)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc2(t)}`, 'TRIGGER:-P1D', 'END:VALARM', 'END:VEVENT'); });
-  lines.push('END:VCALENDAR'); downloadBytes(lines.join('\r\n'), 'reminders.ics', 'text/calendar'); toast(L(`${fmtNum(Math.min(ev.length, 80))}টি রিমাইন্ডার — ফাইলটি খুললে ক্যালেন্ডারে যোগ হবে`, `${Math.min(ev.length, 80)} reminders — open the file to add them to your calendar`));
-};
 acts.copyAcc = el => { const x = find(el.dataset.id); if (!x) return; go('add'); startCopy(x.a); rerender(); };
 
 

@@ -2,7 +2,7 @@
 import { cardEvents } from './cardcalc.js';
 import { S, live, settings, on, profileById, put } from './store.js';
 import { analyze, assignSanchayaRates, remindersOf } from './calc.js';
-import { todayISO, diffDays } from './util.js';
+import { todayISO, diffDays, addDays } from './util.js';
 import { L, typeName, fmtDate, fmtNum, fmtTerm, getLang } from './i18n.js';
 import { brandOf, brandStyle } from './brand.js';
 import { isWallet, eventsOf, walletView } from './flow.js';
@@ -95,8 +95,11 @@ export function totals(list = activeRows()) {
 }
 export const alerts = () => remindersOf(accRows(), todayISO(), 30).filter(i => i.kind !== 'emi' && (i.kind !== 'installment' || i.days <= Math.min(7, settings().reminderDays || 7)));
 export const walletRows = () => accRows().filter(x => isWallet(x.a));
+export const fundKey = (l, i, a) => `${a.id}:L${l.lid || l.d + '#' + i}`;
 export const flowEvents = () => {
   const ev = eventsOf(rows().filter(x => !isFund(x.a)).map(x => ({ ...x, name: accTitle(x.a) })), settings(), todayISO());
+  for (const x of fundRows()) { const a = x.a; if (!a.boWallet) continue; (a.lots || []).forEach((l, i) => { const amt = Number(l.amt) || 0, fee = Number(l.fee) || 0; if (!(amt > 0) || !l.d || (!l.lid && l.d < addDays(todayISO(), -31))) return; const e = { key: fundKey(l, i, a), date: l.d, amt: Math.round((l.sell ? amt - fee : -(amt + fee)) * 100) / 100, srcId: a.id, name: accTitle(a), kind: 'fund' }; if (!ev.has(a.boWallet)) ev.set(a.boWallet, []); ev.get(a.boWallet).push(e); }); }
+  for (const list of ev.values()) list.sort((p, q) => p.date.localeCompare(q.date) || p.amt - q.amt);
   for (const [w, list] of cardEvents(live('cards').filter(c => c.status !== 'closed'), todayISO())) ev.set(w, [...(ev.get(w) || []), ...list].sort((x, y) => x.date.localeCompare(y.date) || x.amt - y.amt));   // card EMIs due from a linked account
   return ev;
 };

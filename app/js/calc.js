@@ -350,7 +350,7 @@ function analyzeMarket(acc, ctx, out, P, start) {
   /* exit fee: units still inside the fee window (bought less than N months ago) */
   const xm = num(acc.exitMonths), xv = num(acc.exitVal); let exit = null;
   if (xm > 0 && xv > 0 && known) { let fu = 0, free = null; for (const q of fifo) { const until = acc.exitUnit === 'd' ? addDays(q.d, xm) : addMonths(q.d, xm); if (until > ctx.today) { fu += q.u; if (!free || until > free) free = until; } } const fee = fu > 0 ? (acc.exitType === 'flat' ? xv : fu * price * xv / 100) : 0; exit = { fee: r2(fee), units: r2(fu), free, months: xm, unit: acc.exitUnit === 'd' ? 'd' : 'm' }; }
-  const value = known ? units * price : cost, pl = known ? value - (cost - unk) : value - cost;   // buys without units are left out of the gain so it is not shown as a fake loss
+  const mv = known ? units * price : 0, value = known ? mv + unk : cost, pl = known ? mv - (cost - unk) : value - cost;   // unit-less buys are counted at cost in the value   // buys without units are left out of the gain so it is not shown as a fake loss
   let rate = null;
   if (!missing && value > 0 && flows.length && diffDays(flows[0].d, ctx.today) > 30) rate = xirr([...flows, { d: ctx.today, v: value }]);
   out.prog = { type: 'market', units: r2(units), cost: r2(cost), value: r2(value), pl: r2(pl), pct: cost - unk > 0 ? pl / (cost - unk) : 0, realized: r2(realized), xirr: rate, price, priceDate: acc.priceDate || null, needUnits: price > 0 && units <= 0, missing: units > 0 ? missing : 0, lots, avg: units > 0 ? r2(cost / units) : 0, exit };

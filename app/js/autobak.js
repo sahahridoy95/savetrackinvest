@@ -37,7 +37,6 @@ acts.bakPick = async () => {
   try { const h = await window.showDirectoryPicker({ id: 'sti-backup', mode: 'readwrite' }); await db.put('kv', h, hk()); lsSet('bakName', h.name); await writeBackup(h); toast(L('ব্যাকআপ ফোল্ডার ঠিক হয়েছে ✓', 'Backup folder set ✓')); rerender(); }
   catch (e) { if (e?.name !== 'AbortError') toast(L('ফোল্ডার বাছা গেল না', 'Could not use that folder')); }
 };
-acts.bakAllow = async () => { const h = await handle(); if (h && await perm(h, true)) { await writeBackup(h).catch(() => {}); toast(L('ব্যাকআপ চালু ✓', 'Backup on ✓')); rerender(); } };
 acts.bakNow = async () => { const h = await handle(); if (h && await perm(h, true)) { try { await writeBackup(h); toast(L('ব্যাকআপ হয়েছে ✓', 'Backed up ✓')); } catch { toast(L('ব্যাকআপ হয়নি', 'Backup failed')); } rerender(); } };
 export function autoBakCard() {
   if (!folderSupported()) return `<div class="card" style="margin-top:12px"><b>${esc(L('অটো-ব্যাকআপ ফোল্ডার', 'Auto-backup folder'))}</b><p class="mut sm" style="margin:6px 0 0">${esc(L('এই সুবিধা কম্পিউটারের Chrome / Edge-এ চলে। ফোনে ব্রাউজার ফোল্ডার ধরে রাখতে দেয় না — তাই ফোনে প্রতিদিনের স্বয়ংক্রিয় রিস্টোর পয়েন্ট (উপরে) ও ক্লাউড সিঙ্কই আপনার ব্যাকআপ।', 'This works in desktop Chrome / Edge. Phones cannot keep a folder, so there the daily restore points (above) and cloud sync are your backup.'))}</p></div>`;

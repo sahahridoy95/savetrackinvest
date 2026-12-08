@@ -9,11 +9,14 @@ import { L, fmtMoney, fmtShort, fmtNum, fmtDate, fmtPct } from '../i18n.js';
 import { esc, todayISO, parseNum, normDigits, isISO, addMonths, addDays } from '../util.js';
 const num0 = v => Number(v) || 0;
 import { acts, inputs, changes, submits, icon, fld, sheet, closeSheet, confirmSheet, toast, ring, kv } from '../ui.js';
-import { ID_TYPES, idSel, boGroups, sipAmtOn, fundRows, find, nowOf, typeUI, accTitle, bankBadge, holders, bankShort, profile } from '../data.js';
+import { fundKey, rows as allRows, ID_TYPES, idSel, boGroups, sipAmtOn, fundRows, find, nowOf, typeUI, accTitle, bankBadge, holders, bankShort, profile } from '../data.js';
 import { headBadge, nameEditBtn } from './extras.js';
 import { BANKS_BD } from '../banks.js';
 import { go, rerender } from '../main.js';
 import { undoBar } from './detail.js';
+import { confirmEvent, balDateOf } from '../flow.js';
+/** the user just did this trade: take it out of / put it into the linked savings account straight away */
+const settleLot = (a, lot, i) => { const w = a.boWallet && allRows().find(y => y.a.id === a.boWallet)?.a; if (!w || !(lot.d > balDateOf(w))) return; const amt = (Number(lot.amt) || 0), fee = Number(lot.fee) || 0; put('accounts', confirmEvent(w, { key: fundKey(lot, i, a), date: lot.d, amt: Math.round((lot.sell ? amt - fee : -(amt + fee)) * 100) / 100, name: accTitle(a), kind: 'fund' })); };
 import { xCard } from '../extras4.js';
 import { heatCard, divCal } from '../boost.js';
 
@@ -51,10 +54,6 @@ export const Funds = { html() {
 /* ---------- add / edit fund ---------- */
 const bos = () => boGroups().filter(g => g.bo);
 let kindPick = 'mfund';
-acts.fundAdd = el => {
-  const bo = el?.dataset?.bo || '';
-  sheet(`<h3>${esc(L('কী যোগ করবেন?', 'What to add?'))}</h3><div class="kinds" style="margin-top:12px">${[['mfund', 'fund', L('মিউচুয়াল ফান্ড', 'Mutual fund')], ['share', 'trend', L('শেয়ার', 'Shares')], ['tbill', 'doc', L('ট্রেজারি বিল/বন্ড', 'Treasury bill/bond')]].map(([k, ic, t]) => `<button class="kind" data-act="fundKind" data-k="${k}" data-bo="${esc(bo)}"><span class="tic" style="--c:${typeUI(k)[1]}">${icon(ic)}</span>${esc(t)}</button>`).join('')}</div>`);
-};
 acts.fundKind = el => { const k = el.dataset.k; closeSheet(); if (k === 'tbill') { go('add'); acts.pickKind({ dataset: { k: 'tbill' } }); return; } kindPick = k; fundForm(null, el.dataset.bo || ''); };
 acts.fundEdit = el => { const x = find(el.dataset.id); if (x) { kindPick = x.a.type; fundForm(x.a, x.a.bo || ''); } };
 function fundForm(a, bo) {
@@ -86,8 +85,8 @@ submits.fundSave = f => {
   if (mode === 'sip' && !(sipAmt > 0)) return toast(L('SIP-এর পরিমাণ দিন', 'Enter the SIP amount'));
   const shared = { bo, idType: f.idType.value, ...readChannel(f, kindPick === 'share' ? bank : null), ...readBank(f, normDigits) };
   const rec = { ...(old || { id: newId(), profileId: S.profileId, status: 'active', type: kindPick === 'share' ? 'share' : 'mfund', start: f.d?.value && isISO(f.d.value) ? f.d.value : todayISO(), holder1: profile()?.name || '', accType: 'single' }), bank, nick, code: String(f.code?.value || '').trim().toUpperCase() || undefined, exitMonths: n$(f.xm?.value) || undefined, exitVal: n$(f.xv?.value) || undefined, exitType: f.xt?.value === 'flat' ? 'flat' : 'pct', exitUnit: f.xu?.value === 'd' ? 'd' : 'm', fundMode: mode, sipAmt: mode === 'sip' ? sipAmt : undefined, sipDay: mode === 'sip' && sipDay >= 1 && sipDay <= 31 ? sipDay : undefined, ...shared };
-  if (!old) { const amt = n$(f.amt?.value), u = n$(f.units?.value), d = isISO(f.d.value) ? f.d.value : todayISO(); let amt2 = amt; const nv = n$(f.nav?.value); let u2 = u; if (!(amt2 > 0) && u2 > 0 && nv > 0) amt2 = u2 * nv; if (!(u2 > 0) && amt2 > 0 && nv > 0) u2 = amt2 / nv; if (amt2 > 0) { rec.lots = [{ d, amt: Math.round(amt2 * 100) / 100, ...(u2 > 0 ? { units: Math.round(u2 * 1e4) / 1e4 } : {}), ...(nv > 0 ? { price: nv } : {}) }]; rec.principal = amt2; if (nv > 0) { rec.price = nv; rec.priceDate = d; } } else rec.lots = []; }
-  put('accounts', rec);
+  if (!old) { const amt = n$(f.amt?.value), u = n$(f.units?.value), d = isISO(f.d.value) ? f.d.value : todayISO(); let amt2 = amt; const nv = n$(f.nav?.value); let u2 = u; if (!(amt2 > 0) && u2 > 0 && nv > 0) amt2 = u2 * nv; if (!(u2 > 0) && amt2 > 0 && nv > 0) u2 = amt2 / nv; if (amt2 > 0) { rec.lots = [{ lid: newId(), d, amt: Math.round(amt2 * 100) / 100, ...(u2 > 0 ? { units: Math.round(u2 * 1e4) / 1e4 } : {}), ...(nv > 0 ? { price: nv } : {}) }]; rec.principal = amt2; if (nv > 0) { rec.price = nv; rec.priceDate = d; } } else rec.lots = []; }
+  put('accounts', rec); if (!old && rec.lots?.length) settleLot(rec, rec.lots[0], 0);
   [bank].forEach(b => addSugg('amc', b)); if (shared.boBank) addSugg('bank', shared.boBank);
   // one BO → one set of details for all its funds
   for (const x of fundRows()) if (x.a.bo === bo && x.a.id !== rec.id) put('accounts', { ...x.a, ...shared });
@@ -126,9 +125,9 @@ submits.lotSave = f => {
   const x = find(f.id.value); if (!x) return closeSheet(); let amt = n$(f.amt.value), u = n$(f.units.value); const nav = n$(f.nav.value);
   if (!(amt > 0) && u > 0 && nav > 0) amt = u * nav; if (!(u > 0) && amt > 0 && nav > 0) u = amt / nav;
   if (!(amt > 0)) return toast(L('টাকা বা (ইউনিট ও NAV) দিন', 'Enter the amount, or units and NAV'));
-  const d = isISO(f.d.value) ? f.d.value : todayISO(), lot = { d, amt: Math.round(amt * 100) / 100, ...(u > 0 ? { units: Math.round(u * 1e4) / 1e4 } : {}), ...(nav > 0 ? { price: nav } : {}), ...(n$(f.fee?.value) > 0 ? { fee: Math.round(n$(f.fee.value) * 100) / 100 } : {}), ...(f.sell.value ? { sell: true } : {}) };
+  const d = isISO(f.d.value) ? f.d.value : todayISO(), lot = { lid: newId(), d, amt: Math.round(amt * 100) / 100, ...(u > 0 ? { units: Math.round(u * 1e4) / 1e4 } : {}), ...(nav > 0 ? { price: nav } : {}), ...(n$(f.fee?.value) > 0 ? { fee: Math.round(n$(f.fee.value) * 100) / 100 } : {}), ...(f.sell.value ? { sell: true } : {}) };
   const newest = !(x.a.priceDate && x.a.priceDate > d) && nav > 0;
-  put('accounts', { ...x.a, lots: [...(x.a.lots || []), lot], ...(newest ? { price: nav, priceDate: d } : {}) }); closeSheet(); toast(lot.units ? L(`${fmtNum(lot.units)} ইউনিট ${f.sell.value ? 'বিক্রি' : 'জমা'} হলো ✓`, `${fmtNum(lot.units)} units ${f.sell.value ? 'sold' : 'added'} ✓`) : L('যোগ হয়েছে ✓', 'Added ✓')); rerender();
+  put('accounts', { ...x.a, lots: [...(x.a.lots || []), lot], ...(newest ? { price: nav, priceDate: d } : {}) }); settleLot(x.a, lot, (x.a.lots || []).length); closeSheet(); toast(lot.units ? L(`${fmtNum(lot.units)} ইউনিট ${f.sell.value ? 'বিক্রি' : 'জমা'} হলো ✓`, `${fmtNum(lot.units)} units ${f.sell.value ? 'sold' : 'added'} ✓`) : L('যোগ হয়েছে ✓', 'Added ✓')); rerender();
 };
 acts.sipChange = el => { const x = find(el.dataset.id); if (!x) return; const nm = new Date(); nm.setMonth(nm.getMonth() + 1); const ym = `${nm.getFullYear()}-${String(nm.getMonth() + 1).padStart(2, '0')}`; sheet(`<form data-submit="sipChangeSave"><h3>${esc(L('SIP কিস্তি বদল', 'Change the SIP instalment'))}</h3><input type="hidden" name="id" value="${esc(x.a.id)}"><p class="mut sm">${esc(L('নতুন অঙ্ক সেই মাস থেকে ধরা হবে। আগের কিস্তি ভুল থাকলে নিচের ঘরে ঠিক করুন, আগের লেনদেনও বদলে যাবে।', 'The new amount applies from that month. If earlier instalments were wrong, fix them below and the old transactions follow.'))}</p>${fld(L('নতুন মাসিক কিস্তি (৳)', 'New monthly instalment (৳)'), `<input name="amt" inputmode="decimal" required>`)}${fld(L('কোন মাস থেকে', 'From month'), `<input name="from" type="month" value="${ym}" required>`)}${fld(L('এর আগে কিস্তি ছিল (৳)', 'Before that it was (৳)'), `<input name="before" inputmode="decimal" value="${esc(sipAmtOn(x.a, '0000-00') || '')}">`, L('ভুল থাকলে ঠিক করুন — আগের কিস্তিগুলোও এই অঙ্কে ঠিক হয়ে যাবে', 'Correct it if wrong — earlier instalments are fixed to this amount'))}<button class="btn block" type="submit">${icon('check')} ${esc(L('সংরক্ষণ', 'Save'))}</button></form>`); };
 submits.sipChangeSave = f => {

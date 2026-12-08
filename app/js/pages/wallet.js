@@ -11,7 +11,7 @@ import { rerender } from '../main.js';
 import { floatInterest, CYCLES, parseSlabs, slabsText } from '../float.js';
 
 const wal = id => accRows().find(x => x.a.id === id)?.a;
-const kinds_ = () => ({ open: L('শুরুর টাকা', 'Opening amount'), inst: L('কিস্তি', 'Instalment'), emi: L('কিস্তি', 'Instalment'), pay: L('সুদ জমা', 'Interest in'), mat: L('মেয়াদ শেষের টাকা', 'Maturity amount'), close: L('ক্লোজের টাকা', 'Closing amount') });
+const kinds_ = () => ({ open: L('শুরুর টাকা', 'Opening amount'), inst: L('কিস্তি', 'Instalment'), emi: L('কিস্তি', 'Instalment'), pay: L('সুদ জমা', 'Interest in'), mat: L('মেয়াদ শেষের টাকা', 'Maturity amount'), close: L('ক্লোজের টাকা', 'Closing amount'), fund: L('ফান্ড/শেয়ার কেনা-বেচা', 'Fund / share trade') });
 // read lazily so the labels follow the current app language (a plain object would freeze at load time)
 export const KIND = new Proxy({}, { get: (_, k) => kinds_()[k], has: (_, k) => k in kinds_(), ownKeys: () => Reflect.ownKeys(kinds_()), getOwnPropertyDescriptor: (_, k) => ({ enumerable: true, configurable: true, value: kinds_()[k] }) });
 /** Confirm or skip one money movement: the wallet balance moves, and the source account keeps its own history (gross, tax, net). */

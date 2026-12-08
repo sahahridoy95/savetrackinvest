@@ -1,5 +1,5 @@
 // One account: where it stands today first; maturity payout details tucked into a fold; actions below.
-import { tapeBtn, monthHeads, loanBar, navArrows, rateStep } from '../boost.js';
+import { monthHeads, loanBar, navArrows, rateStep } from '../boost.js';
 import { xCard } from '../extras4.js';
 import { put, remove, undoRemove, settings } from '../store.js';
 import { emo } from '../faces.js';
@@ -68,7 +68,7 @@ export function html(id) {
       ${kv(L('মেয়াদ শেষ', 'Matures on'), esc(fmtDate(r.maturity)))}${isOff(r.maturity || '') ? `<p class="mut sm" style="margin:0 0 6px">🏦 ${esc(L('ছুটি — টাকা পাবেন ', 'Holiday — available ') + fmtDate(workDay(r.maturity)))}</p>` : ''}${kv(L('মোট জমা', 'Total deposit'), esc(fmtMoney(r.deposit)))}${kv(L('মোট সুদ', 'Total interest'), esc(fmtMoney(r.interest)))}
       ${kv(L(`কর (${fmtPct(r.taxRate)})`, `Tax (${fmtPct(r.taxRate)})`), '− ' + esc(fmtMoney(r.tax)))}${r.excise ? kv(L('সরকারি চার্জ (আবগারি)', 'Excise duty'), '− ' + esc(fmtMoney(r.excise))) : ''}
       ${inflNote(x)}${ex.length > 1 ? ex.map(y => kv(`  ${fmtNum(y.year, 0).replace(/,/g, '')}`, esc(fmtMoney(y.duty)), 'sm')).join('') : ''}
-      ${kv(L('হাতে পাবেন', 'You receive'), esc(fmtMoney(r.net)), 'tot')}<div class="row2" style="margin-top:10px">${tapeBtn(a.id)}${closed || r.matured ? '' : `<button class="btn xs soft" data-act="earlyBreak" data-id="${esc(a.id)}">${icon('cal')} ${esc(L('এখন ভাঙলে?', 'Break today?'))}</button>`}</div>
+      ${kv(L('হাতে পাবেন', 'You receive'), esc(fmtMoney(r.net)), 'tot')}<div class="row2" style="margin-top:10px">${closed || r.matured ? '' : `<button class="btn xs soft" data-act="earlyBreak" data-id="${esc(a.id)}">${icon('cal')} ${esc(L('এখন ভাঙলে?', 'Break today?'))}</button>`}</div>
       ${r.payoutGross != null ? `<p class="mut sm" style="margin-top:8px">${esc(L('সুদ নিয়মিত তোলা হলে প্রতিবার ≈ ', 'Each regular interest payout ≈ '))}${esc(fmtMoney(r.payoutNet ?? r.payoutGross))}${esc(L(' (কর কাটার পর)', ' after tax'))}</p>` : ''}</div></details>`;
   } else if (r.kind === 'open') {
     const ex = (r.exciseYears || [])[0];
@@ -79,9 +79,9 @@ export function html(id) {
     ${closed ? '' : `<button class="act" data-act="closeAcc" data-id="${esc(a.id)}">${icon('archive')}${esc(L('বন্ধ করুন', 'Close'))}</button>`}<button class="act bad" data-act="delAcc" data-id="${esc(a.id)}">${icon('trash')}${esc(L('মুছুন', 'Delete'))}</button></div>`;
   const lienL = lienMap()[a.id], lienNote = lienL ? `<div class="card" style="border-left:4px solid var(--warn,#f08c00)"><b>🔒 ${esc(L('লিয়েনে আছে', 'Under lien'))}</b><p class="mut sm" style="margin:4px 0 0">${esc(L(`এই হিসাব ${lienL.bank || ''} ঋণের জামানত হিসেবে আটকে আছে — ঋণ শোধ না হওয়া পর্যন্ত ভাঙা বা তোলা যাবে না। “টাকা লাগবে” পরামর্শেও এটি ধরা হয় না।`, `This account is held as security for the ${lienL.bank || ''} loan — it cannot be broken or withdrawn until the loan is cleared. It is also left out of the “need money” advice.`))}</p></div>` : '';
   const simBtn = a.type === 'loan' && a.status !== 'closed' ? `<button class="btn soft xs" data-act="emiSim" data-id="${esc(a.id)}">${icon('trend')} ${esc(L('বাড়তি কিস্তি সিমুলেটর', 'Extra-payment simulator'))}</button>` : '';
-  const links = `${lienNote}<div class="row2" style="margin-top:10px">${simBtn}<button class="btn soft xs" data-act="copyAcc" data-id="${esc(a.id)}">${icon('copy')} ${esc(L('এর মতো আরেকটি', 'Add one like this'))}</button><button class="btn soft xs" data-act="printStmt" data-id="${esc(a.id)}">${icon('print')} ${esc(L('ডকুমেন্ট', 'Document'))}</button><button class="btn soft xs" data-act="cmpOpen" data-id="${esc(a.id)}">${icon('trend')} ${esc(L('অন্য হিসাবের সাথে তুলনা', 'Compare with another'))}</button></div>`;
   const hv = (histCard + journey(a) + logCard(a)).replace(/<details class="card"/g, '<details class="card" open');
-  return { title: '', after: () => celebrate(dev), body: head + navArrows(a) + `<div class="dtabs">${[['s', L('সারাংশ', 'Summary')], ['m', L('আরও', 'More')]].map(([k, t]) => `<button class="${dTab === k || (k === 'm' && dTab === 'h') ? 'on' : ''}" data-act="dTab" data-v="${k}">${esc(t)}</button>`).join('')}</div>` + (dTab === 'h' && hv ? `<button class="card set tapcard" style="width:100%;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px" data-act="dTab" data-v="m"><div><b>${esc(L('ইতিহাস', 'History'))}</b><small>${esc(L('← আরও-তে ফিরুন', '← Back to More'))}</small></div></button>` + histCard + journey(a) + logCard(a) : dTab === 'm' ? `<button class="card set tapcard" style="width:100%;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px" data-act="dTab" data-v="h"><div><b>${esc(L('ইতিহাস', 'History'))}</b><small>${esc(L('সুদ জমা, লেনদেন ও পরিবর্তনের তালিকা', 'Interest, transactions and changes'))}</small></div><span class="btn xs soft">${esc(L('খুলুন', 'Open'))}</span></button>` + xCard(a) + fold + links : todayCard + loanBar(x) + who + list) + acts_ };
+  const links = `${lienNote}<div class="row2" style="margin-top:10px">${simBtn}<button class="btn soft xs" data-act="copyAcc" data-id="${esc(a.id)}">${icon('copy')} ${esc(L('এর মতো আরেকটি', 'Add one like this'))}</button><button class="btn soft xs" data-act="printStmt" data-id="${esc(a.id)}">${icon('print')} ${esc(L('ডকুমেন্ট', 'Document'))}</button><button class="btn soft xs" data-act="cmpOpen" data-id="${esc(a.id)}">${icon('trend')} ${esc(L('অন্য হিসাবের সাথে তুলনা', 'Compare with another'))}</button>${hv ? `<button class="btn soft xs" data-act="dTab" data-v="h">${icon('cal')} ${esc(L('ইতিহাস', 'History'))}</button>` : ''}</div>`;
+  return { title: '', after: () => celebrate(dev), body: head + navArrows(a) + `<div class="dtabs">${[['s', L('সারাংশ', 'Summary')], ['m', L('আরও', 'More')]].map(([k, t]) => `<button class="${dTab === k || (k === 'm' && dTab === 'h') ? 'on' : ''}" data-act="dTab" data-v="${k}">${esc(t)}</button>`).join('')}</div>` + (dTab === 'h' && hv ? `<button class="card set tapcard" style="width:100%;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px" data-act="dTab" data-v="m"><div><b>${esc(L('ইতিহাস', 'History'))}</b><small>${esc(L('← আরও-তে ফিরুন', '← Back to More'))}</small></div></button>` + histCard + journey(a) + logCard(a) : dTab === 'm' ? '' + xCard(a) + fold + links : todayCard + loanBar(x) + who + list) + acts_ };
 }
 acts.copyNo = async el => { try { await navigator.clipboard.writeText(el.dataset.v); toast(L('কপি হয়েছে', 'Copied')); } catch { toast(el.dataset.v); } };
 
@@ -210,22 +210,6 @@ submits.renewSave = f => {
   const upd = { ...a, principal, term, start: f.start.value, status: 'active', pd: undefined, renewals: [...(a.renewals || []), { prev: { start: a.start, principal: a.principal, rate: a.rate, term: a.term, mult: a.mult, pd: a.pd }, date: r.maturity, start: r.start, rate: r.rate, principal: a.principal, deposit: r.deposit, gross: r.gross, interest: r.interest, tax: r.tax, excise: r.excise, net: r.net, kept: f.mode?.value === 'principal' ? 'principal' : 'both' }] };
   if (r.kind === 'multiple') { const m = num(f.mult.value); if (!(m > 1)) return err(L('গুণ ঠিক করুন', 'Check the multiple')); upd.mult = m; } else { const rt = num(f.rate.value); if (!Number.isFinite(rt) || rt < 0) return err(L('হার ঠিক করুন', 'Check the rate')); upd.rate = rt; }
   put('accounts', upd); credit(x, f.mode?.value); closeSheet(); toast(L('নবায়ন হয়েছে ✓', 'Renewed ✓')); rerender();
-};
-
-/* "Why this number?": the working, step by step, in plain words */
-acts.why = el => {
-  const x = find(el.dataset.id); if (!x) return; const { a, r } = x, p = r.prog, tr = r.taxRate || 0, step = (t, v) => `<div class="kv"><span>${esc(t)}</span><b>${v}</b></div>`;
-  const yrs = a.term ? fmtTerm(a.term) : '';
-  let how = '';
-  if (r.kind === 'inst') how = L('প্রতিটি কিস্তি জমা হওয়ার দিন থেকে মেয়াদ শেষ পর্যন্ত সুদ পায়। প্রথম কিস্তি সবচেয়ে বেশি সময়, শেষটি এক মাস। সব কিস্তির সুদ যোগ করলে মোট সুদ।', 'Each instalment earns interest from the day it is paid until maturity: the first earns longest, the last one month. Add them all for total interest.');
-  else if (r.kind === 'multiple') how = L('মেয়াদ শেষে জমার নির্দিষ্ট গুণ পাবেন। সুদ = (গুণ − ১) × জমা।', 'You get a fixed multiple of the deposit at maturity. Interest = (multiple − 1) × deposit.');
-  else if (p?.type === 'payout') how = L('জমা × বার্ষিক হার × (সময়/১২ মাস)। প্রতিবার সুদ তুলে নেওয়ায় আসল টাকা একই থাকে।', 'Deposit × yearly rate × (time ÷ 12 months). Interest is taken out each time, so the principal stays the same.');
-  else how = L('জমা বাড়তে থাকে — প্রতিবার সুদ আসল টাকার সঙ্গে যোগ হয়ে পরের বার সেই বাড়তি টাকার ওপরও সুদ হয় (চক্রবৃদ্ধি)।', 'The balance grows — each time interest is added to the principal and then earns interest too (compounding).');
-  sheet(`<h3>${esc(L('হিসাবটা যেভাবে হলো', 'How it was worked out'))}</h3><p class="mut sm" style="margin-bottom:10px">${esc(how)}</p>
-   ${step(L('মোট জমা', 'Total deposit'), esc(fmtMoney(r.deposit)))}${step(L('সুদের হার', 'Rate'), esc(r.mult ? fmtNum(r.mult) + '×' : fmtPct(r.rate)))}${yrs ? step(L('মেয়াদ', 'Term'), esc(yrs)) : ''}
-   ${step(L('মোট সুদ', 'Total interest'), '+ ' + esc(fmtMoney(r.interest)))}${step(L(`কর (সুদের ${fmtPct(tr)})`, `Tax (${fmtPct(tr)} of interest)`), '− ' + esc(fmtMoney(r.tax)))}${r.excise ? step(L('সরকারি চার্জ (আবগারি) (জমার স্ল্যাব অনুযায়ী)', 'Excise duty (by balance slab)'), '− ' + esc(fmtMoney(r.excise))) : ''}
-   <div class="kv tot"><span>${esc(L('হাতে পাবেন', 'You receive'))}</span><b>${esc(fmtMoney(r.net))}</b></div>
-   <p class="mut sm" style="margin-top:10px">${esc(L('হারগুলো সেটিংস ও নিয়ম-ফাইল থেকে আসে। ব্যাংকের সঙ্গে সামান্য পার্থক্য হলে ব্যাংকের শাখা-নিয়ম বা তারিখ গোনার ধরন কারণ হতে পারে।', 'Rates come from Settings and the rules file. A small gap with your bank can come from its own day-count rules.'))}</p>`);
 };
 
 acts.printStmt = el => { const x = find(el.dataset.id); if (x) printDoc(() => stmtPaper(x), L('হিসাব বিবরণী', 'Account statement')); };
