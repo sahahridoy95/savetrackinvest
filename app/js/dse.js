@@ -1,7 +1,7 @@
 // Daily DSE prices for every listed share / listed fund, through our own edge function (parses dse.com.bd). Cached on the device for offline use.
 import { SUPA_URL } from './config.js';
 import { live, put } from './store.js';
-import { todayISO } from './util.js';
+import { todayISO, navPush } from './util.js';
 const KEY = 'stiDse';
 const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } return null; };
 export const dseCache = () => ls(KEY);
@@ -40,7 +40,7 @@ function applyDse(c) {
     const k = codeOf(a); let p = k && c.prices?.[k]?.[0];
     if (!(p > 0) && a.type === 'mfund') p = mfMatch(a, c.mf)?.v;
     if (!(p > 0) || (a.priceDate === d && !a.autoPrice)) continue;   // never overwrite a price the user typed today
-    if (a.price !== p || a.priceDate !== d) { put('accounts', { ...a, price: p, priceDate: d, autoPrice: true }); n++; }
+    if (a.price !== p || a.priceDate !== d) { put('accounts', { ...a, price: p, priceDate: d, autoPrice: true, navHist: navPush(a.navHist, d, p) }); n++; }
   }
   return n;
 }

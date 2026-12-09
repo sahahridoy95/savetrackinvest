@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+- Layout fixes from phone screenshots: detail rows wrap instead of clipping, receipt lines, calendar day sheet, lend/borrow statement table.
+- Settings > Tools: Savings goals, Paste a message, Need money. Error report merged into About > Report a problem.
+- NAV chart: daily history (saved whenever a price updates), green/red segments, min/max labels, change %.
+- BO number and linked-bank number masked until tapped.
+
 ## 1.2.0
 - Home reminders: month-end real balance, income-tax return season (15 Oct–30 Nov).
 - Undo button after confirming a due instalment/payment.

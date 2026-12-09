@@ -1,4 +1,5 @@
 // Menu and the pages behind it: archive, backup & security, settings, profiles, about, records.
+import { toolsRows } from '../tools2.js';
 import { segAC } from './accounts.js';
 import * as PeopleP from './people.js';
 import { brandOf } from '../brand.js';
@@ -32,9 +33,6 @@ import { addDemo, demoCount, removeDemo } from '../demo.js';
 /* ---------------- Menu ---------------- */
 const TILES = [
   ['calendar', 'calendar', '#0ca678', ['ক্যালেন্ডার', 'Calendar'], ['মেয়াদ, কিস্তি ও ছুটির দিন এক নজরে', 'Maturities, dues & holidays at a glance']],
-  ['act:smsOpen', 'receipt', '#d6336c', ['মেসেজ পেস্ট', 'Paste a message'], ['ব্যাংক/কার্ড/বিকাশের এসএমএস থেকে লেনদেন', 'Add a transaction from a bank / card / MFS SMS']],
-  ['act:goalOpen', 'piggy', '#f08c00', ['সঞ্চয়ের লক্ষ্য', 'Savings goals'], ['লক্ষ্য ঠিক করুন, কত জমল দেখুন', 'Set a goal and track progress']],
-  ['act:errReport', 'info', '#868e96', ['সমস্যার রিপোর্ট', 'Send error report'], ['টাকার তথ্য ছাড়া ছোট একটি ফাইল', 'A small file with no money data']],
   ['records', 'receipt', '#e8590c', ['রেকর্ড ও স্টেটমেন্ট', 'Records & statements'], ['আর্থিক তথ্যপত্র ও কর-বছর', 'Financial & tax-year statements']],
   ['backup', 'lock', '#1c7ed6', ['নিরাপত্তা ও তথ্য', 'Security & data'], ['অটো-ব্যাকআপ, পিন, আঙুলের ছাপ, ইমেইল রিকভারি', 'Backup, PIN, fingerprint, email recovery']],
   ['settings', 'sliders', '#2f9e44', ['সেটিংস', 'Settings'], ['ভাষা, থিম, রং, কর-বছর ও নিয়ম', 'Language, theme, colour, tax year & rules']],
@@ -97,7 +95,7 @@ acts.doLogout = async () => { if (await confirmSheet({ title: L('লগআউট
 /* ---------------- Settings ---------------- */
 const ACC = { emerald: ['সবুজ বাংলা', 'Green Bangla', 'linear-gradient(135deg,#9bf5d3,#0fa578)'], sapphire: ['সাগর', 'Ocean', 'linear-gradient(135deg,#b4c6ff,#3d62e8)'], violet: ['বেগুনি', 'Violet', 'linear-gradient(135deg,#d9ccff,#6d3fe0)'], ash: ['সুরমা', 'Surma', 'linear-gradient(135deg,#d4d7db,#5b6068)'], sand: ['বালুকা', 'Sand', 'linear-gradient(135deg,#ffd2a6,#F4A261)'], ruby: ['চুনি', 'Ruby', 'linear-gradient(135deg,#ff9aa3,#E63946)'] };
 /* give each section heading of a page a small round icon (grouped look) */
-const ICS = [[/দেখতে|Look & feel/, 'sliders'], [/কাজ ও নিয়ম|Work & rules/, 'check'], [/নিরাপত্তা|Security/, 'shield'], [/তথ্য|Data/, 'doc'], [/সহায়তা|Help/, 'bell'], [/ইনস্টল|Install/, 'upload']];
+const ICS = [[/টুলস|Tools/, 'check'], [/দেখতে|Look & feel/, 'sliders'], [/কাজ ও নিয়ম|Work & rules/, 'check'], [/নিরাপত্তা|Security/, 'shield'], [/তথ্য|Data/, 'doc'], [/সহায়তা|Help/, 'bell'], [/ইনস্টল|Install/, 'upload']];
 const iconHeads = html => html.replace(/<div class="sec"><h3>([^<]*)<\/h3><\/div>/g, (m, t) => { const h = ICS.find(([r]) => r.test(t)); return h ? `<div class="sec ic"><h3><span class="shi">${icon(h[1])}</span>${t}</h3></div>` : m; });
 export const Settings = { html() {
   const p = profile(), st = settings(), fm = st.fyStartMonth || 7, MN = L(['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'].join('|'), 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec').split('|');
@@ -105,7 +103,7 @@ export const Settings = { html() {
     <div class="set"><b>${esc(L('ভাষা', 'Language'))}</b><div class="seg" style="min-width:150px"><button data-act="setLang" data-v="bn" class="${getLang() === 'bn' ? 'on' : ''}">বাংলা</button><button data-act="setLang" data-v="en" class="${getLang() === 'en' ? 'on' : ''}">English</button></div></div>
     <div class="set"><b>${esc(L('মোড', 'Mode'))}</b><div class="seg pill" style="min-width:230px">${[['light', L('দিন', 'Light')], ['dark', L('রাত', 'Dark')], ['auto', L('অটো', 'Auto')]].map(([v, t]) => `<button data-act="setMode" data-v="${v}" class="${(p?.mode || 'light') === v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div></div>
     <div class="set"><b>${esc(L('রং', 'Colour'))}</b><div class="thm">${Object.entries(ACC).map(([k, c]) => `<button class="thb ${(p?.theme || 'emerald') === k ? 'on' : ''}" data-act="setAccent" data-v="${k}" aria-label="${esc(L(c[0], c[1]))}"><span class="swatch" style="--g:${c[2]}"></span></button>`).join('')}</div></div>
-  </div>${installCard()}<div class="sec"><h3>${esc(L('আপডেট', 'Updates'))}</h3></div><div class="card"><div class="set"><div><b>${esc(L('নতুন সংস্করণ আছে কিনা', 'Check for updates'))}</b><small>${esc(L('আপডেটে আবার ডাউনলোড লাগে না', 'No re-download needed'))}</small></div><button class="btn xs soft" data-act="chkUpd">${esc(L('দেখুন', 'Check'))}</button></div></div>
+  </div>${installCard()}<div class="sec"><h3>${esc(L('টুলস', 'Tools'))}</h3></div><div class="card">${toolsRows()}</div><div class="sec"><h3>${esc(L('আপডেট', 'Updates'))}</h3></div><div class="card"><div class="set"><div><b>${esc(L('নতুন সংস্করণ আছে কিনা', 'Check for updates'))}</b><small>${esc(L('আপডেটে আবার ডাউনলোড লাগে না', 'No re-download needed'))}</small></div><button class="btn xs soft" data-act="chkUpd">${esc(L('দেখুন', 'Check'))}</button></div></div>
   <div class="card">
     <div class="set"><div><b>${esc(L('মনে রাখা নামের তালিকা', 'Remembered names'))}</b><small>${esc(L('ভুল বা এলোমেলো নাম সাজেশন থেকে বাদ দিন', 'Remove wrong or random names from suggestions'))}</small></div><button class="btn xs soft" data-act="suggSheet">${esc(L('দেখুন', 'Manage'))}</button></div></div>`
   };
@@ -149,7 +147,7 @@ export const About = { html() {
     <div class="card">${kv(L('ডেভেলপার', 'Developer'), 'Hridoy Saha')}${kv(L('ডেভেলপড উইথ', 'Developed with'), 'Claude · Vercel')}</div>
     <div id="wnBox"></div>
     ${shareHtml()}
-    <div class="card"><p class="mut sm">${esc(L('গোপনীয়তা: আপনার তথ্য ফোনেই পাসওয়ার্ড দিয়ে এনক্রিপ্ট হয়, তারপর নিরাপদ ক্লাউডে ব্যাকআপ হয় — পাসওয়ার্ড ছাড়া কেউ পড়তে পারে না। ছবি ও PDF এই ডিভাইসেই পড়া হয়।', 'Privacy: your data is encrypted on the phone with your password, then backed up to a secure cloud — nobody can read it without the password. Photos and PDFs are read on the device.'))}</p><a class="btn soft block" style="margin-top:10px" href="mailto:sahahridoy95@gmail.com?subject=${encodeURIComponent('Save, Track, & Invest — ' + APP_VERSION)}">${icon('mail')} ${esc(L('সমস্যা জানান', 'Report a problem'))}</a></div>
+    <div class="card"><p class="mut sm">${esc(L('গোপনীয়তা: আপনার তথ্য ফোনেই পাসওয়ার্ড দিয়ে এনক্রিপ্ট হয়, তারপর নিরাপদ ক্লাউডে ব্যাকআপ হয় — পাসওয়ার্ড ছাড়া কেউ পড়তে পারে না। ছবি ও PDF এই ডিভাইসেই পড়া হয়।', 'Privacy: your data is encrypted on the phone with your password, then backed up to a secure cloud — nobody can read it without the password. Photos and PDFs are read on the device.'))}</p><button class="btn soft block" style="margin-top:10px" data-act="errReport">${icon('mail')} ${esc(L('সমস্যা জানান', 'Report a problem'))}</button></div>
     <p class="mut sm" style="text-align:center">${esc(L('এই অ্যাপের হিসাব আনুমানিক। ব্যাংকের আসল কর্তনের সাথে মিলিয়ে নিন। এটি আর্থিক বা কর পরামর্শ নয়।', 'Figures are estimates. Check with your bank. Not financial or tax advice.'))}</p>`, after: async () => { const n = await loadNotes(false), up = updatePending(), box = document.getElementById('wnBox'); if (!box) return; box.innerHTML = `<div class="card"><details class="wnd"${up ? ' open' : ''}><summary><b>${esc(L('এই সংস্করণে যা আছে', 'What is in this version'))}</b></summary>${notesHtml(n)}</details>${up ? `<button class="btn block" data-act="applyUpdate" style="margin-top:10px">${icon('refresh')} ${esc(L('নতুন সংস্করণ আছে — আপডেট করুন', 'A newer version is ready — update'))}</button>` : ''}</div>`; } };
 } };
 

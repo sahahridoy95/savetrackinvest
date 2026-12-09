@@ -55,3 +55,6 @@ export function secretIssue(s) {
   return /[A-Za-zঀ-৿]/.test(s) && /\d/.test(normDigits(s)) && /[^A-Za-z0-9ঀ-৿\s]/.test(normDigits(s)) ? '' : 'pwmix';
 }
 export const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e || '').trim());
+
+/** NAV / price history: add (or replace) the value for a date; keeps the latest 500 days. */
+export const navPush = (hist, d, v) => { const h = (hist || []).filter(q => q.d !== d); h.push({ d, v: Number(v) }); h.sort((a, b) => a.d.localeCompare(b.d)); return h.slice(-500); };

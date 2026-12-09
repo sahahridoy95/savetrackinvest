@@ -154,6 +154,7 @@ function statusLine0({ a, r }) {
 export const progressOf = ({ r }) => (r.prog ? r.prog.pct : null);
 export const noShown = new Set();   // account numbers revealed by tap (cleared on reload)
 export const noBtn = a => { if (!a.accNo) return ''; const sh = noShown.has(a.id); const t = sh ? String(a.accNo) : last4(a); return `<button class="link" style="padding:0;text-decoration:none" data-act="revNo" data-v="${String(a.id).replace(/"/g,'')}">${t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</button>`; };
+export const maskBtn = (key, full) => { full = String(full || ''); if (!full) return '—'; const sh = noShown.has(key), t = sh || full.length <= 4 ? full : '····' + full.slice(-4); return `<button class="link" style="padding:0;text-decoration:none;font:inherit;color:inherit" data-act="revNo" data-v="${key.replace(/"/g, '')}">${t.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</button>`; };
 export const last4 = a => { const s = String(a.accNo || '').replace(/\s/g, ''); return s ? '•••• ' + s.slice(-4) : ''; };
 export function bankBadge(a, cls = '') {
   const b = brandOf(instOf(a)), lg = (settings().bankLogos || {})[b.key], img = lg || a.pic;

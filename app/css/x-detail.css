@@ -36,5 +36,5 @@
 :root{--solid:color-mix(in srgb,var(--ac) 3%,#fff)}:root[data-scheme=dark]{--solid:color-mix(in srgb,var(--ac) 11%,#0c1f1c)}
 .card,.acc,.todo,.mt,.kind,.act,.grp,.tcard,.gcard,button.card.tapcard,.card.tapcard{background-color:var(--solid)!important;-webkit-appearance:none;appearance:none}
 .card.flat{background-color:var(--solid)!important}
-.kv b{white-space:nowrap}.kv>span{min-width:0}
+.kv>span{min-width:0}
 .today .tph .ring b{font-size:.8rem;letter-spacing:-.02em;white-space:nowrap}

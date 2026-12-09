@@ -54,7 +54,7 @@ export function navArrows(a) {
 
 /* ---------- receipt shown right after a payment is confirmed ---------- */
 export function receipt(e, from) {
-  const l = (a, b, c = '') => `<div class="l ${c}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`;
+  const l = (a, b, c = '') => `<div class="rcl ${c}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`;
   sheet(`<div style="text-align:center"><div class="tic" style="--c:#2ec4a0;width:56px;height:56px;margin:0 auto 8px">${icon('check')}</div><h3>${esc(L('নিশ্চিত হয়েছে', 'Confirmed'))}</h3></div><div class="tape">${l(L('বিষয়', 'For'), e.name || '')}${from ? l(L('হিসাব', 'Account'), from) : ''}${l(L('তারিখ', 'Date'), fmtDate(e.date || todayISO()))}${l(L('অঙ্ক', 'Amount'), fmtMoney(Math.abs(e.amt)), 't')}</div><button class="btn soft block" style="margin-top:10px" data-act="flUndo">${esc(L('ভুল হয়েছে — ফিরিয়ে নিন', 'Mistake — undo'))}</button>`);
 }
 
