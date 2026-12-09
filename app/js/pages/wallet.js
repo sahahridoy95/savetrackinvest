@@ -15,7 +15,10 @@ const kinds_ = () => ({ open: L('শুরুর টাকা', 'Opening amount'
 // read lazily so the labels follow the current app language (a plain object would freeze at load time)
 export const KIND = new Proxy({}, { get: (_, k) => kinds_()[k], has: (_, k) => k in kinds_(), ownKeys: () => Reflect.ownKeys(kinds_()), getOwnPropertyDescriptor: (_, k) => ({ enumerable: true, configurable: true, value: kinds_()[k] }) });
 /** Confirm or skip one money movement: the wallet balance moves, and the source account keeps its own history (gross, tax, net). */
+let undoSnap = null;
+acts.flUndo = () => { if (!undoSnap) return; for (const r of undoSnap) put('accounts', r); undoSnap = null; closeSheet(); toast(L('ফিরিয়ে নেওয়া হয়েছে ✓', 'Undone ✓')); rerender(); };
 export function applyFlow(wa, e, ok) {
+  undoSnap = ok ? [wa, find(e.srcId)?.a].filter(Boolean) : null;
   put('accounts', ok ? confirmEvent(wa, e) : skipEvent(wa, e));
   const src = find(e.srcId)?.a; if (!src) return;
   let s = { ...src };

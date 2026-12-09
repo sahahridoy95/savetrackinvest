@@ -66,3 +66,39 @@ submits.goalSave = f => {
   const l = goals().filter(y => y.id !== rec.id); saveSettings({ goals: [...l, rec] }); closeSheet(); rerender();
 };
 acts.goalDel = el => { saveSettings({ goals: goals().filter(y => y.id !== el.dataset.id) }); closeSheet(); rerender(); };
+
+/* ---------- gentle reminders on home: real bank balance at month end, income-tax return window ---------- */
+import { dev } from './device.js';
+import { APP_VERSION } from './config.js';
+export function reminderCards() {
+  const t = todayISO(), d = new Date(t + 'T00:00:00'), day = d.getDate(), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), out = [];
+  const seen = dev.get().remSeen || {}, card = (k, ic, bn, en, act, lb) => out.push(`<div class="card hintc"><button class="x" data-act="remHide" data-k="${k}" aria-label="x">${icon('x')}</button>${icon(ic)}<div style="flex:1"><b>${esc(L(bn, en))}</b>${act ? `<div style="margin-top:6px"><button class="btn xs soft" data-act="${act[0]}" data-to="${act[1] || ''}">${esc(L(lb[0], lb[1]))}</button></div>` : ''}</div></div>`);
+  const monthKey = t.slice(0, 7);
+  if ((day >= last - 2 || day <= 2) && wallets().length && seen.bal !== monthKey) card('bal', 'bank', 'মাস শেষ — ব্যাংকের অ্যাপ দেখে আসল ব্যালেন্সটা একবার মিলিয়ে নিন', 'Month end — compare the real balance in your bank app', ['go', 'assets'], ['হিসাব দেখুন', 'Open accounts']);
+  const md = t.slice(5);
+  if (md >= '10-15' && md <= '11-30' && seen.tax !== t.slice(0, 4)) card('tax', 'doc', 'আয়কর রিটার্নের সময় — সাধারণত ৩০ নভেম্বরের মধ্যে (এনবিআর বাড়াতেও পারে, তাই এনবিআরের ঘোষণা দেখে নিন)', 'Income-tax return season — normally due by 30 Nov (NBR may extend; check its notice)', ['go', 'tax'], ['কর-বছরের হিসাব', 'Tax-year summary']);
+  return out.join('');
+}
+acts.remHide = el => { const k = el.dataset.k, s = { ...(dev.get().remSeen || {}) }; s[k] = k === 'bal' ? todayISO().slice(0, 7) : todayISO().slice(0, 4); dev.set({ remSeen: s }); rerender(); };
+
+/* ---------- one-tap error report (no money data): version, screen, last errors, counts only ---------- */
+const errLog = []; const keep = m => { errLog.push(new Date().toISOString().slice(0, 19) + ' ' + String(m).slice(0, 300)); if (errLog.length > 20) errLog.shift(); };
+if (typeof window !== 'undefined') { window.addEventListener('error', e => keep(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno)); window.addEventListener('unhandledrejection', e => keep('promise: ' + (e.reason?.message || e.reason))); }
+acts.errReport = async () => {
+  const types = {}; for (const x of accRows()) types[x.a.type] = (types[x.a.type] || 0) + 1;
+  const txt = ['Save, Track, & Invest — error report (no amounts, names or numbers included)', 'version: ' + APP_VERSION, 'time: ' + new Date().toISOString(), 'screen: ' + location.hash, 'lang: ' + document.documentElement.lang, 'viewport: ' + innerWidth + 'x' + innerHeight, 'agent: ' + navigator.userAgent, 'accounts by type: ' + JSON.stringify(types), '', 'recent errors:', ...(errLog.length ? errLog : ['(none)'])].join('\n');
+  const blob = new Blob([txt], { type: 'text/plain' }), file = new File([blob], 'sti-error-report.txt', { type: 'text/plain' });
+  try { if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file] }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'sti-error-report.txt'; a.click(); } } catch { /* cancelled */ }
+};
+
+/* ---------- photo / slip attached to an account (kept on this phone only; not in cloud backup) ---------- */
+import { db } from './db.js';
+export const photoBtn = a => `<button class="link" style="padding:0 0 8px;font-size:.85rem" data-act="photoOpen" data-id="${esc(a.id)}">${icon('doc')} ${esc(L('ছবি / স্লিপ', 'Photo / slip'))}</button>`;
+const shrink = file => new Promise((res, rej) => { const im = new Image(), u = URL.createObjectURL(file); im.onload = () => { const k = Math.min(1, 1400 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', .8)); }; im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); }; im.src = u; });
+acts.photoOpen = async el => {
+  const id = el.dataset.id, cur = await db.get('kv', 'photo:' + id).catch(() => null);
+  sheet(`<h3>${esc(L('ছবি / স্লিপ', 'Photo / slip'))}</h3>${cur ? `<img src="${cur}" alt="" style="width:100%;border-radius:12px;margin-bottom:10px">` : `<p class="mut">${esc(L('এখনো কোনো ছবি নেই।', 'No photo yet.'))}</p>`}<p class="mut sm">${esc(L('ছবিটি শুধু এই ফোনে থাকে — ব্যাকআপ বা ক্লাউডে যায় না।', 'The photo stays on this phone only — it is not in backups or cloud.'))}</p>
+  <input type="file" accept="image/*" id="phFile" hidden><div class="row2"><button class="btn" data-act="photoPick" data-id="${esc(id)}">${icon('plus')} ${esc(cur ? L('বদলান', 'Replace') : L('ছবি যোগ', 'Add photo'))}</button>${cur ? `<button class="btn soft" style="color:var(--bad)" data-act="photoDel" data-id="${esc(id)}">${icon('trash')} ${esc(L('মুছুন', 'Delete'))}</button>` : '<span></span>'}</div>`);
+};
+acts.photoPick = el => { const f = document.getElementById('phFile'); if (!f) return; const id = el.dataset.id; f.onchange = async () => { const file = f.files?.[0]; if (!file) return; try { await db.put('kv', await shrink(file), 'photo:' + id); toast(L('সংরক্ষিত ✓', 'Saved ✓')); acts.photoOpen({ dataset: { id } }); } catch { toast(L('ছবিটি পড়া যায়নি', "Couldn't read that image")); } }; f.click(); };
+acts.photoDel = async el => { await db.del('kv', 'photo:' + el.dataset.id).catch(() => {}); closeSheet(); toast(L('মুছে ফেলা হয়েছে ✓', 'Deleted ✓')); };

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0
+- Home reminders: month-end real balance, income-tax return season (15 Oct–30 Nov).
+- Undo button after confirming a due instalment/payment.
+- Bonus shares (free units) on share accounts.
+- Photo/slip per account (kept on the phone only).
+- One-tap error report file (no money data) in More.
+- Lien note explains how it counts in net wealth.
+- Extra story slide in the first 3 days of a month.
+- Tests: MIS, bonus shares, real SIP case (16 tests).
+
 ## 1.1.0
 - Opens with amounts hidden (eye button reveals); account numbers masked to last 4, tap to reveal.
 - Paste an SMS (bank/card/MFS) to propose a transaction; savings-goal tracker on home.

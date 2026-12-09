@@ -87,3 +87,21 @@ test('card: outstanding and available limit', () => {
   const c = { limit: 100000, tx: [{ amt: 30000 }, { amt: -5000 }], emis: [] };
   assert.equal(CC.outstanding(c), 25000); assert.equal(CC.available(c, '2026-12-08'), 75000);
 });
+
+/* ---- MIS: 120,000 at 9% -> 900 a month gross ---- */
+test('MIS: monthly payout = principal x rate / 12', () => {
+  const r = analyze({ id: 'm1', type: 'mis', principal: 120000, rate: 9, start: '2026-06-01', term: { y: 1 }, freq: 'monthly' }, ctx('2026-12-08'));
+  near(r.payoutGross, 900, 0.01); assert.equal(r.prog.items[0].date, '2026-07-01'); assert.equal(r.prog.items.filter(i => i.paid).length, 6);
+});
+
+/* ---- bonus shares: free units add to the count, cost stays the same ---- */
+test('shares: bonus lot (amt 0) adds units without cost', () => {
+  const p = mk({ id: 's', type: 'share', start: '2026-01-10', principal: 0, price: 20, priceDate: '2026-12-08', lots: [{ d: '2026-01-10', amt: 10000, units: 500, price: 20 }, { d: '2026-06-01', amt: 0, units: 50, bonus: true }] });
+  near(p.units, 550, 0.001); near(p.cost, 10000); near(p.value, 11000); near(p.pl, 1000);
+});
+
+/* ---- the user's real SIP: 8,000 invested for 514 units ---- */
+test('fund: 4 SIPs of 2,000 for 514 units at NAV 15.73 -> value 8,085.22', () => {
+  const p = mk(fund({ lots: [{ d: '2026-09-14', amt: 2000, units: 125 }, { d: '2026-10-05', amt: 2000, units: 129 }, { d: '2026-11-05', amt: 2000, units: 130 }, { d: '2026-12-07', amt: 2000, units: 130 }] }));
+  near(p.cost, 8000); near(p.units, 514, 0.001); near(p.value, 514 * 15.73, 0.01); near(p.pl, 514 * 15.73 - 8000, 0.01);
+});

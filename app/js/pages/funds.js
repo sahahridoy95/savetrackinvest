@@ -16,7 +16,7 @@ import { go, rerender } from '../main.js';
 import { undoBar } from './detail.js';
 import { confirmEvent, balDateOf } from '../flow.js';
 /** the user just did this trade: take it out of / put it into the linked savings account straight away */
-const settleLot = (a, lot, i) => { const w = a.boWallet && allRows().find(y => y.a.id === a.boWallet)?.a; if (!w || !(lot.d > balDateOf(w))) return; const amt = (Number(lot.amt) || 0), fee = Number(lot.fee) || 0; put('accounts', confirmEvent(w, { key: fundKey(lot, i, a), date: lot.d, amt: Math.round((lot.sell ? amt - fee : -(amt + fee)) * 100) / 100, name: accTitle(a), kind: 'fund' })); };
+const settleLot = (a, lot, i) => { const w = a.boWallet && allRows().find(y => y.a.id === a.boWallet)?.a; if (!w || !(Number(lot.amt) > 0) || !(lot.d > balDateOf(w))) return; const amt = (Number(lot.amt) || 0), fee = Number(lot.fee) || 0; put('accounts', confirmEvent(w, { key: fundKey(lot, i, a), date: lot.d, amt: Math.round((lot.sell ? amt - fee : -(amt + fee)) * 100) / 100, name: accTitle(a), kind: 'fund' })); };
 import { xCard } from '../extras4.js';
 import { divCal } from '../boost.js';
 
@@ -110,6 +110,7 @@ const lotSheet = (a, sell, amt = '') => sheet(`<form data-submit="lotSave"><h3>$
   ${fld(L('তারিখ', 'Date'), `<input name="d" type="date" value="${todayISO()}">`)}
   <div class="row2">${fld(L('টাকা (৳)', 'Amount (৳)'), `<input name="amt" inputmode="decimal" value="${esc(amt)}" data-input="lotCalc">`)}${fld(L('NAV (প্রতি ইউনিট)', 'NAV per unit'), `<input name="nav" inputmode="decimal" value="${esc(!sell && a.priceDate !== todayISO() ? '' : (a.price || ''))}" data-input="lotCalc">`)}</div>
   ${fld(L('ইউনিট', 'Units'), `<input name="units" inputmode="decimal" data-input="lotCalc">`, L('দুটি দিলে তৃতীয়টি নিজে হিসাব হবে', 'Fill any two — the third is worked out'))}
+  ${a.type === 'share' && !sell ? `<label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" name="bonus"> <span>${esc(L('বোনাস শেয়ার (বিনামূল্যে পাওয়া — শুধু ইউনিট দিন)', 'Bonus shares (free — enter units only)'))}</span></label>` : ''}
   ${fld(L('ব্রোকার চার্জ (ঐচ্ছিক)', 'Broker charge (optional)'), `<input name="fee" inputmode="decimal" placeholder="0">`, sell ? L('দিলে বিক্রির টাকা থেকে কাটা হবে', 'If given, taken off the sale amount') : L('দিলে খরচের সাথে যোগ হবে', 'If given, added to your cost'))}<button class="btn block" type="submit">${icon('check')} ${esc(L('সংরক্ষণ', 'Save'))}</button></form>`);
 inputs.lotCalc = (el) => {
   const f = el.closest('form'), v = n => n.value ? n$(n.value) : NaN, A = v(f.amt), N = v(f.nav), U = v(f.units);
@@ -124,8 +125,9 @@ acts.sipBought = el => { const x = find(el.dataset.id); if (x) lotSheet(x.a, fal
 submits.lotSave = f => {
   const x = find(f.id.value); if (!x) return closeSheet(); let amt = n$(f.amt.value), u = n$(f.units.value); const nav = n$(f.nav.value);
   if (!(amt > 0) && u > 0 && nav > 0) amt = u * nav; if (!(u > 0) && amt > 0 && nav > 0) u = amt / nav;
-  if (!(amt > 0)) return toast(L('টাকা বা (ইউনিট ও NAV) দিন', 'Enter the amount, or units and NAV'));
-  const d = isISO(f.d.value) ? f.d.value : todayISO(), lot = { lid: newId(), d, amt: Math.round(amt * 100) / 100, ...(u > 0 ? { units: Math.round(u * 1e4) / 1e4 } : {}), ...(nav > 0 ? { price: nav } : {}), ...(n$(f.fee?.value) > 0 ? { fee: Math.round(n$(f.fee.value) * 100) / 100 } : {}), ...(f.sell.value ? { sell: true } : {}) };
+  const bonus = !!f.bonus?.checked && u > 0; if (bonus) amt = 0;
+  if (!bonus && !(amt > 0)) return toast(L('টাকা বা (ইউনিট ও NAV) দিন', 'Enter the amount, or units and NAV'));
+  const d = isISO(f.d.value) ? f.d.value : todayISO(), lot = { lid: newId(), d, amt: Math.round(amt * 100) / 100, ...(u > 0 ? { units: Math.round(u * 1e4) / 1e4 } : {}), ...(nav > 0 ? { price: nav } : {}), ...(n$(f.fee?.value) > 0 ? { fee: Math.round(n$(f.fee.value) * 100) / 100 } : {}), ...(f.sell.value ? { sell: true } : {}), ...(bonus ? { bonus: true } : {}) };
   const newest = !(x.a.priceDate && x.a.priceDate > d) && nav > 0;
   put('accounts', { ...x.a, lots: [...(x.a.lots || []), lot], ...(newest ? { price: nav, priceDate: d } : {}) }); settleLot(x.a, lot, (x.a.lots || []).length); closeSheet(); toast(lot.units ? L(`${fmtNum(lot.units)} ইউনিট ${f.sell.value ? 'বিক্রি' : 'জমা'} হলো ✓`, `${fmtNum(lot.units)} units ${f.sell.value ? 'sold' : 'added'} ✓`) : L('যোগ হয়েছে ✓', 'Added ✓')); rerender();
 };
