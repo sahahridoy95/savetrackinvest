@@ -32,6 +32,8 @@ import { addDemo, demoCount, removeDemo } from '../demo.js';
 /* ---------------- Menu ---------------- */
 const TILES = [
   ['calendar', 'calendar', '#0ca678', ['ক্যালেন্ডার', 'Calendar'], ['মেয়াদ, কিস্তি ও ছুটির দিন এক নজরে', 'Maturities, dues & holidays at a glance']],
+  ['act:smsOpen', 'receipt', '#d6336c', ['মেসেজ পেস্ট', 'Paste a message'], ['ব্যাংক/কার্ড/বিকাশের এসএমএস থেকে লেনদেন', 'Add a transaction from a bank / card / MFS SMS']],
+  ['act:goalOpen', 'piggy', '#f08c00', ['সঞ্চয়ের লক্ষ্য', 'Savings goals'], ['লক্ষ্য ঠিক করুন, কত জমল দেখুন', 'Set a goal and track progress']],
   ['records', 'receipt', '#e8590c', ['রেকর্ড ও স্টেটমেন্ট', 'Records & statements'], ['আর্থিক তথ্যপত্র ও কর-বছর', 'Financial & tax-year statements']],
   ['backup', 'lock', '#1c7ed6', ['নিরাপত্তা ও তথ্য', 'Security & data'], ['অটো-ব্যাকআপ, পিন, আঙুলের ছাপ, ইমেইল রিকভারি', 'Backup, PIN, fingerprint, email recovery']],
   ['settings', 'sliders', '#2f9e44', ['সেটিংস', 'Settings'], ['ভাষা, থিম, রং, কর-বছর ও নিয়ম', 'Language, theme, colour, tax year & rules']],
@@ -43,7 +45,7 @@ export const Menu = { html() {
   const tiles = isDev() ? [...TILES, DEVTILE] : TILES;
   const p = profile(), rows = activeRows(), tot = totals(rows).value;
   const head = '', nb = { calendar: alerts().length };
-  return { title: '', body: `${head}<div class="menu">${tiles.map(([to, ic, col, t, s]) => `<button class="mt" style="--c:${col}" data-act="go" data-to="${to}">${nb[to] ? `<span class="nb">${esc(fmtNum(nb[to]))}</span>` : ''}<span class="tic" style="--c:${col}">${icon(ic)}</span><b>${esc(L(...t))}</b><small>${esc(L(...s))}</small></button>`).join('')}</div>` };
+  return { title: '', body: `${head}<div class="menu">${tiles.map(([to, ic, col, t, s]) => `<button class="mt" style="--c:${col}" data-act="${to.startsWith('act:') ? to.slice(4) : 'go'}" data-to="${to}">${nb[to] ? `<span class="nb">${esc(fmtNum(nb[to]))}</span>` : ''}<span class="tic" style="--c:${col}">${icon(ic)}</span><b>${esc(L(...t))}</b><small>${esc(L(...s))}</small></button>`).join('')}</div>` };
 } };
 
 /* ---------------- Archive ---------------- */

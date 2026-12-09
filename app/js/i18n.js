@@ -6,7 +6,7 @@ export function setLang(l) { lang = l === 'en' ? 'en' : 'bn'; if (typeof documen
 export const L = (bn, en) => (lang === 'bn' ? bn : en);
 const loc = () => (lang === 'bn' ? 'bn-BD' : 'en-IN');           // both use lakh/crore grouping
 export const fmtNum = (n, max = 2) => new Intl.NumberFormat(loc(), { maximumFractionDigits: max }).format(Number(n) || 0);
-let hide = false;
+let hide = true;   // app always opens with amounts hidden; the eye button reveals
 export const setHide = v => { hide = !!v; };
 export const isHidden = () => hide;
 const money2 = n => { const x = Math.round(Math.abs(Number(n) || 0) * 100) / 100; return new Intl.NumberFormat(loc(), { minimumFractionDigits: Number.isInteger(x) ? 0 : 2, maximumFractionDigits: 2 }).format(x); };

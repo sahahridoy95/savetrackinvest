@@ -25,6 +25,7 @@ import * as Nominee from './pages/nominee.js';
 import * as Lock from './pages/lock.js';
 import { maybeStories } from './stories.js';
 import './words.js';
+import './tools2.js';
 import * as Funds from './pages/funds.js';
 import * as Charts from './pages/charts.js';
 import * as Cards from './pages/cards.js';

@@ -11,7 +11,7 @@ import { dev } from '../device.js';
 import { printDoc } from '../printdoc.js';
 import { stampMark, dayTag, instDots } from '../kit.js';
 import { stmtPaper } from '../paper.js';
-import { find, nowOf, typeUI, accTitle, bankBadge, holders, rows, bankShort } from '../data.js';
+import { noShown, noBtn, find, nowOf, typeUI, accTitle, bankBadge, holders, rows, bankShort } from '../data.js';
 import { go, rerender, back } from '../main.js';
 import { detail as fundDetail } from './funds.js';
 import { detail as walletDetail } from './wallet.js';
@@ -22,7 +22,7 @@ import { earlyRate, rulesOf } from '../sanchaya.js';
 import { bondDetail } from './bond.js';
 import { walletOptions, walletLabel } from '../linkpick.js';
 import { mileBar, celebrate } from '../mile.js';
-import { similarNote, inflNote, headBadge, nameEditBtn } from './extras.js';
+import { similarNote, headBadge, nameEditBtn } from './extras.js';
 import './homex.js';
 
 const monthsL = n => n;
@@ -35,7 +35,7 @@ export function html(id) {
   const { a, r } = x, n = nowOf(x), p = r.prog, closed = a.status === 'closed', [, col] = typeUI(a.type), today = todayISO();
   const pct = p?.pct, late = p?.overdue > 0;
   const cp = completeness(a), cpCard = !closed && cp.pct < 100 ? `<section class="card cpl">${ring(cp.pct / 100, { size: 48 })}<div><b>${esc(L(`তথ্য ${fmtNum(cp.pct)}% সম্পূর্ণ`, `Details ${cp.pct}% complete`))}</b><small class="mut">${esc(L('বাকি: ', 'Missing: ') + cp.missing.join(', '))}</small></div><button class="btn xs soft" data-act="go" data-to="edit/${esc(a.id)}">${esc(L('যোগ করুন', 'Add'))}</button></section>` : '';
-  const head = `<div class="dhead">${headBadge(a)}<div style="min-width:0"><h2>${esc(accTitle(a))}${nameEditBtn(a)}</h2><div class="ac">${esc([bankShort(a.bank), a.branch].filter(Boolean).join(' · '))}${a.accNo ? ` · <button class="link" style="padding:0;text-decoration:none" data-act="copyNo" data-v="${esc(a.accNo)}">${esc(a.accNo)} ${icon('copy')}</button>` : ''}</div></div></div>`;
+  const head = `<div class="dhead">${headBadge(a)}<div style="min-width:0"><h2>${esc(accTitle(a))}${nameEditBtn(a)}</h2><div class="ac">${esc([bankShort(a.bank), a.branch].filter(Boolean).join(' · '))}${a.accNo ? ` · ${noBtn(a)}` : ''}</div></div></div>`;
   const NOREN = ['mis', 'dps', 'double', 'triple'].includes(a.type);   // these cannot auto-renew: at maturity they are broken and opened again
   const quick = r.matured && !closed ? (NOREN ? `<button class="btn xs" style="margin-top:10px" data-act="closeNew" data-id="${esc(a.id)}">${icon('split')} ${esc(L('মেয়াদ শেষ — ভেঙে নতুন করে খুলুন', 'Matured — close and open a new one'))}</button>` : `<button class="btn xs" style="margin-top:10px" data-act="renewQuick" data-id="${esc(a.id)}">${icon('refresh')} ${esc(L('একই শর্তে নবায়ন (এক ট্যাপ)', 'Renew on same terms (one tap)'))}</button>`) : '';
   const state = closed ? `${stampMark('closed')} <span class="badge">${esc(L('বন্ধ · ', 'Closed · '))}${esc(fmtDate(a.closedAt))}</span>` : r.matured ? `${stampMark('matured')} <span class="badge bad">${esc(L('মেয়াদ শেষ — নবায়ন বা বন্ধ করুন', 'Matured — renew or close'))}</span>` : late ? `<span class="badge bad">${esc(L('কিস্তি বাকি আছে', 'Instalment overdue'))}</span>` : '';
@@ -67,7 +67,7 @@ export function html(id) {
     fold = `<details class="card"><summary>${esc(L('মেয়াদ শেষে কত পাবেন', 'What it pays at maturity'))}</summary><div style="margin-top:8px">
       ${kv(L('মেয়াদ শেষ', 'Matures on'), esc(fmtDate(r.maturity)))}${isOff(r.maturity || '') ? `<p class="mut sm" style="margin:0 0 6px">🏦 ${esc(L('ছুটি — টাকা পাবেন ', 'Holiday — available ') + fmtDate(workDay(r.maturity)))}</p>` : ''}${kv(L('মোট জমা', 'Total deposit'), esc(fmtMoney(r.deposit)))}${kv(L('মোট সুদ', 'Total interest'), esc(fmtMoney(r.interest)))}
       ${kv(L(`কর (${fmtPct(r.taxRate)})`, `Tax (${fmtPct(r.taxRate)})`), '− ' + esc(fmtMoney(r.tax)))}${r.excise ? kv(L('সরকারি চার্জ (আবগারি)', 'Excise duty'), '− ' + esc(fmtMoney(r.excise))) : ''}
-      ${inflNote(x)}${ex.length > 1 ? ex.map(y => kv(`  ${fmtNum(y.year, 0).replace(/,/g, '')}`, esc(fmtMoney(y.duty)), 'sm')).join('') : ''}
+      ${ex.length > 1 ? ex.map(y => kv(`  ${fmtNum(y.year, 0).replace(/,/g, '')}`, esc(fmtMoney(y.duty)), 'sm')).join('') : ''}
       ${kv(L('হাতে পাবেন', 'You receive'), esc(fmtMoney(r.net)), 'tot')}<div class="row2" style="margin-top:10px">${closed || r.matured ? '' : `<button class="btn xs soft" data-act="earlyBreak" data-id="${esc(a.id)}">${icon('cal')} ${esc(L('এখন ভাঙলে?', 'Break today?'))}</button>`}</div>
       ${r.payoutGross != null ? `<p class="mut sm" style="margin-top:8px">${esc(L('সুদ নিয়মিত তোলা হলে প্রতিবার ≈ ', 'Each regular interest payout ≈ '))}${esc(fmtMoney(r.payoutNet ?? r.payoutGross))}${esc(L(' (কর কাটার পর)', ' after tax'))}</p>` : ''}</div></details>`;
   } else if (r.kind === 'open') {
@@ -83,6 +83,7 @@ export function html(id) {
   const links = `${lienNote}<div class="row2" style="margin-top:10px">${simBtn}<button class="btn soft xs" data-act="copyAcc" data-id="${esc(a.id)}">${icon('copy')} ${esc(L('এর মতো আরেকটি', 'Add one like this'))}</button><button class="btn soft xs" data-act="printStmt" data-id="${esc(a.id)}">${icon('print')} ${esc(L('ডকুমেন্ট', 'Document'))}</button><button class="btn soft xs" data-act="cmpOpen" data-id="${esc(a.id)}">${icon('trend')} ${esc(L('অন্য হিসাবের সাথে তুলনা', 'Compare with another'))}</button>${hv ? `<button class="btn soft xs" data-act="dTab" data-v="h">${icon('cal')} ${esc(L('ইতিহাস', 'History'))}</button>` : ''}</div>`;
   return { title: '', after: () => celebrate(dev), body: head + navArrows(a) + `<div class="dtabs">${[['s', L('সারাংশ', 'Summary')], ['m', L('আরও', 'More')]].map(([k, t]) => `<button class="${dTab === k || (k === 'm' && dTab === 'h') ? 'on' : ''}" data-act="dTab" data-v="${k}">${esc(t)}</button>`).join('')}</div>` + (dTab === 'h' && hv ? `<button class="card set tapcard" style="width:100%;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px" data-act="dTab" data-v="m"><div><b>${esc(L('ইতিহাস', 'History'))}</b><small>${esc(L('← আরও-তে ফিরুন', '← Back to More'))}</small></div></button>` + histCard + journey(a) + logCard(a) : dTab === 'm' ? '' + xCard(a) + fold + links : todayCard + loanBar(x) + who + list) + acts_ };
 }
+acts.revNo = el => { const id = el.dataset.v; if (noShown.has(id)) { noShown.delete(id); rerender(); } else { noShown.add(id); rerender(); } };
 acts.copyNo = async el => { try { await navigator.clipboard.writeText(el.dataset.v); toast(L('কপি হয়েছে', 'Copied')); } catch { toast(el.dataset.v); } };
 
 /* instalments */

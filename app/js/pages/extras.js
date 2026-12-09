@@ -117,15 +117,6 @@ acts.logoClear = el => {
   const { pic, ...rest } = a; put('accounts', rest); closeSheet(); toast(L('ডিফল্ট আইকন ✓', 'Default icon ✓')); rerender();
 };
 
-/* ---------- what the money is worth after inflation (the rate is the user's to set) ---------- */
-export function inflNote(x) {
-  const { r } = x; if (!r.maturity || !(r.net > 0)) return '';
-  const inf = Number(settings().inflation ?? 8), yrs = Math.max(0, (Date.parse(r.maturity) - Date.parse(todayISO())) / 864e5 / 365), real = r.net / Math.pow(1 + inf / 100, yrs);
-  if (yrs < 0.25) return '';
-  return `<div class="kv"><span>${esc(L(`মুদ্রাস্ফীতি ${fmtNum(inf)}% ধরলে আজকের মূল্যে`, `In today's money at ${fmtNum(inf)}% inflation`))}</span><b>≈ ${esc(fmtMoney(Math.round(real)))}</b></div><button class="link" data-act="inflRate">${esc(L('মুদ্রাস্ফীতির হার বদলান', 'Change inflation rate'))}</button>`;
-}
-acts.inflRate = () => sheet(`<form data-submit="inflSave"><h3>${esc(L('মুদ্রাস্ফীতির হার', 'Inflation rate'))}</h3>${fld(L('বছরে কত % (আপনার ধারণা)', 'Yearly % (your estimate)'), `<input name="r" value="${esc(settings().inflation ?? 8)}" inputmode="decimal">`)}<button class="btn block" type="submit">${esc(L('সংরক্ষণ', 'Save'))}</button></form>`);
-submits.inflSave = f => { const v = parseNum(normDigits(f.r.value)); if (Number.isFinite(v) && v >= 0 && v < 60) { saveSettings({ inflation: v }); closeSheet(); rerender(); } };
 
 /* ---------- a short look back at the last 7 days, shown on Sundays (hide for the week with ✕) ---------- */
 export function weekCard() {

@@ -112,7 +112,8 @@ import { secHead, dayTag, statusIcon } from '../kit.js';
 import { backupAge } from '../autobak.js';
 import { todayPrices, refreshToday } from './real.js';
 import { liabHistory } from './hub.js';
-import { receipt, starterCard, slider } from '../boost.js';
+import { receipt, starterCard, slider, anomalyCard } from '../boost.js';
+import { goalCard } from '../tools2.js';
 import { inflowCard, concNote, yearEnd, renewMany, milestone, ladder, liquidCard, debtMeter } from './homex.js';
 export function html() {
   const p = profile(), list = activeRows(), t = totals(list), al = alerts().filter(i => !snoozed(i)), sd = sipDue(), pf = pendingFlow(), sf = shortfalls();
@@ -132,7 +133,7 @@ export function html() {
     ${tdl.length ? `<div class="sec"><h3>${esc(L('করণীয়', 'To do'))}</h3><span class="badge warn">${esc(fmtNum(tdl.length + n2))}</span></div><div class="card tday"><div class="th">${emo('point', 54)}<div><b>${esc(L('আজ কী করবেন', 'Today'))}</b><small class="mut">${esc(L('শুধু আজকের কাজ — হয়ে গেলে সরে যাবে', 'Only today’s items — they vanish once done'))}</small></div></div>${tdl.join('')}</div>${renewMany()}` : (n2 ? `<div class="sec"><h3>${esc(L('করণীয়', 'To do'))}</h3><span class="badge warn">${esc(fmtNum(n2))}</span></div>` : '')}
     ${n2 ? sf2.map(shortTodo).join('') + flowGroup(pf2) + sd2.map(sipTodo).join('') + al2.map(todo).join('') : ''}
     ${(() => { const d = backupAge(); return d === null || d >= 7 ? `<button class="card tapcard bknudge" data-act="go" data-to="backup">${statusIcon('soon')}<div><b>${esc(L('ব্যাকআপ নেওয়ার সময়', 'Time for a backup'))}</b><small class="mut">${esc(d === null ? L('এখনো কোনো ব্যাকআপ নেই', 'No backup yet') : L(`শেষ ব্যাকআপ ${fmtNum(d)} দিন আগে`, `Last backup ${fmtNum(d)} days ago`))}</small></div><span class="gnx">${icon('next')}</span></button>` : ''; })()}${!tdl.length && !n2 ? `<div class="card calm">${statusIcon('done')}<div><b>${esc(L('আজ কোনো কাজ নেই', 'Nothing to do today'))}</b><small class="mut">${esc(L('সব ঠিকঠাক চলছে — নিশ্চিন্তে থাকুন', 'All is in order — relax'))}</small></div></div>` : ''}${soonStrip()}${infos.slice(0, 2).join('')}${incompleteHint()}
-    ${starterCard()}${clsCard()}
+    ${anomalyCard()}${goalCard()}${starterCard()}${clsCard()}
     ${inflowCard()}${liquidCard()}${debtMeter(t.value, liabHistory([todayISO()])[0] || 0)}${secHead({ ic: 'layers', title: L('কোথায় রাখা আছে', 'Where it sits'), to: 'chart/alloc' })}<button class="tapcard" data-act="go" data-to="chart/alloc" style="display:block;width:100%;padding:0;background:none;border:0;text-align:inherit;color:inherit">${allocBar(t)}</button>${hiddenCount() ? note(hiddenCount()) : ''}`;
   return { title: '', body, after: el => { bindEarn(el); refreshToday(); } };
 }

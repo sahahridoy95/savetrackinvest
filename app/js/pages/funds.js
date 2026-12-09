@@ -18,7 +18,7 @@ import { confirmEvent, balDateOf } from '../flow.js';
 /** the user just did this trade: take it out of / put it into the linked savings account straight away */
 const settleLot = (a, lot, i) => { const w = a.boWallet && allRows().find(y => y.a.id === a.boWallet)?.a; if (!w || !(lot.d > balDateOf(w))) return; const amt = (Number(lot.amt) || 0), fee = Number(lot.fee) || 0; put('accounts', confirmEvent(w, { key: fundKey(lot, i, a), date: lot.d, amt: Math.round((lot.sell ? amt - fee : -(amt + fee)) * 100) / 100, name: accTitle(a), kind: 'fund' })); };
 import { xCard } from '../extras4.js';
-import { heatCard, divCal } from '../boost.js';
+import { divCal } from '../boost.js';
 
 const col = typeUI('mfund')[1], n$ = v => { const x = parseNum(normDigits(String(v ?? ''))); return Number.isFinite(x) ? x : NaN; };
 /** annualised return (XIRR) from the dated buys and today's value; null when it can't be worked out */
@@ -48,7 +48,7 @@ export const Funds = { html() {
       <div style="margin-top:10px">${g.rows.map(x => { const n = nowOf(x), pr = x.a.type === 'tbill' ? null : x.r.prog; return `<button class="acc" style="--tc:${col};margin:0 0 8px" data-act="go" data-to="a/${esc(x.a.id)}"><div class="hd">${bankBadge(x.a)}<div class="nm"><b>${esc(accTitle(x.a))}</b><small>${esc(x.a.bank || '')} · ${esc(x.a.type === 'tbill' ? (x.r.maturity ? L('মেয়াদ ', 'Matures ') + fmtDate(x.r.maturity) : L('ট্রেজারি', 'Treasury')) : x.a.type === 'share' ? L('শেয়ার', 'Shares') : x.a.fundMode === 'sip' ? 'SIP' : L('এককালীন', 'Lump sum'))}</small></div><div class="am"><b>${esc(fmtMoney(Math.round(n.value)))}</b>${pr && pr.cost > 0 && pr.price > 0 && x.a.type !== 'tbill' ? pill(pr.pct) : ''}</div></div></button>`; }).join('')}</div>
 </section>`;
   }).join('');
-  return { title: '', body: hero + `<div class="sec"><h3>${esc(L('BO অ্যাকাউন্ট ও ফান্ড', 'BO accounts & funds'))}</h3></div>` + bar + heatCard() + divCal() + (list || `<div class="card empty"><p class="mut">${esc(L('এই ফিল্টারে কিছু মেলেনি।', 'Nothing matches this filter.'))}</p></div>`) + `<button class="btn soft block" data-act="go" data-to="navs" style="margin-top:6px">${icon('trend')} ${esc(L('সব ফান্ডের NAV একসাথে', 'Update all NAVs'))}</button>` };
+  return { title: '', body: hero + `<div class="sec"><h3>${esc(L('BO অ্যাকাউন্ট ও ফান্ড', 'BO accounts & funds'))}</h3></div>` + bar + divCal() + (list || `<div class="card empty"><p class="mut">${esc(L('এই ফিল্টারে কিছু মেলেনি।', 'Nothing matches this filter.'))}</p></div>`) + `<button class="btn soft block" data-act="go" data-to="navs" style="margin-top:6px">${icon('trend')} ${esc(L('সব ফান্ডের NAV একসাথে', 'Update all NAVs'))}</button>` };
 } };
 
 /* ---------- add / edit fund ---------- */
@@ -209,7 +209,9 @@ submits.lotUpd = f => { const x = find(f.id.value), i = Number(f.i.value); if (!
   if (!(amt > 0) && !(u > 0)) return toast(L('টাকা বা ইউনিট দিন', 'Enter the amount or units'));
   const lot = { d: isISO(f.d.value) ? f.d.value : x.a.lots[i].d, amt: Math.round((amt > 0 ? amt : u * nav) * 100) / 100, ...(u > 0 ? { units: Math.round(u * 1e4) / 1e4 } : {}), ...(nav > 0 ? { price: nav } : {}), ...(fee > 0 ? { fee: Math.round(fee * 100) / 100 } : {}), ...(f.sell.value ? { sell: true } : {}) };
   const lots = x.a.lots.slice(); lots[i] = lot; put('accounts', { ...x.a, lots }); closeSheet(); toast(L('সংরক্ষিত ✓', 'Saved ✓')); rerender(); };
-acts.lotRm = async el => { const x = find(el.dataset.id), i = Number(el.dataset.i), l = x?.a.lots?.[i]; if (!l || !await confirmSheet({ title: L('এই এন্ট্রি মুছবেন?', 'Delete this entry?'), text: `${fmtDate(l.d)} · ${fmtMoney(l.amt)}`, ok: L('মুছুন', 'Delete') })) return; put('accounts', { ...x.a, lots: x.a.lots.filter((_, k) => k !== i) }); closeSheet(); rerender(); };
+acts.lotRm = async el => { const x = find(el.dataset.id), i = Number(el.dataset.i), l = x?.a.lots?.[i]; if (!l || !await confirmSheet({ title: L('এই এন্ট্রি মুছবেন?', 'Delete this entry?'), text: `${fmtDate(l.d)} · ${fmtMoney(l.amt)}`, ok: L('মুছুন', 'Delete') })) return; const w = x.a.boWallet && allRows().find(y => y.a.id === x.a.boWallet)?.a, key = fundKey(l, i, x.a);
+  if (w && w.cleared?.[key] === 'ok') { const amt = Number(l.amt) || 0, fee = Number(l.fee) || 0, back = Math.round((l.sell ? -(amt - fee) : amt + fee) * 100) / 100, cl = { ...w.cleared }; delete cl[key]; const nb = Math.round(((Number.isFinite(Number(w.balance)) && w.balance !== '' && w.balance != null ? Number(w.balance) : Number(w.principal) || 0) + back) * 100) / 100; put('accounts', { ...w, balance: nb, principal: nb, cleared: cl, tx: [...(w.tx || []), { d: todayISO(), amt: back, note: L('এন্ট্রি মোছা — ফেরত', 'Entry deleted — returned') + ' · ' + accTitle(x.a) }].slice(-800) }); toast(L('সঞ্চয়ী হিসাবে টাকা ফেরত গেছে', 'Money returned to the linked account')); }
+  put('accounts', { ...x.a, lots: x.a.lots.filter((_, k) => k !== i) }); closeSheet(); rerender(); };
 acts.divEdit = el => { const x = find(el.dataset.id), i = Number(el.dataset.i), d0 = x?.a.divs?.[i]; if (!d0) return;
   sheet(`<form data-submit="divUpd"><h3>${esc(L('লভ্যাংশের এন্ট্রি', 'Dividend entry'))}</h3><input type="hidden" name="id" value="${esc(x.a.id)}"><input type="hidden" name="i" value="${i}">
   ${fld(L('তারিখ', 'Date'), `<input type="date" name="d" value="${esc(d0.d)}" required>`)}${fld(L('টাকা (৳)', 'Amount (৳)'), `<input name="amt" inputmode="decimal" required value="${esc(d0.amt ?? '')}">`)}${fld(L('কাটা কর (৳)', 'Tax deducted (৳)'), `<input name="tax" inputmode="decimal" value="${esc(d0.tax ?? '')}">`)}

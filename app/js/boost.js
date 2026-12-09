@@ -3,7 +3,7 @@
 import { L, fmtMoney, fmtShort, fmtNum, fmtDate } from './i18n.js';
 import { esc, todayISO } from './util.js';
 import { acts, inputs, submits, icon, sheet, closeSheet, toast } from './ui.js';
-import { activeRows, totals, nowOf, find, completeness, profile, alerts, accRows, loanRows, flowEvents } from './data.js';
+import { fundRows, accTitle, activeRows, totals, nowOf, find, completeness, profile, alerts, accRows, loanRows, flowEvents } from './data.js';
 import { settings, saveSettings } from './store.js';
 import { dev } from './device.js';
 import { backupAge } from './autobak.js';
@@ -67,12 +67,6 @@ export function safeSpend(hand) {
 
 /* ---------- shares & funds: heat-map of holdings, dividend calendar ---------- */
 const MKT = ['share', 'mfund'];
-export function heatCard() {
-  const rows = activeRows().filter(x => MKT.includes(x.a.type) && x.r.prog && x.r.prog.cost > 0).map(x => ({ x, v: Math.max(1, nowOf(x).value), pc: x.r.prog.pl / x.r.prog.cost * 100 })).sort((p, q) => q.v - p.v).slice(0, 12);
-  if (rows.length < 2) return '';
-  const tot = rows.reduce((s, r) => s + r.v, 0);
-  return `<section class="card"><b>${esc(L('হিট-ম্যাপ', 'Heat-map'))}</b><div class="heat">${rows.map(r => { const k = Math.min(70, 18 + Math.abs(r.pc) * 3), c = r.pc >= 0 ? 'var(--ok)' : 'var(--bad)'; return `<button data-act="go" data-to="a/${esc(r.x.a.id)}" style="flex:${Math.max(8, Math.round(r.v / tot * 100))} 1 ${r.v / tot > 0.2 ? 38 : 22}%;background-color:color-mix(in srgb,${c} ${k}%,var(--solid))"><b>${esc(String(r.x.a.nick || r.x.a.bank || r.x.a.type).slice(0, 14))}</b><small>${r.pc >= 0 ? '▲' : '▼'} ${esc(fmtNum(Math.abs(r.pc).toFixed(1)))}%</small></button>`; }).join('')}</div></section>`;
-}
 export function divCal() {
   const now = new Date(), months = []; for (let k = 11; k >= 0; k--) { const d = new Date(now.getFullYear(), now.getMonth() - k, 1); months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`); }
   const amt = Object.fromEntries(months.map(m => [m, 0])); let exp = 0, any = false;
@@ -90,3 +84,18 @@ export function rateStep(a) {
   let d = `M${X(pts[0].d)},${Y(pts[0].r)}`; for (let i = 1; i < pts.length; i++) d += ` H${X(pts[i].d)} V${Y(pts[i].r)}`; d += ` H${W - 8}`;
   return `<svg class="rstep" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--ac)" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${pts.map(p => `<circle cx="${X(p.d)}" cy="${Y(p.r)}" r="3.5" fill="var(--ac)"/>`).join('')}</svg>`;
 }
+
+/* ---------- "check these": entries that look wrong (stale price, future date, buy without units, double SIP in a month) ---------- */
+export function anomalies() {
+  const today = todayISO(), out = [], days = d => Math.round((Date.parse(today) - Date.parse(d)) / 864e5);
+  for (const x of fundRows()) {
+    const a = x.a, lots = a.lots || [], t = accTitle(a), add = (bn, en) => out.push({ id: a.id, t: `${t} — ${L(bn, en)}` });
+    if (a.priceDate && days(a.priceDate) > 20 && lots.length) add(`দাম ${fmtNum(days(a.priceDate))} দিন আগের`, `price is ${fmtNum(days(a.priceDate))} days old`);
+    if (lots.some(l => l.d > today)) add('ভবিষ্যতের তারিখে কেনা/বেচা আছে', 'has an entry dated in the future');
+    if (lots.some(l => !l.sell && Number(l.amt) > 0 && !(Number(l.units) > 0) && !(Number(l.price) > 0)) && !(Number(a.unitsOver) > 0)) add('কেনার ইউনিট লেখা নেই', 'a purchase has no units');
+    const ym = {}; for (const l of lots) if (!l.sell && l.d) { const k = String(l.d).slice(0, 7); ym[k] = (ym[k] || 0) + 1; }
+    if (Object.values(ym).some(n => n > 1) && Number(a.sipAmt) > 0) add('একই মাসে দুইবার কেনা (SIP দুবার?)', 'two buys in one month (SIP twice?)');
+  }
+  return out;
+}
+export const anomalyCard = () => { const l = anomalies(); if (!l.length) return ''; return `<div class="card"><div class="row" style="gap:8px"><b>${esc(L('একটু দেখে নিন', 'Please check these'))}</b><span class="badge warn">${esc(fmtNum(l.length))}</span></div>${l.slice(0, 4).map(i => `<button class="set" style="width:100%;border:0;background:none;cursor:pointer;color:inherit;text-align:left" data-act="go" data-to="a/${esc(i.id)}"><span>${esc(i.t)}</span>${icon('next')}</button>`).join('')}${l.length > 4 ? `<small class="mut">${esc(L(`আরও ${fmtNum(l.length - 4)}টি`, `${fmtNum(l.length - 4)} more`))}</small>` : ''}</div>`; };

@@ -33,7 +33,6 @@
 .slide{flex:0 0 100%;position:relative;height:42px;border-radius:99px;background-color:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;margin-top:8px;touch-action:none;user-select:none}.slide i{position:absolute;left:4px;top:4px;width:34px;height:34px;border-radius:50%;background-color:#fff;color:var(--ac);display:grid;place-items:center;font-style:normal;font-size:1.2rem;cursor:grab}.slide.done{opacity:.6}.todo:has(.slide){flex-wrap:wrap}
 
 /* heat-map & dividend calendar */
-.heat{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.heat button{min-height:62px;border-radius:14px;border:1px solid var(--line);color:var(--ink);padding:8px 10px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;min-width:0;overflow:hidden}.heat b{font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.heat small{font-size:.74rem;color:var(--ink);opacity:.85}
 .dcal{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:80px;margin-top:10px}.dcal div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%}.dcal i{width:70%;max-width:18px;border-radius:6px 6px 3px 3px;background-color:var(--ok);display:block}.dcal small{font-size:.62rem;color:var(--mut)}
 .rstep{width:100%;height:70px;margin-top:10px;display:block;background-color:var(--soft);border-radius:12px}
 
