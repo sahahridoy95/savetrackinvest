@@ -1,5 +1,5 @@
 /* Service worker: offline support. VERSION and FILES are filled in by `node tools/stamp.mjs`. */
-const VERSION = '8f3994d4ce';
+const VERSION = 'c9a5942178';
 const FILES = [
   "./",
   "./rules.json",
@@ -48,6 +48,7 @@ const FILES = [
   "./js/flow.js",
   "./js/holidays.js",
   "./js/i18n.js",
+  "./js/inst.js",
   "./js/kit.js",
   "./js/ledger.js",
   "./js/linkpick.js",
@@ -85,7 +86,6 @@ const FILES = [
   "./js/sanchaya.js",
   "./js/snap.js",
   "./js/store.js",
-  "./js/stories.js",
   "./js/tools2.js",
   "./js/translit.js",
   "./js/typehelp.js",
@@ -110,6 +110,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (new URL(req.url).searchParams.has('sti-time')) return;   // clock check: straight to the network, never from the saved copy
   if (/\/(rules|whatsnew)\.json$/.test(new URL(req.url).pathname)) { e.respondWith(fetch(req).catch(() => caches.match(req, { ignoreSearch: true }))); return; }
   const u = new URL(req.url), code = req.mode === 'navigate' || /\.(js|css|html|webmanifest)$/.test(u.pathname) || u.pathname.endsWith('/');
   const fromNet = () => fetch(req, { cache: 'no-cache' }).then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return res; });
@@ -122,9 +123,14 @@ self.addEventListener('fetch', e => {
 // push reminders: a generic sentence only; tapping opens the app
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch { d = { title: 'Save, Track, & Invest', body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Save, Track, & Invest', { body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: d.tag || 'sti', data: { url: './' } }));
+  e.waitUntil(self.registration.showNotification(d.title || 'Save, Track, & Invest', { body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: d.tag || 'sti', data: { url: './' }, actions: [{ action: 'done', title: '✓ Done / হয়েছে' }] }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => { const c = cs.find(x => 'focus' in x); return c ? c.focus() : self.clients.openWindow('./'); }));
+  const due = e.action === 'done';   // "Done": open straight on the due instalment's confirm sheet (nothing about it is stored on the server)
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    const c = cs.find(x => 'focus' in x);
+    if (c) { if (due) c.postMessage({ sti: 'due' }); return c.focus(); }
+    return self.clients.openWindow(due ? './?due=1' : './');
+  }));
 });

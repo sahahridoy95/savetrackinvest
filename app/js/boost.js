@@ -98,4 +98,4 @@ export function anomalies() {
   }
   return out;
 }
-export const anomalyCard = () => { const l = anomalies(); if (!l.length) return ''; return `<div class="card"><div class="row" style="gap:8px"><b>${esc(L('একটু দেখে নিন', 'Please check these'))}</b><span class="badge warn">${esc(fmtNum(l.length))}</span></div>${l.slice(0, 4).map(i => `<button class="set" style="width:100%;border:0;background:none;cursor:pointer;color:inherit;text-align:left" data-act="go" data-to="a/${esc(i.id)}"><span>${esc(i.t)}</span>${icon('next')}</button>`).join('')}${l.length > 4 ? `<small class="mut">${esc(L(`আরও ${fmtNum(l.length - 4)}টি`, `${fmtNum(l.length - 4)} more`))}</small>` : ''}</div>`; };
+export const anomalyRows = () => { const l = anomalies(); if (!l.length) return ''; return l.slice(0, 3).map(i => `<button class="nrow" data-act="go" data-to="a/${esc(i.id)}">${icon('warn')}<span style="flex:1;min-width:0;text-align:left">${esc(i.t)}</span>${icon('next')}</button>`).join('') + (l.length > 3 ? `<small class="mut">${esc(L(`আরও ${fmtNum(l.length - 3)}টি — হিসাবগুলো খুলে দেখুন`, `${fmtNum(l.length - 3)} more — open the accounts`))}</small>` : ''); };

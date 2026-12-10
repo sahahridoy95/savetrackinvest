@@ -23,9 +23,8 @@ import * as Tax from './pages/tax.js';
 import { Need } from './pages/extras.js';
 import * as Nominee from './pages/nominee.js';
 import * as Lock from './pages/lock.js';
-import { maybeStories } from './stories.js';
 import './words.js';
-import './tools2.js';
+import { dateCheck } from './tools2.js';
 import * as Funds from './pages/funds.js';
 import * as Charts from './pages/charts.js';
 import * as Cards from './pages/cards.js';
@@ -78,10 +77,12 @@ export function applyLook() {
 /* ---------- router ---------- */
 const parse = () => { const [n = 'home', id = ''] = location.hash.replace(/^#\/?/, '').split('/'); return { name: PAGES[n] ? n : 'home', id: decodeURIComponent(id) }; };
 let depth = history.state?.n || 0; // in-app steps taken, so Back can return to where the user came from
-export const go = (path, { replace = false } = {}) => { const [pn, pid] = path.split('/'); PAGES[pn]?.enter?.(pn, decodeURIComponent(pid || '')); const h = '#/' + path; if (replace) history.replaceState({ n: depth }, '', h); else if (location.hash !== h) history.pushState({ n: ++depth }, '', h); render(); window.scrollTo(0, 0); };
+const scrollMem = new Map(), openMem = new Map();
+const saveView = () => { try { if (!lastKey) return; scrollMem.set(lastKey, window.scrollY); openMem.set(lastKey, [...document.querySelectorAll('main details')].map(d => d.open)); } catch { /* ignore */ } };
+export const go = (path, { replace = false } = {}) => { saveView(); const [pn, pid] = path.split('/'); PAGES[pn]?.enter?.(pn, decodeURIComponent(pid || '')); const h = '#/' + path; if (replace) history.replaceState({ n: depth }, '', h); else if (location.hash !== h) history.pushState({ n: ++depth }, '', h); render(); window.scrollTo(0, 0); };
 export const back = (to) => (depth > 0 ? history.back() : go(to || 'home', { replace: true }));
 export const rerender = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
-window.addEventListener('popstate', e => { depth = e.state?.n || 0; if ($('#sheet')) closeSheet(); render(); });
+window.addEventListener('popstate', e => { depth = e.state?.n || 0; if ($('#sheet')) closeSheet(); saveView(); render(); const y = scrollMem.get(lastKey), od = openMem.get(lastKey); if (od) document.querySelectorAll('main details').forEach((d, i) => { if (od[i]) d.open = true; }); if (y) requestAnimationFrame(() => window.scrollTo(0, y)); });
 window.addEventListener('stiwx', () => { if (!$('#sheet') && (location.hash === '' || location.hash === '#/' || location.hash.startsWith('#/home'))) rerender(); });
 acts.go = el => go(el.dataset.to);
 acts.homeRefresh = () => { closeSheet(); go('home'); refreshWeather(true); import('./cloud.js').then(m => m.syncNow()).catch(() => {}); };
@@ -119,11 +120,11 @@ function render() {
   out.after?.($('main'));
   countUp(root, v => fmtMoney(Math.round(v)));
   if (route.name === 'home') setTimeout(() => waitCoach(0), 3400);
-  setTimeout(() => { try { autoBondCheck(); syncPush(); autoBackup(); More.purgeArchive(); if (!location.hash.replace('#', '').startsWith('/add')) offerPush(); } catch (e) { console.error(e); } }, 4000);
+  setTimeout(() => { try { dateCheck(); autoBondCheck(); syncPush(); autoBackup(); More.purgeArchive(); if (!location.hash.replace('#', '').startsWith('/add')) offerPush(); } catch (e) { console.error(e); } }, 4000);
 }
 /* first-time coach marks: three short spotlight steps, shown once */
 let coachStep = -1;
-const waitCoach = n => { if (coachStep >= 0) return; try { if (localStorage.getItem('sti_coach') === '1') return; } catch {} if (document.querySelector('#story,#sheet,.screen,#coach')) { if (n < 24) setTimeout(() => waitCoach(n + 1), 1500); return; } coach(); };
+const waitCoach = n => { if (coachStep >= 0) return; try { if (localStorage.getItem('sti_coach') === '1') return; } catch {} if (document.querySelector('#sheet,.screen,#coach')) { if (n < 24) setTimeout(() => waitCoach(n + 1), 1500); return; } coach(); };
 const COACH = () => [['.dock .plus', L('এখান থেকে নতুন হিসাব যোগ করুন — FDR, DPS, ঋণ, কার্ড সব।', 'Add any new account from here — FDR, DPS, loans, cards.')], ['.dock button.t:nth-child(2)', L('সম্পদ পাতায় সব হিসাব সাজানো থাকে।', 'All your assets are listed on this page.')], ['.hero', L('এখানে আপনার মোট সম্পদ ও গত ১২ মাসের গতি দেখা যায়।', 'Your total wealth and 12-month trend live here.')]];
 function coach() {
   let seen = true; try { seen = localStorage.getItem('sti_coach') === '1'; } catch {}
@@ -156,7 +157,7 @@ document.addEventListener('submit', e => { const f = e.target.closest('[data-sub
 acts.toggleHide = () => { setHide(!isHidden()); rerender(); };
 
 /* ---------- session / profile ---------- */
-export const offers = () => { if (!S.profileId || $('#sheet')) return; Home.dayPopup(); if ($('#sheet')) return; More.bioOffer(); try { maybeStories(); } catch (e) { console.error(e); } };
+export const offers = () => { if (!S.profileId || $('#sheet')) return; Home.dayPopup(); if ($('#sheet')) return; More.bioOffer(); };
 /** Three quiet cards, once per device: what the app does, in pictures. */
 export function introOnce() {
   if (dev.get().introSeen) return offers(); dev.set({ introSeen: true });

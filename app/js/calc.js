@@ -195,7 +195,7 @@ export function analyze(acc0, ctx) {
     out.paidByNow = out.schedule(ctx.today);
     // next installment on/after today
     out.nextDue = null;
-    for (let k = 0; k < N; k++) { const dk = dueDate(start, dueDay, k); if (dk >= ctx.today) { out.nextDue = workDay(dk); out.nextDueRaw = dk; out.nextNo = k + 1; break; } }
+    for (let k = 0; k < N; k++) { const dk = dueDate(start, dueDay, k); if ((dk >= ctx.today && acc.pd?.[k + 1] !== true) || acc.pd?.[k + 1] === false) { out.nextDue = workDay(dk); out.nextDueRaw = dk; out.nextNo = k + 1; break; } }
   } else if (kind === 'open') {                    // savings account: 1-year projection
     const from = ctx.today, to = addMonths(from, 12);
     deposit = P;
@@ -216,7 +216,7 @@ export function analyze(acc0, ctx) {
     out.dueDay = dueDay;
     maturity = addMonths(start, N);
     out.nextDue = null;
-    for (let k = 1; k <= N; k++) { const dk = dueDate(start, dueDay, k); if (dk >= ctx.today) { out.nextDue = workDay(dk); out.nextDueRaw = dk; out.nextNo = k; break; } }
+    for (let k = 1; k <= N; k++) { const dk = dueDate(start, dueDay, k); if ((dk >= ctx.today && acc.pd?.[k] !== true) || acc.pd?.[k] === false) { out.nextDue = workDay(dk); out.nextDueRaw = dk; out.nextNo = k; break; } }
     const items = mkItems(acc, Array.from({ length: N }, (_, k) => dueDate(start, dueDay, k + 1)), ctx.today, r2(emi));
     let done = items.filter(x => x.paid).length, outstanding = Math.max(0, loanBal(P, i, emi, done)), paidAmt = emi * done, remPay = emi * (N - done);
     const rh = (acc.rateHist || []).filter(h => h.from && Number(h.rate) >= 0).sort((a, b) => a.from.localeCompare(b.from));

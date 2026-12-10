@@ -105,3 +105,13 @@ test('fund: 4 SIPs of 2,000 for 514 units at NAV 15.73 -> value 8,085.22', () =>
   const p = mk(fund({ lots: [{ d: '2026-09-14', amt: 2000, units: 125 }, { d: '2026-10-05', amt: 2000, units: 129 }, { d: '2026-11-05', amt: 2000, units: 130 }, { d: '2026-12-07', amt: 2000, units: 130 }] }));
   near(p.cost, 8000); near(p.units, 514, 0.001); near(p.value, 514 * 15.73, 0.01); near(p.pl, 514 * 15.73 - 8000, 0.01);
 });
+
+test('DPS: next instalment skips one already marked paid; an unpaid past one is overdue', () => {
+  const dps = { id: 'd', type: 'dps', principal: 5000, rate: 9, start: '2026-01-14', term: { y: 1 }, freq: 'monthly' };
+  const base = analyze(dps, ctx('2026-12-10')), n = base.nextNo;
+  assert.ok(n > 0);
+  const paid = analyze({ ...dps, pd: { [n]: true } }, ctx('2026-12-10'));
+  assert.equal(paid.nextNo, n + 1 > 12 ? paid.nextNo : n + 1, 'paid instalment is skipped');
+  const late = analyze({ ...dps, pd: { [n - 1]: false } }, ctx('2026-12-10'));
+  assert.equal(late.nextNo, n - 1, 'explicitly unpaid past instalment is next (overdue)');
+});

@@ -1,8 +1,9 @@
 // SMS paste helper (the user pastes a bank/card/MFS message; the app never reads SMS) and savings goals.
+import { matchInst } from './inst.js';
 import { L, fmtMoney, fmtNum, fmtDate } from './i18n.js';
 import { esc, todayISO, parseNum, normDigits, isISO } from './util.js';
 import { acts, submits, icon, fld, sheet, closeSheet, toast } from './ui.js';
-import { accRows } from './data.js';
+import { accRows, accTitle } from './data.js';
 import { put, settings, saveSettings } from './store.js';
 import { addTx } from './flow.js';
 import { rerender } from './main.js';
@@ -38,6 +39,7 @@ submits.smsGo = f => {
     ${fld(L('জমা না খরচ', 'Direction'), `<select name="dir"><option value="-1" ${r.dir < 0 ? 'selected' : ''}>${esc(L('খরচ / বের হলো', 'Money out'))}</option><option value="1" ${r.dir > 0 ? 'selected' : ''}>${esc(L('জমা / ঢুকলো', 'Money in'))}</option></select>`)}
     ${fld(L('টাকা (৳)', 'Amount (৳)'), `<input name="amt" inputmode="decimal" value="${r.amt}">`)}${fld(L('তারিখ', 'Date'), `<input type="date" name="d" value="${esc(r.d)}">`)}
     ${fld(L('কোন হিসাব', 'Account'), `<select name="w">${opt}</select>`)}${fld(L('নোট', 'Note'), `<input name="n" value="${esc(L('এসএমএস থেকে', 'From SMS'))}">`)}
+    ${(() => { const m = r.dir <= 0 ? matchInst(r.amt, w?.a.id) : null; return m ? `<div class="card flat" style="margin:8px 0"><small>${esc(L('এই অঙ্কের একটি কিস্তি বাকি আছে: ', 'An instalment of this amount is pending: '))}<b>${esc(accTitle(m.x.a))}</b></small><button type="button" class="btn xs" style="margin-top:6px" data-act="smsInst" data-id="${esc(m.x.a.id)}" data-no="${m.no}" data-d="${esc(r.d)}">${icon('check')} ${esc(L('নতুন লেনদেন নয় — কিস্তি Done করুন', 'Not a new entry — mark that instalment Done'))}</button></div>` : ''; })()}
     ${r.bal != null ? `<p class="mut sm">${esc(L('মেসেজে ব্যালেন্স আছে: ', 'Message shows balance: '))}${esc(fmtMoney(r.bal))}</p>` : ''}
     <button class="btn block" type="submit">${icon('check')} ${esc(L('লেনদেন যোগ করুন', 'Add transaction'))}</button></form>`);
 };
@@ -70,13 +72,18 @@ acts.goalDel = el => { saveSettings({ goals: goals().filter(y => y.id !== el.dat
 /* ---------- gentle reminders on home: real bank balance at month end, income-tax return window ---------- */
 import { dev } from './device.js';
 import { APP_VERSION } from './config.js';
-export function reminderCards() {
+export function reminderRows() {
   const t = todayISO(), d = new Date(t + 'T00:00:00'), day = d.getDate(), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(), out = [];
-  const seen = dev.get().remSeen || {}, card = (k, ic, bn, en, act, lb) => out.push(`<div class="card hintc"><button class="x" data-act="remHide" data-k="${k}" aria-label="x">${icon('x')}</button>${icon(ic)}<div style="flex:1"><b>${esc(L(bn, en))}</b>${act ? `<div style="margin-top:6px"><button class="btn xs soft" data-act="${act[0]}" data-to="${act[1] || ''}">${esc(L(lb[0], lb[1]))}</button></div>` : ''}</div></div>`);
+  const seen = dev.get().remSeen || {}, card = (k, ic, bn, en, act, lb) => out.push(`<div class="nrow">${icon(ic)}<div style="flex:1;min-width:0"><b>${esc(L(bn, en))}</b>${act ? `<div style="margin-top:6px"><button class="btn xs soft" data-act="${act[0]}" data-to="${act[1] || ''}">${esc(L(lb[0], lb[1]))}</button></div>` : ''}</div><button class="x" data-act="remHide" data-k="${k}" aria-label="x">${icon('x')}</button></div>`);
   const monthKey = t.slice(0, 7);
   if ((day >= last - 2 || day <= 2) && wallets().length && seen.bal !== monthKey) card('bal', 'bank', 'মাস শেষ — ব্যাংকের অ্যাপ দেখে আসল ব্যালেন্সটা একবার মিলিয়ে নিন', 'Month end — compare the real balance in your bank app', ['go', 'assets'], ['হিসাব দেখুন', 'Open accounts']);
   const md = t.slice(5);
   if (md >= '10-15' && md <= '11-30' && seen.tax !== t.slice(0, 4)) card('tax', 'doc', 'আয়কর রিটার্নের সময় — সাধারণত ৩০ নভেম্বরের মধ্যে (এনবিআর বাড়াতেও পারে, তাই এনবিআরের ঘোষণা দেখে নিন)', 'Income-tax return season — normally due by 30 Nov (NBR may extend; check its notice)', ['go', 'tax'], ['কর-বছরের হিসাব', 'Tax-year summary']);
+  // a bank account nobody has touched for ~6+ months: banks differ (6 months to 1 year), so this only says "check", never "it is dormant"
+  for (const x of wallets().slice(0, 40)) {
+    const a = x.a, last = [a.balDate, a.start, ...(a.tx || []).slice(-1).map(q => q.d)].filter(Boolean).sort().pop();
+    if (last && (Date.parse(t) - Date.parse(last)) / 864e5 >= 183 && seen['d' + a.id] !== t.slice(0, 4) && out.length < 4) card('d' + a.id, 'bank', `${accTitle(a)} — অনেকদিন কোনো লেনদেন লেখা নেই। ব্যাংকভেদে ৬ মাস থেকে ১ বছর লেনদেন না থাকলে অ্যাকাউন্ট নিষ্ক্রিয় হতে পারে — আপনার ব্যাংকের নিয়ম দেখে নিন`, `${accTitle(a)} — no activity noted for a long while. Many banks mark an account inactive after 6–12 months without a transaction (rules differ) — check your bank's rule`, ['go', 'a/' + a.id], ['হিসাব দেখুন', 'Open account']);
+  }
   return out.join('');
 }
 acts.remHide = el => { const k = el.dataset.k, s = { ...(dev.get().remSeen || {}) }; s[k] = k === 'bal' ? todayISO().slice(0, 7) : todayISO().slice(0, 4); dev.set({ remSeen: s }); rerender(); };
@@ -105,3 +112,13 @@ acts.photoDel = async el => { await db.del('kv', 'photo:' + el.dataset.id).catch
 acts.goalList = () => sheet(`<h3>${esc(L('সঞ্চয়ের লক্ষ্য', 'Savings goals'))}</h3>${goals().length ? goals().map(x => `<button class="set" style="width:100%;border:0;background:none;cursor:pointer;color:inherit;text-align:left" data-act="goalOpen" data-id="${esc(x.id)}"><div><b>${esc(x.name)}</b><small class="mut">${esc(fmtMoney(x.saved || 0))} / ${esc(fmtMoney(x.target))}</small></div>${icon('next')}</button>`).join('') : `<p class="mut">${esc(L('এখনো কোনো লক্ষ্য নেই — কত জমাতে চান ঠিক করুন, হোমে কতটা হলো দেখাবে।', 'No goals yet — set one and home will show the progress.'))}</p>`}<button class="btn block" style="margin-top:10px" data-act="goalOpen" data-id="">${icon('plus')} ${esc(L('নতুন লক্ষ্য', 'New goal'))}</button>`);
 export const toolsRows = () => { const row = (act, to, ic, bn, en, sb, se) => `<button class="set" style="width:100%;border:0;background:none;cursor:pointer;color:inherit;text-align:left" data-act="${act}" ${to ? `data-to="${to}"` : ''}><div style="display:flex;align-items:center;gap:12px;min-width:0"><span class="shi">${icon(ic)}</span><div style="min-width:0"><b>${esc(L(bn, en))}</b><small class="mut" style="display:block">${esc(L(sb, se))}</small></div></div>${icon('next')}</button>`;
   return row('goalList', '', 'piggy', 'সঞ্চয়ের লক্ষ্য', 'Savings goals', 'লক্ষ্য ঠিক করুন, কত জমল দেখুন', 'Set a goal and track progress') + row('smsOpen', '', 'receipt', 'মেসেজ পেস্ট', 'Paste a message', 'ব্যাংক/কার্ড/বিকাশের এসএমএস থেকে লেনদেন', 'Add a transaction from a bank / card / MFS SMS') + row('go', 'need', 'coin', 'টাকা লাগবে?', 'Need money?', 'কোনটা ভাঙলে কম ক্ষতি', 'What to use first'); };
+
+/* ---------- phone clock sanity: every figure here depends on today's date, so warn once a day if the clock is far off ---------- */
+export async function dateCheck() {
+  try {
+    if (!navigator.onLine || dev.get().dateWarn === todayISO()) return;
+    const r = await fetch('./whatsnew.json?sti-time=' + Date.now(), { method: 'HEAD', cache: 'no-store' }), h = r.ok && r.headers.get('date'); if (!h) return;
+    const days = (Date.now() - Date.parse(h)) / 864e5;
+    if (Math.abs(days) >= 1.5) { dev.set({ dateWarn: todayISO() }); toast(L(`ফোনের তারিখ ${Math.round(Math.abs(days))} দিন ${days > 0 ? 'এগিয়ে' : 'পিছিয়ে'} মনে হচ্ছে — কিস্তি/মেয়াদের হিসাব ভুল আসতে পারে, ফোনের তারিখ ঠিক করুন`, `Your phone's date looks ${Math.round(Math.abs(days))} day(s) ${days > 0 ? 'ahead' : 'behind'} — instalment and maturity dates may be off; fix the phone date`)); }
+  } catch { /* offline */ }
+}

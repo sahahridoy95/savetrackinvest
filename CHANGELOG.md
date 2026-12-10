@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.0
+- One instalment-confirm engine (js/inst.js): home Done, wallet tick, account page and "mark all paid" all use it. Done sheet with paid date, amount and late fee; wallet debited on the real date; Undo; taking a tick back reverses the wallet.
+- The next-instalment logic now respects what is already paid, so the Done card disappears.
+- Balance-gap and pasted-SMS amounts that equal a pending instalment offer "Mark Done" instead of a new entry.
+- Notification "✓ Done" button (opens the Done sheet; nothing about the account is sent to the server).
+- Home: reminders + anomalies merged into one "Keep an eye on" card; one-time inactive-account hint; one-line encouragement when every instalment this month is in.
+- "This month" compares with the same days of last month; "Change" row aligned; "1 days" grammar fixed.
+- Restore preview (accounts back / changed / gone); phone-date sanity warning; Back keeps scroll and open sections.
+- Stories removed. Dark cards slightly lighter; automatic higher contrast; type/spacing tokens.
+- tools/layout-check.mjs: automatic overlap/overflow check across pages, widths and themes.
+
 ## 1.3.0
 - Layout fixes from phone screenshots: detail rows wrap instead of clipping, receipt lines, calendar day sheet, lend/borrow statement table.
 - Settings > Tools: Savings goals, Paste a message, Need money. Error report merged into About > Report a problem.

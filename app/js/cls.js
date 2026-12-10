@@ -24,10 +24,10 @@ const IN = new Set(['inst', 'interest', 'buy']), OUT = new Set(['tax', 'excise',
 const ym = d => d.slice(0, 7), prevYm = (m, k = 1) => { let [y, mo] = m.split('-').map(Number); mo -= k; while (mo < 1) { mo += 12; y--; } return `${y}-${String(mo).padStart(2, '0')}`; };
 
 /** money in / out of all accounts & funds during one month */
-export function monthFlow(m) {
+export function monthFlow(m, upto = 0) {
   const st = settings(), today = todayISO(); let inn = 0, out = 0;
   for (const row of rows()) for (const e of ledgerOf(row, st, today)) {
-    if (ym(e.date) !== m) continue;
+    if (ym(e.date) !== m || (upto && Number(e.date.slice(8, 10)) > upto)) continue;
     const up = IN.has(e.kind) || (e.kind === 'tx' && e.dir === 'in'), dn = OUT.has(e.kind) || (e.kind === 'tx' && e.dir === 'out');
     if (up) inn += e.amt; else if (dn) out += e.amt;
   }
@@ -37,10 +37,10 @@ export function monthFlow(m) {
 export function clsData() {
   const today = todayISO(), cur = ym(today), pm = prevYm(cur), pts = history(3), t = totals();
   const overNow = Math.round(t.value), overPrev = Math.round(pts.length >= 2 ? pts[pts.length - 2].v : 0);
-  const now = monthFlow(cur), prev = monthFlow(pm), prev2 = monthFlow(prevYm(cur, 2));
+  const now = monthFlow(cur), prev = monthFlow(pm), prevSame = monthFlow(pm, Number(today.slice(8, 10))), prev2 = monthFlow(prevYm(cur, 2));
   const avgIn = Math.round(((now.in) + prev.in + prev2.in) / 3), avgNet = Math.round((now.in - now.out + prev.in - prev.out + prev2.in - prev2.out) / 3);
   const proj = { over: Math.max(0, overNow + 6 * avgNet), flow: avgIn };
-  return { overNow, overPrev, now, prev, proj, hasData: overNow > 0 || now.in > 0 };
+  return { overNow, overPrev, now, prev, prevSame, proj, hasData: overNow > 0 || now.in > 0 };
 }
 const delta = (a, b) => { const d = a - b, pc = b > 0 ? d / b * 100 : null; return { d, pc, up: d >= 0 }; };
 const arrow = x => `<span class="dl ${x.up ? 'up' : 'dn'}">${x.up ? '▲' : '▼'} ${esc(fmtMoney(Math.abs(Math.round(x.d))))}${x.pc != null ? ' (' + esc(fmtNum(Math.abs(x.pc), 1)) + '%)' : ''}</span>`;
@@ -69,12 +69,12 @@ export function clsCard() {
 
 const bandChart = (hi1, hi2) => `<div class="bands">${BANDS.map((b, i) => `<div class="bd ${i === hi1 ? 'a' : ''} ${i === hi2 ? 'b' : ''}"><span>${esc(L(b.bn, b.en))}</span><small>${esc(L(b.rng[0], b.rng[1]))}</small>${i === hi1 ? `<i>${esc(L('সামগ্রিক', 'overall'))}</i>` : ''}${i === hi2 ? `<i>${esc(L('এই মাস', 'month'))}</i>` : ''}</div>`).join('')}</div>`;
 export function clsSheetHtml() {
-  const c = clsData(), bo = bandOf(c.overNow), bm = bandOf(c.now.in), bpO = bandOf(c.overPrev), bpM = bandOf(c.prev.in), dO = delta(c.overNow, c.overPrev), dM = delta(c.now.in, c.prev.in), po = bandOf(c.proj.over), pf = bandOf(c.proj.flow);
-  const sec = (title, now, band, prevV, prevBand, d, extra) => `<div class="card flat"><b>${esc(title)}</b><div class="kv"><span>${esc(L('এখন', 'Now'))}</span><b>${esc(fmtMoney(now))} · ${esc(bandName(band))}</b></div><div class="kv"><span>${esc(L('গত মাস', 'Last month'))}</span><b>${esc(fmtMoney(prevV))} · ${esc(bandName(prevBand))}</b></div><div class="kv"><span>${esc(L('ব্যবধান', 'Change'))}</span>${arrow(d)}</div>${extra || ''}</div>`;
+  const c = clsData(), bo = bandOf(c.overNow), bm = bandOf(c.now.in), bpO = bandOf(c.overPrev), bpM = bandOf(c.prev.in), dO = delta(c.overNow, c.overPrev), dM = delta(c.now.in, c.prevSame.in), bpS = bandOf(c.prevSame.in), po = bandOf(c.proj.over), pf = bandOf(c.proj.flow);
+  const sec = (title, now, band, prevV, prevBand, d, extra, prevLb) => `<div class="card flat"><b>${esc(title)}</b><div class="kv"><span>${esc(L('এখন', 'Now'))}</span><b>${esc(fmtMoney(now))} · ${esc(bandName(band))}</b></div><div class="kv"><span>${esc(prevLb || L('গত মাস', 'Last month'))}</span><b>${esc(fmtMoney(prevV))} · ${esc(bandName(prevBand))}</b></div><div class="kv"><span>${esc(L('ব্যবধান', 'Change'))}</span><b>${arrow(d)}</b></div>${extra || ''}</div>`;
   const tips = band => band >= 7 ? L('ঝুঁকির টিপস: বাজারের ওঠানামায় সব টাকা এক জায়গায় রাখবেন না; ভাগ করে রাখুন।', 'Risk tip: markets move — do not keep everything in one place — spread it out.') : L('উন্নতির উপায়: নিয়মিত ছোট জমা, আর পুরনো FDR মেয়াদ শেষে ভালো হারে নবায়ন।', 'To improve: regular small deposits, and renew maturing FDRs at a better rate.');
   return `<div style="text-align:center">${emo(clsData().overNow >= clsData().overPrev ? 'happy' : 'hug', 84)}</div><h3 style="text-align:center">${esc(L('আপনার আর্থিক অবস্থা', 'Where you stand'))}</h3><p class="mut sm" style="margin:6px 0 10px">${esc(L('এটি শুধু মজার জন্য, কারো আর্থিক অবস্থা নিয়ে কটুক্তি বা বিচার করার জন্য নয়। বাংলাদেশের মাসিক পারিবারিক আয়ের একটি আনুমানিক ধাপের সাথে মিলিয়ে দেখানো (BBS/PPRC ভিত্তিক)।', 'This is only for fun — never a judgement of anyone. It compares against an approximate Bangladesh monthly household-income ladder (BBS/PPRC based).'))}</p>
     ${sec(L('সামগ্রিক — সব হিসাব ও ফান্ডের মোট মূল্য', 'Overall — total value of all accounts & funds'), c.overNow, bo, c.overPrev, bpO, dO, `<p class="mut sm" style="margin-top:6px">${esc(L('কেন এই ধাপে: মোট মূল্য ', 'Why this band: total value '))}${esc(fmtMoney(c.overNow))}${esc(L(' এই ধাপের পরিসর ', ' falls in the range '))}${esc(L(BANDS[bo].rng[0], BANDS[bo].rng[1]))}.</p>`)}
-    ${sec(L('শুধু এই মাসে — টাকা ঢোকা ও বেরোনো', 'This month only — money in and out'), c.now.in, bm, c.prev.in, bpM, dM, `<div class="kv"><span>${esc(L('এই মাসে বেরিয়েছে (কর-শুল্ক ইত্যাদি)', 'Out this month (tax, duty, etc.)'))}</span><b>${esc(fmtMoney(c.now.out))}</b></div><p class="mut sm" style="margin-top:6px">${esc(L(BANDS[bm].up[0], BANDS[bm].up[1]))}</p>`)}
+    ${sec(L('শুধু এই মাসে — টাকা ঢোকা ও বেরোনো', 'This month only — money in and out'), c.now.in, bm, c.prevSame.in, bpS, dM, `<div class="kv"><span>${esc(L('এই মাসে বেরিয়েছে (কর-শুল্ক ইত্যাদি)', 'Out this month (tax, duty, etc.)'))}</span><b>${esc(fmtMoney(c.now.out))}</b></div><p class="mut sm" style="margin-top:6px">${esc(L(BANDS[bm].up[0], BANDS[bm].up[1]))}</p>`, L(`গত মাসের প্রথম ${fmtNum(Number(todayISO().slice(8, 10)))} দিনে`, `Same days last month (1–${Number(todayISO().slice(8, 10))})`))}
     <div class="card flat"><b>${esc(L('আগামী ৬ মাস এভাবে চললে (আনুমানিক)', 'If the next 6 months go like this (rough)'))}</b><div class="kv"><span>${esc(L('সামগ্রিক', 'Overall'))}</span><b>${esc(fmtMoney(c.proj.over))} · ${esc(bandName(po))}</b></div><div class="kv"><span>${esc(L('মাসিক টাকা ঢোকা (গড়)', 'Monthly money in (avg)'))}</span><b>${esc(fmtMoney(c.proj.flow))} · ${esc(bandName(pf))}</b></div><p class="mut sm" style="margin-top:6px">${esc(tips(Math.max(bo, bm)))}</p></div>
     ${bandChart(bo, bm)}<button class="btn soft block" style="margin-top:10px" data-act="closeSheet">${esc(L('বন্ধ করুন', 'Close'))}</button><p class="mut sm" style="text-align:center;margin-top:8px">${esc(L('সেটিংস থেকে এই কার্ড বন্ধ করা যায়।', 'You can switch this card off in Settings.'))}</p>`;
 }

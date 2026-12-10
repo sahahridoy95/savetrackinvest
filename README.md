@@ -36,6 +36,6 @@
 |---|---|
 | `app/` | the app (HTML, JS, CSS) that the site serves |
 | `docs/` | architecture note and screenshots |
-| `tools/` | small scripts: check, stamp a release, clean |
+| `tools/` | small scripts: check, stamp a release, clean, layout-check |
 
 *Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)*

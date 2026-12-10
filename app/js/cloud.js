@@ -160,8 +160,22 @@ export async function versionsAfter() {
     box.innerHTML = rows.length ? rows.slice(0, 10).map(r => `<div class="set"><div><b>${esc(fmtAt(r.at))}</b><small>${esc(fmtNum(Math.max(1, Math.round(r.size / 1024))))} KB</small></div><button class="btn xs soft" data-act="cloudRestore" data-at="${r.at}">${esc(L('এটি ফেরান', 'Restore'))}</button></div>`).join('') : esc(L('এখনো কিছু নেই', 'None yet'));
   } catch { box.textContent = L('ইন্টারনেট নেই', 'Offline'); }
 }
+/** What a restore would change: records only in the backup (come back), only here (go away), or different. */
+async function restoreDiff(at) {
+  const a = await getAuth(), env = await rpc('cloud_get', { p_user: nameOf(), p_auth: a.key, p_at: at }); if (!env) throw new Error('none');
+  const v = await decryptEnvelope(env); let add = 0, del = 0, chg = 0;
+  const strip = r => JSON.stringify(Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'u')));
+  for (const c of ['accounts', 'cards', 'loans']) {
+    const now = Object.fromEntries(Object.entries(S.vault[c] || {}).filter(([, r]) => !r.del)), then = Object.fromEntries(Object.entries(v[c] || {}).filter(([, r]) => !r.del));
+    for (const id of Object.keys(then)) if (!now[id]) add++; else if (strip(then[id]) !== strip(now[id])) chg++;
+    for (const id of Object.keys(now)) if (!then[id]) del++;
+  }
+  return { add, del, chg };
+}
 acts.cloudRestore = async el => {
-  if (!confirm(L('এই সময়ের অবস্থায় ফিরবেন? এখনকার অবস্থা আগে সংরক্ষণ হবে।', 'Go back to this version? The current state is saved first.'))) return;
+  let d = null; try { d = await restoreDiff(Number(el.dataset.at)); } catch { return toast(L('ফেরানো যায়নি', 'Could not restore')); }
+  const msg = d.add + d.del + d.chg === 0 ? L('এই সংস্করণ আর এখনকার অবস্থায় কোনো পার্থক্য নেই।', 'No difference from what you have now.') : L(`ফিরলে: ${d.add}টি হিসাব ফিরে আসবে, ${d.chg}টি বদলে যাবে, ${d.del}টি সরে যাবে।`, `If you restore: ${d.add} account(s) come back, ${d.chg} change, ${d.del} go away.`);
+  if (!confirm(msg + '\n' + L('এই সময়ের অবস্থায় ফিরবেন? এখনকার অবস্থা আগে সংরক্ষণ হবে।', 'Go back to this version? The current state is saved first.'))) return;
   try { await cloudRestoreAt(Number(el.dataset.at)); toast(L('ফেরানো হয়েছে ✓', 'Restored ✓')); rerender(); } catch { toast(L('ফেরানো যায়নি', 'Could not restore')); }
 };
 

@@ -1,4 +1,5 @@
 // One account: where it stands today first; maturity payout details tucked into a fold; actions below.
+import { confirmInst, unconfirmInst, openDone } from '../inst.js';
 import { monthHeads, loanBar, navArrows, rateStep } from '../boost.js';
 import { xCard } from '../extras4.js';
 import { photoBtn } from '../tools2.js';
@@ -90,13 +91,13 @@ acts.copyNo = async el => { try { await navigator.clipboard.writeText(el.dataset
 /* instalments */
 acts.togglePaid = el => {
   const x = find(el.dataset.id); if (!x) return; const no = Number(el.dataset.no), it = x.r.prog?.items?.find(i => i.no === no); if (!it) return;
-  const pd = { ...(x.a.pd || {}) }, now = !it.paid; if (now === it.auto) delete pd[no]; else pd[no] = now;
-  put('accounts', { ...x.a, pd }); rerender(); const d = document.querySelector('details.card'); document.querySelectorAll('details.card')[0] && (document.querySelectorAll('details.card')[0].open = true);
+  if (!it.paid) return openDone(x.a.id, no);
+  unconfirmInst(x.a.id, no); rerender(); document.querySelectorAll('details.card')[0] && (document.querySelectorAll('details.card')[0].open = true);
 };
 acts.allPaid = el => {
-  const x = find(el.dataset.id); if (!x) return; const pd = { ...(x.a.pd || {}) };
-  for (const it of x.r.prog?.items || []) if (it.date <= todayISO()) { if (it.auto) delete pd[it.no]; else pd[it.no] = true; }
-  put('accounts', { ...x.a, pd }); toast(L('সব কিস্তি জমা ধরা হয়েছে ✓', 'All marked paid ✓')); rerender();
+  const x = find(el.dataset.id); if (!x) return;
+  for (const it of x.r.prog?.items || []) if (it.date <= todayISO() && !it.paid) confirmInst(x.a.id, it.no, { date: it.date });
+  toast(L('সব কিস্তি জমা ধরা হয়েছে ✓', 'All marked paid ✓')); rerender();
 };
 
 /* balance (savings / current) */

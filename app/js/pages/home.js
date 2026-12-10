@@ -37,7 +37,7 @@ function todo(i) {
   let tx, sm, btn = '';
   if (i.kind === 'decision') { tx = L('মেয়াদ শেষ হয়েছে', 'Matured'); sm = `${name} · ${fmtDate(i.date)}${i.date && isOff(i.date) ? ' · 🏦 ' + L('ছুটি, টাকা পাবেন ', 'holiday, available ') + fmtDate(workDay(i.date)) : ''}`; btn = `<button class="btn xs" data-act="go" data-to="a/${esc(a.id)}">${esc(L('দেখুন', 'Open'))}</button>`; }
   else if (i.kind === 'installment') {
-    const d = i.days; tx = d < 0 ? L('কিস্তি বাকি', 'Instalment overdue') : d === 0 ? L('আজ কিস্তির দিন', 'Instalment due today') : L(`${fmtNum(d)} দিন পরে কিস্তি`, `Instalment in ${fmtNum(d)} days`);
+    const d = i.days; tx = d < 0 ? L('কিস্তি বাকি', 'Instalment overdue') : d === 0 ? L('আজ কিস্তির দিন', 'Instalment due today') : (d === 1 ? L('কাল কিস্তির দিন', 'Instalment due tomorrow') : L(`${fmtNum(d)} দিন পরে কিস্তি`, `Instalment in ${fmtNum(d)} days`));
     sm = `${name} · ${fmtMoney(r.amts?.[(r.nextNo || 1) - 1] ?? a.principal)}`; btn = `<button class="btn xs" data-act="paidNext" data-id="${esc(a.id)}" data-no="${r.nextNo || ''}">${icon('check')} ${esc(L('হয়েছে', 'Done'))}</button>`;
   } else { tx = i.days === 0 ? L('আজ মেয়াদ শেষ', 'Matures today') : L(`${fmtNum(i.days)} দিনে মেয়াদ শেষ`, `Matures in ${fmtNum(i.days)} days`); sm = `${name} · ${fmtDate(i.date)}`; btn = `<button class="btn xs soft" data-act="go" data-to="a/${esc(a.id)}">${icon('next')}</button>`; }
   const hot = i.kind === 'decision' || i.days < 0;
@@ -62,7 +62,6 @@ function sipTodo(x) {
   const late = Number(todayISO().slice(8)) - Number(a.sipDay) > 3;
   return `<div class="todo${late ? ' hot' : ''}"><span class="dot" style="--c:${late ? 'var(--bad)' : col}">${icon(ic)}</span><div class="tx"><b>${esc(Number(todayISO().slice(8)) - Number(a.sipDay) > 3 ? L('SIP বাকি পড়েছে', 'SIP is late') : L('এ মাসের SIP', 'This month’s SIP'))}</b><small>${esc(accTitle(a))} · ${esc(fmtMoney(sipAmtOn(a, todayISO().slice(0, 7))))}</small></div><button class="btn xs" data-act="sipBought" data-id="${esc(a.id)}">${icon('check')} ${esc(L('কিনেছি', 'Bought'))}</button></div>`;
 }
-acts.paidNext = el => { const x = find(el.dataset.id), no = Number(el.dataset.no); if (!x || !no) return; put('accounts', { ...x.a, pd: { ...(x.a.pd || {}), [no]: true } }); stamp(L('পরিশোধিত ✓', 'Paid ✓')); rerender(); };
 acts.homeType = el => {
   const k = el.dataset.t, t = totals(activeRows()), v = t.byType[k]; if (!v) return;
   const pct = Math.round(v.value / (t.value || 1) * 100), top = Object.entries(t.byType).sort((a, b) => b[1].value - a[1].value)[0][0] === k;
@@ -112,11 +111,14 @@ import { secHead, dayTag, statusIcon } from '../kit.js';
 import { backupAge } from '../autobak.js';
 import { todayPrices, refreshToday } from './real.js';
 import { liabHistory } from './hub.js';
-import { receipt, starterCard, slider, anomalyCard } from '../boost.js';
-import { goalCard, reminderCards } from '../tools2.js';
+import { receipt, starterCard, slider, anomalyRows } from '../boost.js';
+import { noOfKey } from '../inst.js';
+import { goalCard, reminderRows } from '../tools2.js';
 import { inflowCard, concNote, yearEnd, renewMany, milestone, ladder, liquidCard, debtMeter } from './homex.js';
 export function html() {
-  const p = profile(), list = activeRows(), t = totals(list), al = alerts().filter(i => !snoozed(i)), sd = sipDue(), pf = pendingFlow(), sf = shortfalls();
+  const p = profile(), list = activeRows(), t = totals(list), al = alerts().filter(i => !snoozed(i)), sd = sipDue(), pf0 = pendingFlow(), sf = shortfalls();
+  // an instalment that already has its own card (with a Done button) is not listed a second time as a wallet transfer
+  const hasCard = new Set(al.filter(i => i.kind === 'installment').map(i => `${i.a.id}:${i.r.nextNo}`)), pf = pf0.filter(x => !((x.e.kind === 'inst' || x.e.kind === 'emi') && hasCard.has(`${x.e.srcId}:${noOfKey(x.e.key)}`)));
   if (!rows().length) {
     const hid = hiddenCount();
     return { title: '', body: `${greet(p)}<div class="card empty">${emo('hello', 104)}<h3>${esc(L('শুরু করা যাক', "Let's begin"))}</h3><p class="mut">${esc(L('প্রথম সঞ্চয় বা বিনিয়োগ যোগ করুন — মাত্র ৩টি তথ্য লাগবে।', 'Add your first saving — just 3 details.'))}</p><ol class="wn" style="text-align:left;max-width:320px;margin:10px auto"><li>${esc(L('নিচের বড় (+) চাপুন', 'Tap the big (+) below'))}</li><li>${esc(L('ধরন বাছুন — নাম ও টাকার অঙ্ক দিন', 'Pick a type — enter the name and amount'))}</li><li>${esc(L('মেয়াদ ও কিস্তির তারিখ অ্যাপ নিজেই মনে করাবে', 'The app reminds you of maturity and instalment dates'))}</li></ol>
@@ -126,14 +128,14 @@ export function html() {
   const sf2 = sf.filter(x => !isT(x)), pf2 = pf.filter(x => !isT(x)), sd2 = sd.filter(x => !isT(x)), al2 = al.filter(x => !isT(x)), n2 = sf2.length + pf2.length + sd2.length + al2.length;
   const pts = history(12), many = pts.some(x => x.v > 0), n = al.length + sd.length + pf.length + sf.length;
   const infos = [milestone(t.value), yearEnd(), concNote(), weekCard()].filter(Boolean);
-  const body = `${greet(p)}
+  const body = `${greet(p)}${cheer()}
     <section class="hero" data-mini-t="${esc(L('মোট সম্পদ', 'Total wealth'))}" data-mini-v="${esc(fmtMoney(Math.round(t.value)))}"><div class="lab">${esc(L('আজ পর্যন্ত আপনার মোট সম্পদ', 'YOUR WEALTH TODAY'))}</div><div class="big ser" data-count="${Math.round(t.value)}">${esc(fmtMoney(Math.round(t.value)))}</div>
       ${many ? `<button class="sparkbtn" data-act="go" data-to="chart/wealth">${tri(pts)}${sparkNote(pts)}</button>` : ''}${earnLine()}${todayPrices(t.value)}<div class="two"><div class="mini"><small>${esc(L('নিজে জমা দিয়েছেন', 'You put in'))}</small><b>${esc(fmtShort(t.invested))}</b></div><div class="mini"><small>${esc(L('আজ পর্যন্ত আয়', 'Earned so far'))}</small><b>${esc(t.earned >= 0 ? '+ ' : '− ')}${esc(fmtShort(Math.abs(t.earned)))}</b></div></div></section>
     ${ladder(t.value - (liabHistory([todayISO()])[0] || 0))}${wishCard(p)}${profAsk(p)}
     ${tdl.length ? `<div class="sec"><h3>${esc(L('করণীয়', 'To do'))}</h3><span class="badge warn">${esc(fmtNum(tdl.length + n2))}</span></div><div class="card tday"><div class="th">${emo('point', 54)}<div><b>${esc(L('আজ কী করবেন', 'Today'))}</b><small class="mut">${esc(L('শুধু আজকের কাজ — হয়ে গেলে সরে যাবে', 'Only today’s items — they vanish once done'))}</small></div></div>${tdl.join('')}</div>${renewMany()}` : (n2 ? `<div class="sec"><h3>${esc(L('করণীয়', 'To do'))}</h3><span class="badge warn">${esc(fmtNum(n2))}</span></div>` : '')}
     ${n2 ? sf2.map(shortTodo).join('') + flowGroup(pf2) + sd2.map(sipTodo).join('') + al2.map(todo).join('') : ''}
     ${(() => { const d = backupAge(); return d === null || d >= 7 ? `<button class="card tapcard bknudge" data-act="go" data-to="backup">${statusIcon('soon')}<div><b>${esc(L('ব্যাকআপ নেওয়ার সময়', 'Time for a backup'))}</b><small class="mut">${esc(d === null ? L('এখনো কোনো ব্যাকআপ নেই', 'No backup yet') : L(`শেষ ব্যাকআপ ${fmtNum(d)} দিন আগে`, `Last backup ${fmtNum(d)} days ago`))}</small></div><span class="gnx">${icon('next')}</span></button>` : ''; })()}${!tdl.length && !n2 ? `<div class="card calm">${statusIcon('done')}<div><b>${esc(L('আজ কোনো কাজ নেই', 'Nothing to do today'))}</b><small class="mut">${esc(L('সব ঠিকঠাক চলছে — নিশ্চিন্তে থাকুন', 'All is in order — relax'))}</small></div></div>` : ''}${soonStrip()}${infos.slice(0, 2).join('')}${incompleteHint()}
-    ${reminderCards()}${anomalyCard()}${goalCard()}${starterCard()}${clsCard()}
+    ${(() => { const r = reminderRows() + anomalyRows(); return r ? `<div class="card ncard"><b>${esc(L('খেয়াল রাখুন', 'Keep an eye on'))}</b>${r}</div>` : ''; })()}${goalCard()}${starterCard()}${clsCard()}
     ${inflowCard()}${liquidCard()}${debtMeter(t.value, liabHistory([todayISO()])[0] || 0)}${secHead({ ic: 'layers', title: L('কোথায় রাখা আছে', 'Where it sits'), to: 'chart/alloc' })}<button class="tapcard" data-act="go" data-to="chart/alloc" style="display:block;width:100%;padding:0;background:none;border:0;text-align:inherit;color:inherit">${allocBar(t)}</button>${hiddenCount() ? note(hiddenCount()) : ''}`;
   return { title: '', body, after: el => { bindEarn(el); refreshToday(); } };
 }
@@ -142,6 +144,8 @@ const wishCard = p => { const w = occToday(); return w ? `<div class="card wish"
 const profAsk = p => p && !p.sex && !p.dob && !p.pfAsk ? `<div class="card wish">${emo('hello', 56)}<div style="flex:1"><b>${esc(L('জন্মতারিখ দিন, শুভেচ্ছা পাবেন', 'Add your birthday for a greeting'))}</b><small class="mut" style="display:block">${esc(L('জন্মদিনে আপনাকে শুভেচ্ছা জানানো হবে', 'We will wish you on your birthday'))}</small><div class="row2" style="margin-top:8px"><button class="btn xs" data-act="profEdit" data-id="${esc(p.id)}">${esc(L('দিচ্ছি', 'Add'))}</button><button class="btn xs soft" data-act="pfSkip" data-id="${esc(p.id)}">${esc(L('থাক', 'Not now'))}</button></div></div></div>` : '';
 acts.pfSkip = el => { const p = profileById(el.dataset.id); if (p) putRec('profiles', { ...p, pfAsk: 1 }); rerender(); };
 const wxChip = () => { const w = weather(), off = typeof navigator !== 'undefined' && navigator.onLine === false; if (!w && !off) return ''; return `<button class="wxchip" data-act="wxOpen" aria-label="${esc(L('আজকের তথ্য', 'Today'))}" title="${esc(w ? L(w.bn, w.en) : '')}">${w ? `<span class="emo" style="font-size:1.25rem">${w.emoji}</span><b>${esc(fmtNum(w.temp))}°</b><small>${esc(L(w.bn, w.en))}</small>` : ''}${off ? '<span class="emo" style="font-size:1.1rem" title="offline">✈️</span>' : ''}</button>`; };
+// one honest line of encouragement — only when it is true (every instalment due this month is paid), no badge, nothing stored
+const cheer = () => { const ym = todayISO().slice(0, 7); let n = 0, late = 0; for (const x of activeRows()) for (const i of x.r.prog?.items || []) if (x.r.kind === 'inst' && i.date.slice(0, 7) === ym) { n++; if (!i.paid && i.date <= todayISO()) late++; } return n && !late ? `<p class="cheer mut">${esc(L(`এ মাসের ${fmtNum(n)}টি কিস্তির কোনোটাই বাকি নেই — চমৎকার!`, `None of this month's ${n} instalment(s) is overdue — nicely done!`))}</p>` : ''; };
 const greet = p => `<div class="greet"><div><small>${esc(hello())}</small><b>${esc(p?.name || '')}</b></div>${wxChip()}</div>`;
 const note = n => `<p class="mut sm" style="text-align:center;margin-top:14px">${esc(L(`${fmtNum(n)}টি ঋণ/শেয়ার জাতীয় হিসাব আপাতত লুকানো আছে — তথ্য সুরক্ষিত।`, `${fmtNum(n)} loan/share records are hidden for now — data is safe.`))}</p>`;
 acts.wxOpen = async () => {
