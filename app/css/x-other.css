@@ -110,3 +110,5 @@ details>summary:has(>i.t3){justify-content:flex-start;gap:10px;text-align:left}
 #wheel .wcol::-webkit-scrollbar{display:none}#wheel .wcol[data-k=m]{flex:1.5}
 #wheel .wp{height:80px}#wheel .wi{height:40px;line-height:40px;text-align:center;scroll-snap-align:center;font-size:1.05rem;font-weight:600;color:var(--ink);cursor:pointer;white-space:nowrap}
 input.wheelin{cursor:pointer}
+/* rows that scroll sideways show a soft edge on the side that has more (hidden at the start / end) */
+.tix,.rail{background:linear-gradient(90deg,var(--bg),var(--bg)) 0 0/18px 100% no-repeat local,linear-gradient(270deg,var(--bg),var(--bg)) 100% 0/18px 100% no-repeat local,linear-gradient(90deg,var(--line),#0000) 0 0/16px 100% no-repeat scroll,linear-gradient(270deg,var(--line),#0000) 100% 0/16px 100% no-repeat scroll}

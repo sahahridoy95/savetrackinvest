@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.7.1
+- Soft scroll-edge on sideways rows (.tix, .rail).
+
 ## 1.7.0
 - Scroller (wheel) date picker replaces the calendar in every date and month field (forms and sheets): month · day · year columns, Today, Done/Cancel, Esc closes only the picker; min/max respected. One shared piece in guard.js; existing forms unchanged (value stays YYYY-MM-DD).
 
