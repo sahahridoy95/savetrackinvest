@@ -1,6 +1,6 @@
 // Small extras: time-travel slider, today's earnings ticker, amount-in-words hint, silent rules update, pull-to-refresh, mini total bar.
 import { settings, saveSettings } from './store.js';
-import { L, fmtMoney, fmtNum, fmtDate } from './i18n.js';
+import { L, fmtNum } from './i18n.js';
 import { esc, todayISO } from './util.js';
 import { acts, toast } from './ui.js';
 import { activeRows } from './data.js';

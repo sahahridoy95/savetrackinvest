@@ -1,7 +1,7 @@
 // Chart pages: every graph opens on its own page, where it can be tapped / dragged. The Home screen only shows quiet summary cards.
 import { L, fmtMoney, fmtShort, fmtNum, fmtDate, typeName } from '../i18n.js';
 import { esc, todayISO } from '../util.js';
-import { icon, acts, inputs, $ } from '../ui.js';
+import { acts, $ } from '../ui.js';
 import { activeRows, totals, history, accTitle, alerts, typeUI } from '../data.js';
 import { donut } from './home.js';
 import { liabParts, liabHistory } from './hub.js';

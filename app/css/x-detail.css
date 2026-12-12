@@ -19,7 +19,7 @@
 .today .tph .big.ser{font-size:clamp(1.15rem,13cqw,2rem);max-width:100%;overflow:visible;padding-right:2px}
 .hero .big.ser{container-type:normal}
 /* ---- হালখাতা ledger page (replaces chat bubbles) ---- */
-.hk{--rl:#d9534f;--rule:color-mix(in srgb,#5b86c9 30%,var(--bg2));background-color:color-mix(in srgb,#fff 86%,var(--bg2));border:1px solid var(--line);border-radius:12px;margin:0 0 14px;overflow:hidden;box-shadow:var(--shadow)}html[data-scheme=dark] .hk,html[data-scheme=dark][data-black] .hk{background-color:color-mix(in srgb,#fff 7%,var(--bg2));--rule:color-mix(in srgb,#8fb0e8 22%,var(--bg2))}
+.hk{--rl:#d9534f;--rule:color-mix(in srgb,#5b86c9 30%,var(--bg2));background-color:#fff;background-color:color-mix(in srgb,#fff 86%,var(--bg2));border:1px solid var(--line);border-radius:12px;margin:0 0 14px;overflow:hidden;box-shadow:var(--shadow)}html[data-scheme=dark] .hk,html[data-scheme=dark][data-black] .hk{background-color:var(--bg2);background-color:color-mix(in srgb,#fff 7%,var(--bg2));--rule:color-mix(in srgb,#8fb0e8 22%,var(--bg2))}
 .hkt{padding:11px 14px 9px;font-weight:800;font-size:.95rem;color:var(--ink);text-align:center;border-bottom:1.5px solid var(--rl);overflow-wrap:anywhere}
 .hkh,.hkr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:stretch;width:100%;border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:0;margin:0}
 .hkh{font-size:.7rem;font-weight:800;color:var(--mut);border-bottom:1px solid var(--rule)}

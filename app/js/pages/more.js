@@ -2,22 +2,22 @@
 import { toolsRows } from '../tools2.js';
 import { segAC } from './accounts.js';
 import * as PeopleP from './people.js';
-import { brandOf } from '../brand.js';
-import { trashList, restoreTrash, S, ui, put, remove, profiles, profileById, live, settings, saveSettings, changePin, makeRecovery, hasRecovery, logout, forgetDevice, newId } from '../store.js';
+import '../brand.js';
+import { trashList, restoreTrash, S, put, remove, profiles, profileById, live, settings, saveSettings, changePin, makeRecovery, hasRecovery, logout } from '../store.js';
 import { emo } from '../faces.js';
 import { dev } from '../device.js';
-import { setHolidays } from '../holidays.js';
+import '../holidays.js';
 import { APP_VERSION } from '../config.js';
 
-import { L, getLang, setLang, fmtNum, fmtDate, localDigits, fmtMoney } from '../i18n.js';
+import { L, getLang, setLang, fmtNum, fmtDate, localDigits } from '../i18n.js';
 import { esc, todayISO, secretIssue, validEmail } from '../util.js';
 import { $, acts, submits, changes, icon, LOGO, fld, kv, sheet, closeSheet, confirmSheet, toast } from '../ui.js';
 import { loadNotes, notesHtml, updatePending, checkServerBuild } from '../update.js';
 import { autoBakCard, shieldCard } from '../autobak.js';
 import { fyOf } from '../calc.js';
-import { closedRows, profile, hiddenCount, rows, activeRows, totals, alerts } from '../data.js';
+import { closedRows, profile, activeRows, totals, alerts } from '../data.js';
 import { card } from './accounts.js';
-import { go, rerender, applyLook, enterProfile, lockNow } from '../main.js';
+import { rerender, applyLook, enterProfile, lockNow } from '../main.js';
 import { bioSupported, bioEnroll, bioAuth, bioOn } from './lock.js';
 import { createProfile, showCode, secretMsg } from './auth.js';
 import { profFields, readProf, avatarHtml } from '../profform.js';

@@ -1,12 +1,12 @@
 // Landing / login / sign-up / restore / forgot-PIN, first-profile setup.
-import { S, signup, login, recoverWithCode, userId, profiles, put, newId, setUi, live, saveSettings } from '../store.js';
+import { S, signup, login, recoverWithCode, userId, profiles, put, newId, live, saveSettings } from '../store.js';
 import { db } from '../db.js';
 import { dev } from '../device.js';
 import { L, getLang, setLang } from '../i18n.js';
 import { esc, secretIssue, validEmail, normDigits } from '../util.js';
 import { $, acts, submits, icon, LOGO, toast, sheet, closeSheet, fld } from '../ui.js';
-import { applyLook, enterProfile, afterLogin, introOnce } from '../main.js';
-import { addDemo } from '../demo.js';
+import { enterProfile, introOnce } from '../main.js';
+import '../demo.js';
 import { cloudLogin, claimName } from '../cloud.js';
 import { profFields, readProf, avatarHtml } from '../profform.js';
 

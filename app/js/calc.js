@@ -12,6 +12,13 @@ const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
 /* ---------- term handling ---------- */
 /** Term in years/months/days (years may be fractional, e.g. 5.6) -> whole months + leftover days. */
+/** Real yearly cost of a loan: you receive P minus up-front charges, then pay `emi` for n months. Returns effective yearly % (or null). */
+export function trueCost(P, emi, n, upfront) {
+  const got = P - (Number(upfront) || 0); if (!(P > 0) || !(emi > 0) || !(n > 0) || !(got > 0) || emi * n <= got) return null;
+  const pv = j => (j === 0 ? emi * n : emi * (1 - Math.pow(1 + j, -n)) / j);
+  let lo = 0, hi = 1; for (let k = 0; k < 80; k++) { const m = (lo + hi) / 2; if (pv(m) > got) lo = m; else hi = m; }
+  return (Math.pow(1 + (lo + hi) / 2, 12) - 1) * 100;
+}
 export function termParts(term = {}) {
   const totalM = Math.round((num(term.y) * 12 + num(term.m)) * 1e6) / 1e6;
   const months = Math.floor(totalM);

@@ -2,8 +2,8 @@
 import { L } from './i18n.js';
 import { esc } from './util.js';
 import { walletRows, accTitle, rows } from './data.js';
-import { fld, changes, acts, icon } from './ui.js';
-import { go } from './main.js';
+import { fld, changes } from './ui.js';
+import './main.js';
 
 const tail = a => (a.accNo ? ' ···' + String(a.accNo).replace(/\D/g, '').slice(-4) : '');
 export const walletLabel = a => accTitle(a) + tail(a);

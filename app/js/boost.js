@@ -1,14 +1,14 @@
 // New home cards (health score, starter checklist, maturity timeline, "same money in FDR"), slide-to-confirm,
 // "hisab-er kagoj" paper tape, calculator page, settings search.
-import { L, fmtMoney, fmtShort, fmtNum, fmtDate } from './i18n.js';
+import { L, fmtMoney, fmtNum, fmtDate } from './i18n.js';
 import { esc, todayISO } from './util.js';
-import { acts, inputs, submits, icon, sheet, closeSheet, toast } from './ui.js';
-import { fundRows, accTitle, activeRows, totals, nowOf, find, completeness, profile, alerts, accRows, loanRows, flowEvents } from './data.js';
-import { settings, saveSettings } from './store.js';
+import { acts, icon, sheet } from './ui.js';
+import { fundRows, accTitle, activeRows, completeness, profile, accRows, loanRows, flowEvents } from './data.js';
+import './store.js';
 import { dev } from './device.js';
 import { backupAge } from './autobak.js';
 import { nomList } from './noms.js';
-import { secHead } from './kit.js';
+import './kit.js';
 import { rerender } from './main.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

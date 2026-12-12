@@ -93,23 +93,37 @@ export const LOGO = (s = 56) => `<svg class="logo" width="${s}" height="${s}" vi
 let toastT;
 export function toast(msg) {
   let el = $('#toast'); if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-  if (/✓\s*$/.test(msg)) el.innerHTML = `<svg class="ttk" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".35"/><path d="M7 12.5l3.4 3.4L17 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span>`, el.lastChild.textContent = msg.replace(/\s*✓\s*$/, ''); else el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600);
+  const ok = /✓\s*$/.test(msg), warn = !ok && /(পাইনি|পারেনি|ভুল|দিন|আগে|দরকার|না$|Couldn't|Can't|Cannot|Enter |Add |Wrong|Invalid|first|failed|Failed|error)/.test(msg);
+  const ico = ok ? '<path d="M7 12.5l3.4 3.4L17 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' : warn ? '<path d="M12 7v6M12 16.6v.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>' : '<path d="M12 11v5M12 7.6v.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>';
+  el.className = ''; el.innerHTML = `<svg class="ttk ${ok ? 'ok' : warn ? 'wn' : 'in'}" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".35"/>${ico}</svg><span></span><i class="tline"></i>`;
+  el.children[1].textContent = msg.replace(/\s*✓\s*$/, ''); void el.offsetWidth; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2600);
 }
 
 /* ---------- bottom sheet ---------- */
 export function sheet(html, { onClose } = {}) {
   closeSheet();
   const w = document.createElement('div'); w.id = 'sheet'; w.innerHTML = `<div class="sh-bg" data-act="closeSheet"></div><div class="sh-box" role="dialog" aria-modal="true"><i class="sh-grab"></i>${html}</div>`;
-  w._onClose = onClose; document.body.appendChild(w);
+  w._onClose = onClose; w._from = document.activeElement; document.body.appendChild(w);
+  w.querySelector('.sh-box').setAttribute('tabindex', '-1');
   { const box = w.querySelector('.sh-box'), g = w.querySelector('.sh-grab'); let y0 = 0, dy = 0, on = false;
     const st = e => { on = true; y0 = e.clientY; dy = 0; box.style.transition = 'none'; try { g.setPointerCapture(e.pointerId); } catch {} };
     const mv = e => { if (!on) return; dy = Math.max(0, e.clientY - y0); box.style.transform = `translateY(${dy}px)`; };
     const en = () => { if (!on) return; on = false; box.style.transition = ''; if (dy > 90) closeSheet(); else box.style.transform = ''; };
     g.addEventListener('pointerdown', st); g.addEventListener('pointermove', mv); g.addEventListener('pointerup', en); g.addEventListener('pointercancel', en); } document.body.classList.add('noscroll');
   requestAnimationFrame(() => w.classList.add('on'));
-  const f = $('input:not([type=hidden]),select', w); if (f && matchMedia('(pointer:fine)').matches) f.focus();
+  const f = $('input:not([type=hidden]),select', w); if (f && matchMedia('(pointer:fine)').matches) f.focus(); else w.querySelector('.sh-box').focus({ preventScroll: true });
 }
-export function closeSheet() { const w = $('#sheet'); if (!w) return; w._onClose?.(); w.remove(); document.body.classList.remove('noscroll'); }
+/* keyboard: Esc closes the sheet, Tab stays inside it */
+document.addEventListener('keydown', e => {
+  const w = $('#sheet'); if (!w) return;
+  if (e.key === 'Escape') { e.preventDefault(); closeSheet(); return; }
+  if (e.key !== 'Tab') return;
+  const f = [...w.querySelectorAll('a[href],button:not([disabled]),input:not([type=hidden]):not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent);
+  if (!f.length) return; const a = f[0], z = f[f.length - 1];
+  if (e.shiftKey && (document.activeElement === a || document.activeElement === w.querySelector('.sh-box'))) { e.preventDefault(); z.focus(); }
+  else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+});
+export function closeSheet() { const w = $('#sheet'); if (!w) return; w._onClose?.(); const from = w._from; w.remove(); document.body.classList.remove('noscroll'); try { if (from && from.isConnected && from !== document.body) from.focus({ preventScroll: true }); } catch {} }
 acts.closeSheet = closeSheet;
 export function confirmSheet({ title, text, ok, danger = false, item = '', amt = '', days = 0 }) {
   return new Promise(res => {

@@ -4,9 +4,9 @@
 //  events that fall inside the year: payouts, maturities, closures, half-yearly savings interest, excise.
 // ============================================================
 import { floatInterest } from './float.js';
-import { fyRange, fyOf } from './calc.js';
+import { fyRange } from './calc.js';
 import { isISO } from './util.js';
-import { addDays } from './util.js';
+import './util.js';
 const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
 const num = v => Number(v) || 0;
 

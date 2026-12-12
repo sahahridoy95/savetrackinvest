@@ -1,9 +1,9 @@
 // Extra Home cards: 12-month inflow chart, this-month line, emergency-fund meter, one-time concentration note,
 // year-end summary, "renew several together"; plus receipt/certificate photos per account.
-import { S, settings, saveSettings, put } from '../store.js';
+import { settings, saveSettings, put } from '../store.js';
 import { L, fmtMoney, fmtShort, fmtNum, fmtDate } from '../i18n.js';
-import { esc, todayISO, parseNum, normDigits, addMonths } from '../util.js';
-import { acts, submits, changes, icon, fld, sheet, closeSheet, confirmSheet, toast } from '../ui.js';
+import { esc, todayISO, addMonths } from '../util.js';
+import { acts, icon, confirmSheet, toast } from '../ui.js';
 import { accRows, find, nowOf, history, bankShort, accTitle, typeUI, activeRows, alerts } from '../data.js';
 import { isWallet } from '../flow.js';
 import { emo } from '../faces.js';
@@ -99,7 +99,7 @@ export function liquidCard() {
   const tot = hand + mon + lock; if (!(tot > 0)) return '';
   const pc = v => Math.round(v / tot * 100), seg = [['h', hand, L('হাতে আছে', 'In hand')], ['m', mon, L('৩০ দিনে মিলবে', 'Within 30 days')], ['l', lock, L('মেয়াদে আটকা', 'Locked')]];
   const ss = safeSpend(hand);
-  return `${secHead({ ic: 'wallet', title: L('টাকা কতটা হাতের কাছে', 'How reachable is it') })}<div class="card liq"><div class="liqb">${seg.filter(x => x[1] > 0).map(x => `<i class="${x[0]}" style="flex:${x[1]}"></i>`).join('')}</div>${seg.map(x => `<div class="liqr"><span class="lk ${x[0]}"></span><span class="ln">${esc(x[2])}</span><b>${unitNum(x[1])}</b><em>${esc(fmtNum(pc(x[1])))}%</em></div>`).join('')}</div>${ss.out > 0 ? `<p class="mut sm" style="margin:8px 0 0">${esc(L('আগামী ৩০ দিনে যাবে ', 'Going out in 30 days '))}<b>${esc(fmtMoney(Math.round(ss.out)))}</b> · ${esc(L('নিরাপদে খরচ করা যায় ≈ ', 'Safe to spend ≈ '))}<b>${esc(fmtMoney(Math.round(ss.safe)))}</b></p>` : ''}</div>`;
+  return `${secHead({ ic: 'wallet', title: L('টাকা কতটা হাতের কাছে', 'How reachable is it') })}<div class="card liq"><div class="liqb">${seg.filter(x => x[1] > 0).map(x => `<i class="${x[0]}" style="flex:${x[1]}"></i>`).join('')}</div>${seg.map(x => `<div class="liqr"><span class="lk ${x[0]}"></span><span class="ln">${esc(x[2])}</span><b>${unitNum(x[1])}</b><em>${esc(fmtNum(pc(x[1])))}%</em></div>`).join('')}</div>${ss.out > 0 ? `<p class="mut sm" style="margin:8px 0 0">${esc(L('আগামী ৩০ দিনে যাবে ', 'Going out in 30 days '))}<b>${esc(fmtMoney(Math.round(ss.out)))}</b> · ${esc(L('নিরাপদে খরচ করা যায় ≈ ', 'Safe to spend ≈ '))}<b>${esc(fmtMoney(Math.round(ss.safe)))}</b></p>` : ''}${ss.out > 0 && hand > 0 ? `<p class="mut sm" style="margin:6px 0 0">${esc(L('হাতের টাকায় আগামী খরচ চলবে ≈ ', 'Cash in hand covers upcoming payments for ≈ '))}<b>${esc(fmtNum(Math.min(99, Math.round(hand / ss.out * 10) / 10)))}</b> ${esc(L('মাস', 'months'))}</p>` : ''}<button class="btn soft xs" style="margin-top:10px" data-act="go" data-to="need">${icon('coin')} ${esc(L('টাকা লাগবে?', 'Need money?'))}</button></div>`;
 }
 
 /** debt pressure: total owed against everything owned, three plain zones */
@@ -108,5 +108,5 @@ export function debtMeter(assets, owed) {
   const r = owed / assets, pct = Math.min(100, Math.round(r * 100)), z = r < 0.3 ? 0 : r < 0.6 ? 1 : 2;
   const nm = [L('আরামদায়ক', 'Comfortable'), L('সতর্ক থাকুন', 'Keep watch'), L('চাপ বেশি', 'Heavy')][z], ic = ['done', 'soon', 'late'][z];
   const msg = [L('দেনা আপনার সম্পদের তুলনায় অনেক কম।', 'Your debt is small next to what you own.'), L('দেনা সম্পদের প্রায় এক-তৃতীয়াংশের বেশি — নতুন ঋণ নেওয়ার আগে ভাবুন।', 'Debt is over a third of what you own — think before new loans.'), L('দেনা সম্পদের অর্ধেকের কাছাকাছি বা বেশি — আগে দেনা কমানো ভালো।', 'Debt is around half or more of what you own — reduce it first.')][z];
-  return `${secHead({ ic: 'coin', title: L('দেনার চাপ', 'Debt pressure'), to: 'liabs' })}<button class="card tapcard dmeter z${z}" data-act="go" data-to="liabs"><div class="dmh">${statusIcon(ic)}<b>${esc(nm)}</b><em>${esc(fmtNum(pct))}%</em></div><div class="dmb"><i class="a"></i><i class="b"></i><i class="c"></i><u style="left:${Math.min(97, Math.max(3, pct))}%"></u></div><div class="dml"><span>${esc(L('০–৩০%', '0–30%'))}</span><span>${esc(L('৩০–৬০%', '30–60%'))}</span><span>${esc(L('৬০%+', '60%+'))}</span></div><p class="mut sm">${esc(msg)}</p></button>`;
+  return `${secHead({ ic: 'coin', title: L('দেনার চাপ', 'Debt pressure'), to: 'liabs' })}<button class="card tapcard dmeter z${z}" data-act="go" data-to="liabs"><div class="dmh">${statusIcon(ic)}<b>${esc(nm)}</b><em>${esc(fmtNum(pct))}%</em></div><div class="dmb"><i class="a"></i><i class="b"></i><i class="c"></i><u style="left:${Math.min(97, Math.max(3, pct))}%"></u></div><div class="dml"><span>${esc(L('০–৩০%', '0–30%'))}</span><span>${esc(L('৩০–৬০%', '30–60%'))}</span><span>${esc(L('৬০%+', '60%+'))}</span></div><p class="mut sm">${esc(msg)}</p>${(() => { const w = list => { let v = 0, t = 0; for (const x of list) { const r = Number(x.a.rate) || 0, m = Math.max(0, nowOf(x).value || Number(x.a.principal) || 0); if (r > 0 && m > 0) { v += m; t += m * r; } } return v ? t / v : 0; }, all = activeRows(), dep = w(all.filter(x => x.a.type !== 'loan' && !isWallet(x.a))), loan = w(all.filter(x => x.a.type === 'loan')); return dep > 0 && loan > 0 ? `<p class="mut sm" style="margin-top:6px">${esc(L('জমার গড় হার ', 'Savings avg rate '))}<b>${esc(fmtNum(dep, 1))}%</b> · ${esc(L('ঋণের গড় হার ', 'Loan avg rate '))}<b>${esc(fmtNum(loan, 1))}%</b> · ${esc(L('ফারাক ', 'gap '))}<b>${esc((loan - dep >= 0 ? '+' : '−') + fmtNum(Math.abs(loan - dep), 1))}%</b></p>` : ''; })()}</button>`;
 }

@@ -4,13 +4,13 @@ import { fixLogos, fixColors } from './translit.js';
 import { autoRules, autoHolidays, initPull, dropMini, initMini, initOffline } from './extras2.js';
 import { refreshWeather } from './weather.js';
 import { refreshDse } from './dse.js';
-import { S, ui, setUi, profiles, profileById, on, resume, flush, flushUi, hasAnyUser, settings, live, loadUi, put, newId } from './store.js';
-import { db, persist } from './db.js';
+import { S, ui, setUi, profiles, profileById, on, resume, flush, flushUi, settings } from './store.js';
+import { persist } from './db.js';
 import { dev } from './device.js';
-import { setLang, getLang, L, fmtMoney, fmtShort, setHide, isHidden, fmtNum } from './i18n.js';
-import { esc, todayISO } from './util.js';
-import { moveLegacyFunds, find, alerts } from './data.js';
-import { sheet, $, $$, acts, inputs, changes, submits, icon, LOGO, toast, countUp, closeSheet } from './ui.js';
+import { setLang, L, fmtMoney, setHide, isHidden, fmtNum } from './i18n.js';
+import { esc } from './util.js';
+import { moveLegacyFunds, alerts } from './data.js';
+import { sheet, $, acts, inputs, changes, submits, icon, LOGO, toast, countUp, closeSheet } from './ui.js';
 import { setBrandOverrides } from './brand.js';
 import { setHolidays } from './holidays.js';
 import * as Auth from './pages/auth.js';
@@ -25,6 +25,7 @@ import * as Nominee from './pages/nominee.js';
 import * as Lock from './pages/lock.js';
 import './words.js';
 import { dateCheck } from './tools2.js';
+import { startGuard } from './guard.js';
 import * as Funds from './pages/funds.js';
 import * as Charts from './pages/charts.js';
 import * as Cards from './pages/cards.js';
@@ -119,6 +120,7 @@ function render() {
   { const p = document.querySelector('.dock .dpill'); if (p) requestAnimationFrame(() => requestAnimationFrame(() => p.setAttribute('style', pillVars(Number(p.dataset.to))))); }
   out.after?.($('main'));
   countUp(root, v => fmtMoney(Math.round(v)));
+  if (!window.__guard) { window.__guard = 1; startGuard(); }
   if (route.name === 'home') setTimeout(() => waitCoach(0), 3400);
   setTimeout(() => { try { dateCheck(); autoBondCheck(); syncPush(); autoBackup(); More.purgeArchive(); if (!location.hash.replace('#', '').startsWith('/add')) offerPush(); } catch (e) { console.error(e); } }, 4000);
 }

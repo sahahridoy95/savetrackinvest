@@ -7,9 +7,21 @@
   "start_url": "./",
   "scope": "./",
   "shortcuts": [
-    { "name": "নতুন হিসাব / New account", "short_name": "নতুন", "url": "./#/add" },
-    { "name": "খুঁজুন / Search", "short_name": "খুঁজুন", "url": "./#/search" },
-    { "name": "ধার / দেনা / Lend & borrow", "short_name": "ধার", "url": "./#/lends" }
+    {
+      "name": "নতুন হিসাব / New account",
+      "short_name": "নতুন",
+      "url": "./#/add"
+    },
+    {
+      "name": "খুঁজুন / Search",
+      "short_name": "খুঁজুন",
+      "url": "./#/search"
+    },
+    {
+      "name": "ধার / দেনা / Lend & borrow",
+      "short_name": "ধার",
+      "url": "./#/lends"
+    }
   ],
   "display": "standalone",
   "orientation": "portrait",
@@ -38,5 +50,13 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text"
+    }
+  }
 }

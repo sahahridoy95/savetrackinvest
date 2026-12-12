@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.0
+- Shorthand amounts (5k, 2L, 1.5cr, ২ লাখ); "today" anchored to Asia/Dhaka; keyboard-aware sheets; Esc / focus trap / return focus in sheets; edit-save "what is changing"; toast with timer line and kind icon.
+- Accounts: joint share %, loan true cost (APR from up-front fees), instalment punctuality, fund total fees, insurance grace/lapse line, average rate gap on the debt card, move account to another profile, new-FY notice, hidden-mode direction arrow, "Need money?" merged into the liquid-money card (Settings row removed), cash-in-hand coverage months.
+- Self-checks: invariants at open and orphan-photo sweeper (silent, counts only), richer error report, permissions & storage page (status only).
+- Platform: security headers (CSP etc.) in vercel.json, share_target in manifest, two-tab sync (BroadcastChannel), colour-mix fallbacks for older phones, auto lite mode on weak phones, forced-colors, Bangla line-height, content-visibility on long lists, auto logo backing tile, aria-labels for icon buttons.
+- Tools: tools/check.mjs now also runs ESLint (undefined names); layout-check applies the live headers and supports SCALE=130/200; random/property tests (22 tests); 105 unused imports removed.
+
 ## 1.4.0
 - One instalment-confirm engine (js/inst.js): home Done, wallet tick, account page and "mark all paid" all use it. Done sheet with paid date, amount and late fee; wallet debited on the real date; Undo; taking a tick back reverses the wallet.
 - The next-instalment logic now respects what is already paid, so the Done card disappears.

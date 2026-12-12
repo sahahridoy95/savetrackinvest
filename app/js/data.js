@@ -2,9 +2,9 @@
 import { cardEvents } from './cardcalc.js';
 import { S, live, settings, on, profileById, put } from './store.js';
 import { analyze, assignSanchayaRates, remindersOf } from './calc.js';
-import { todayISO, diffDays, addDays } from './util.js';
-import { L, typeName, fmtDate, fmtNum, fmtTerm, getLang } from './i18n.js';
-import { brandOf, brandStyle } from './brand.js';
+import { todayISO, addDays } from './util.js';
+import { L, typeName, fmtDate, fmtNum, getLang } from './i18n.js';
+import { brandOf } from './brand.js';
 import { isWallet, eventsOf, walletView } from './flow.js';
 import { snapNow } from './snap.js';
 import { icon } from './ui.js';
@@ -74,7 +74,11 @@ export const closedRows = () => rows().filter(x => x.a.status === 'closed');
 export const find = id => rows().find(x => x.a.id === id);
 
 /** Where an account stands TODAY: money put in, interest earned so far, value now. Nothing about the future. */
-export function nowOf({ a, r }) {
+export function nowOf(x) {
+  const n = nowOf0(x), k = Number(x.a?.x?.own?.pct);       // joint account: only my share counts in my wealth
+  return k > 0 && k < 100 ? { invested: n.invested * k / 100, earned: n.earned * k / 100, value: n.value * k / 100 } : n;
+}
+function nowOf0({ a, r }) {
   const p = r.prog, P = Number(r.principal) || 0;
   if (p?.type === 'market') return { invested: p.cost, earned: p.value - p.cost, value: p.value };
   if (p?.type === 'bond') return { invested: P, earned: p.net, value: P };

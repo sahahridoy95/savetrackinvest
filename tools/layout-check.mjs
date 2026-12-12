@@ -4,13 +4,18 @@
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const root = path.resolve(import.meta.dirname, '../app'), T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/json' };
-const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; fs.readFile(path.join(root, p), (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[path.extname(p)] || 'application/octet-stream' }); r.end(d); }); }).listen(0);
+/* the same security headers the live site sends (vercel.json "/(.*)"), so a blocked script/style shows up here first */
+const HDR = Object.fromEntries((JSON.parse(fs.readFileSync(path.resolve(root, '../vercel.json'), 'utf8')).headers.find(h => h.source === '/(.*)')?.headers || []).map(h => [h.key.toLowerCase(), h.value]));
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; fs.readFile(path.join(root, p), (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[path.extname(p)] || 'application/octet-stream', ...HDR }); r.end(d); }); }).listen(0);
 const port = srv.address().port, routes = (process.argv[2] || 'home,assets,funds,menu,tax,records,calendar,lends,borrows,loans,wallet,cards').split(','), widths = (process.argv[3] || '360,320').split(',').map(Number), themes = (process.argv[4] || 'emerald:light,sapphire:dark,gold:light,rose:dark').split(',');
 let bad = 0;
+const SCALE = Number(process.env.SCALE || 100);        // SCALE=130 or 200 → big-text check (phone "font size" setting)
+
 for (const w of widths) {
   const b = await chromium.launch(), c = await b.newContext({ viewport: { width: w, height: 780 } }), errs = [];
   await c.route('**/rest/v1/rpc/*', r => r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: '"ok"' }));
-  const p = await c.newPage(); p.setDefaultTimeout(6000); p.on('pageerror', e => errs.push(e.message));
+  const p = await c.newPage(); p.setDefaultTimeout(6000); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (/Content Security Policy|violat/i.test(m.text())) errs.push('CSP: ' + m.text().slice(0, 160)); });
+  if (SCALE !== 100) await p.addInitScript(k => { document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = k + '%'; }); }, SCALE);
   await p.goto(`http://localhost:${port}/`); await p.waitForSelector('[data-act=introNext],[data-act=authMode]');
   if (await p.$('[data-act=introNext]')) { await p.waitForTimeout(2800); for (let i = 0; i < 3; i++) await p.click('[data-act=introNext]'); }
   await p.waitForSelector('[data-act=authMode]'); await p.click('[data-act=authMode][data-m=signup]');

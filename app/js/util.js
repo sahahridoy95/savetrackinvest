@@ -12,8 +12,11 @@ export function normDigits(s) {
 /** Parse a user typed number; returns NaN when empty/invalid. */
 export function parseNum(s) {
   if (typeof s === 'number') return s;
-  const x = normDigits(s).replace(/[,\s৳]/g, '').replace('٫', '.');
+  let x = normDigits(s).toLowerCase().replace(/[,\s৳]/g, '').replace('٫', '.');
   if (x === '') return NaN;
+  // shorthand: 5k, 2L / 2lakh / ২লাখ, 1.5cr / ১.৫কোটি, 3hajar / ৩হাজার
+  const m = x.match(/^(\d*\.?\d+)(k|হাজার|hajar|hazar|l|lac|lakh|lakhs|লাখ|লক্ষ|cr|crore|কোটি|m|mn|million)$/);
+  if (m) { const u = { k: 1e3, 'হাজার': 1e3, hajar: 1e3, hazar: 1e3, l: 1e5, lac: 1e5, lakh: 1e5, lakhs: 1e5, 'লাখ': 1e5, 'লক্ষ': 1e5, cr: 1e7, crore: 1e7, 'কোটি': 1e7, m: 1e6, mn: 1e6, million: 1e6 }[m[2]]; return Math.round(Number(m[1]) * u * 100) / 100; }
   const n = Number(x);
   return Number.isFinite(n) ? n : NaN;
 }
@@ -22,8 +25,11 @@ export const uid = () => Date.now().toString(36) + Math.random().toString(36).sl
 export const clone = o => JSON.parse(JSON.stringify(o));
 
 // ---- dates: everything is an ISO "YYYY-MM-DD" string, maths done in UTC ----
+// "today" is the Bangladesh calendar day (banks run on Dhaka time), whatever time zone the phone is set to
+const dhaka = typeof Intl !== 'undefined' ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit' }) : null;
 export function todayISO() {
   const d = new Date();
+  if (dhaka) { try { const p = dhaka.format(d); if (/^\d{4}-\d{2}-\d{2}$/.test(p)) return p; } catch { /* fall through */ } }
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 export const toDate = iso => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };

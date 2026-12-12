@@ -23,7 +23,7 @@
 .dml{display:flex;justify-content:space-between;font-size:.68rem;color:var(--mut);margin-bottom:6px}
 /* calm */
 .calm{display:flex;align-items:center;gap:12px}.calm .sti{width:30px;height:30px}.calm .sti svg{width:17px;height:17px}.calm b{display:block}.calm small{display:block}
-.liqb .m,.lk.m{background:repeating-linear-gradient(135deg,var(--ac) 0 4px,color-mix(in srgb,var(--ac) 55%,#fff) 4px 8px)}
+.liqb .m,.lk.m{background:repeating-linear-gradient(135deg,var(--ac) 0 4px,var(--ac) 4px 8px);background:repeating-linear-gradient(135deg,var(--ac) 0 4px,color-mix(in srgb,var(--ac) 55%,#fff) 4px 8px)}
 /* chart pages */
 .gw{position:relative;padding-left:34px}.gw .gl{position:absolute;left:0;top:0;bottom:0;width:32px}.gw .gl em{position:absolute;left:0;transform:translateY(-50%);font-style:normal;font-size:.62rem;color:var(--mut);white-space:nowrap}
 .splitc{display:block;width:100%;height:auto}

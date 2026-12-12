@@ -2,7 +2,7 @@
 import { hintBtn } from '../typehelp.js';
 import { bankPickBtn } from '../bankpick.js';
 import { logoField } from '../logofield.js';
-import { S, put, live, newId, addSugg, suggestions, settings, profileById } from '../store.js';
+import { S, put, live, newId, addSugg, suggestions, settings } from '../store.js';
 import { importCard } from '../csvimport.js';
 import '../pages/cards.js';
 import { BOND_VALUE, bondCount } from '../bondcalc.js';
@@ -15,8 +15,8 @@ import { L, fmtMoney, fmtDate, fmtNum, typeName } from '../i18n.js';
 import { esc, parseNum, todayISO, isISO, normDigits, addDays, addMonths } from '../util.js';
 import { $, acts, inputs, changes, submits, icon, fld, toast } from '../ui.js';
 import { idSel, GROUPS, typeUI, find, profile, accTitle, LIEN_TYPES, activeRows } from '../data.js';
-import { go, back, rerender } from '../main.js';
-import { bankPick, readBank, walletOptions } from '../linkpick.js';
+import { go, rerender } from '../main.js';
+import { bankPick, walletOptions } from '../linkpick.js';
 import { walletRows } from '../data.js';
 import { confirmSheet } from '../ui.js';
 import { xFields, xRead } from '../extras4.js';
@@ -207,6 +207,8 @@ submits.addSave = async f => {
   }
   const base = editing ? { ...editing } : { id: newId(), profileId: S.profileId, status: 'active' };
   let log; if (editing) { const c = {}; for (const k of ['bank', 'branch', 'principal', 'rate', 'start', 'holder1', 'holder2', 'nominee', 'accNo', 'nick', 'taxRate']) { const o = editing[k], n = acc[k]; if (String(o ?? '') !== String(n ?? '') && !((o == null || o === '') && (n == null || n === ''))) c[k] = [o ?? '', n ?? '']; } if (Object.keys(c).length) log = [...(editing.log || []), { t: todayISO(), c }].slice(-20); }
+  if (editing && log) { const ch = log[log.length - 1].c, lab = { bank: L('ব্যাংক', 'Bank'), branch: L('শাখা', 'Branch'), principal: L('টাকা', 'Amount'), rate: L('হার', 'Rate'), start: L('তারিখ', 'Date'), holder1: L('হিসাবধারী', 'Holder'), holder2: L('২য় ধারী', '2nd holder'), nominee: L('নমিনি', 'Nominee'), accNo: L('নম্বর', 'Number'), nick: L('ডাকনাম', 'Nickname'), taxRate: L('কর', 'Tax') };
+    if (!(await confirmSheet({ title: L('কী বদলাচ্ছে', 'What is changing'), text: Object.entries(ch).map(([k, v]) => `${lab[k] || k}: ${v[0] === '' ? '—' : v[0]} → ${v[1] === '' ? '—' : v[1]}`).join('\n'), ok: L('সংরক্ষণ করুন', 'Save') }))) return; }
   const xr = xRead(f, acc.type), rec = put('accounts', { ...base, ...acc, ...(xr ? { x: xr } : {}), ...(log ? { log } : {}) });
   try { localStorage.removeItem('sti_draft'); } catch { /* ignore */ }
   addSugg('bank', rec.bank); for (const n of [rec.holder1, rec.holder2, rec.nominee]) addSugg('person', n);

@@ -1,9 +1,9 @@
 // Smaller helpers people asked for: "I need money" advice, calendar reminders, share-app link, delete-all.
-import { S, live, put, remove, settings, saveSettings } from '../store.js';
-import { L, fmtMoney, fmtDate, fmtNum, fmtPct, typeName } from '../i18n.js';
+import { live, put, remove, settings, saveSettings } from '../store.js';
+import { L, fmtMoney, fmtNum, fmtPct } from '../i18n.js';
 import { esc, todayISO, parseNum, normDigits } from '../util.js';
-import { $, acts, inputs, changes, submits, icon, fld, sheet, closeSheet, confirmSheet, toast } from '../ui.js';
-import { lienMap, activeRows, find, nowOf, accTitle, bankShort, profile, rows, bankBadge, instOf } from '../data.js';
+import { $, acts, inputs, changes, icon, fld, sheet, closeSheet, confirmSheet, toast } from '../ui.js';
+import { lienMap, activeRows, find, nowOf, accTitle, bankShort, rows, bankBadge, instOf } from '../data.js';
 import { isWallet, balanceOf } from '../flow.js';
 import { earlyCalc } from './detail.js';
 import { snapNow } from '../snap.js';

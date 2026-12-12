@@ -1,10 +1,10 @@
 // Accounts list: search + one kind filter. Each card shows where the account stands today.
 import { ui, setUi } from '../store.js';
 import { emo } from '../faces.js';
-import { L, fmtMoney, fmtShort, fmtNum, typeName } from '../i18n.js';
+import { L, fmtMoney, fmtShort, typeName } from '../i18n.js';
 import { hintBtn } from '../typehelp.js';
 import { esc } from '../util.js';
-import { icon, acts, inputs, changes, submits, sheet, closeSheet, fld } from '../ui.js';
+import { icon, acts, inputs, submits, sheet, closeSheet, fld } from '../ui.js';
 import { todayISO, addDays } from '../util.js';
 import { GROUPS, accRows as activeRows, nowOf, statusLine, lienMap, progressOf, typeUI, accTitle, bankBadge, last4, holders, bankShort } from '../data.js';
 import { rerender } from '../main.js';

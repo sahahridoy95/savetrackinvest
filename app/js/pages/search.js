@@ -1,7 +1,7 @@
 // One search box for everything: accounts, credit cards, bank loans and people you lent to / borrowed from. Runs only on this device.
 import { L, fmtMoney, typeName } from '../i18n.js';
 import { esc } from '../util.js';
-import { icon, acts, inputs, $ } from '../ui.js';
+import { acts, inputs, $ } from '../ui.js';
 import { rows, accTitle, profile } from '../data.js';
 import { live } from '../store.js';
 import { balance } from '../loancalc.js';

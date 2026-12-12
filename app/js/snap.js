@@ -1,5 +1,5 @@
 // Restore points: one encrypted snapshot per day (last 7 kept) on this device, plus one right before any restore.
-import { S, makeEnvelope, decryptEnvelope, replaceVault } from './store.js';
+import { S, makeEnvelope } from './store.js';
 import { db } from './db.js';
 import { todayISO } from './util.js';
 

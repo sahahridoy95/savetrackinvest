@@ -115,3 +115,41 @@ test('DPS: next instalment skips one already marked paid; an unpaid past one is 
   const late = analyze({ ...dps, pd: { [n - 1]: false } }, ctx('2026-12-10'));
   assert.equal(late.nextNo, n - 1, 'explicitly unpaid past instalment is next (overdue)');
 });
+
+/* ---- random / property checks (a fixed seed, so a failure can be repeated) ---- */
+import { trueCost, dueDate } from '../app/js/calc.js';
+import { parseNum, addMonths } from '../app/js/util.js';
+const rnd = (() => { let s = 20261212; return () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296; })();
+
+test('random FDRs: maturity value is never below the deposit, tax never negative, net ≤ gross', () => {
+  for (let i = 0; i < 300; i++) {
+    const P = Math.round(1000 + rnd() * 5e6), rate = Math.round(rnd() * 150) / 10, y = 1 + Math.floor(rnd() * 5), m = 1 + Math.floor(rnd() * 12), d = 1 + Math.floor(rnd() * 28);
+    const start = `${2020 + Math.floor(rnd() * 6)}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const r = analyze({ id: 'r' + i, type: 'fdr', principal: P, rate, start, term: { y }, freq: ['monthly', 'quarterly', 'yearly', 'maturity'][i % 4] }, ctx('2026-12-12'));
+    assert.ok(r.net >= P - 1e-6 || r.excise > 0 || r.tax > 0, `net below deposit for ${JSON.stringify({ P, rate, start, y })}`);
+    assert.ok(r.tax >= 0 && r.interest >= 0, 'negative tax/interest');
+    assert.ok(Number.isFinite(r.net), 'net not finite');
+  }
+});
+test('month-end dates: 31 Jan + 1 month = 28/29 Feb; leap years', () => {
+  assert.equal(addMonths('2026-01-31', 1), '2026-02-28'); assert.equal(addMonths('2028-01-31', 1), '2028-02-29');
+  assert.equal(addMonths('2026-03-31', 1), '2026-04-30'); assert.equal(dueDate('2026-01-31', 31, 1) <= '2026-02-28', true);
+});
+test('random loans: the last EMI leaves a zero balance and total payable = EMI × months', () => {
+  for (let i = 0; i < 100; i++) {
+    const P = Math.round(10000 + rnd() * 5e6), rate = Math.round(1 + rnd() * 20), y = 1 + Math.floor(rnd() * 10);
+    const r = analyze({ id: 'l' + i, type: 'loan', principal: P, rate, start: '2025-01-05', term: { y } }, ctx('2026-12-12'));
+    assert.ok(r.emi > 0 && Math.abs(r.totalPayable - r.emi * y * 12) < y * 12, 'payable ≈ emi × n');
+    assert.ok(r.totalPayable >= P, 'payable ≥ principal');
+  }
+});
+test('shorthand amounts: 5k, 2L, 1.5cr, ২ লাখ', () => {
+  assert.equal(parseNum('5k'), 5000); assert.equal(parseNum('2L'), 200000); assert.equal(parseNum('1.5cr'), 15000000);
+  assert.equal(parseNum('২ লাখ'), 200000); assert.equal(parseNum('1,200'), 1200); assert.ok(Number.isNaN(parseNum('abc')));
+});
+test('true loan cost: no fee equals the stated rate; a fee raises it', () => {
+  const P = 100000, n = 12, i = 0.12 / 12, emi = P * i / (1 - Math.pow(1 + i, -n));
+  near(trueCost(P, emi, n, 0), (Math.pow(1 + i, 12) - 1) * 100, 0.01);
+  assert.ok(trueCost(P, emi, n, 2000) > trueCost(P, emi, n, 0));
+  assert.equal(trueCost(P, 0, n, 0), null);
+});

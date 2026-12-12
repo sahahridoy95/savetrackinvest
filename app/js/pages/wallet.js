@@ -1,10 +1,10 @@
 // Savings / current account page: balance you keep up to date, what linked accounts will take out or bring in, one-tap confirmations.
 import { monthHeads } from '../boost.js';
-import { put, settings } from '../store.js';
+import { put } from '../store.js';
 import { L, fmtMoney, fmtDate, fmtNum } from '../i18n.js';
 import { esc, todayISO, parseNum, normDigits } from '../util.js';
 import { acts, submits, icon, kv, fld, sheet, closeSheet, toast } from '../ui.js';
-import { fundRows, pendingFlow, accRows, flowEvents, accTitle, bankBadge, bankShort, holders, typeUI } from '../data.js';
+import { fundRows, accRows, flowEvents, accTitle, bankBadge, bankShort, holders } from '../data.js';
 import { walletView, withBalance, confirmEvent, skipEvent, addTx } from '../flow.js';
 import { find, noBtn } from '../data.js';
 import { rerender } from '../main.js';

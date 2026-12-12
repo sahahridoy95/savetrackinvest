@@ -5,7 +5,7 @@ import { brandOf, bankKey, setBrandOverrides, colorsFromImage } from './brand.js
 import { readSmall } from './pages/extras.js';
 import { L } from './i18n.js';
 import { esc } from './util.js';
-import { icon, changes, toast } from './ui.js';
+import { changes, toast } from './ui.js';
 
 export const logoOfName = name => name ? (settings().bankLogos || {})[bankKey(name)] || '' : '';
 const tile = name => { const b = brandOf(name || ''), lg = logoOfName(name); return `<span class="lgt" style="--b1:${b.a};--b2:${b.b}">${lg ? `<img src="${lg}" alt="">` : esc(name ? b.mono : '＋')}</span>`; };

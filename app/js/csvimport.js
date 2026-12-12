@@ -3,7 +3,7 @@ import { S, put, newId, addSugg } from './store.js';
 import { TYPES } from './config.js';
 import { L } from './i18n.js';
 import { esc } from './util.js';
-import { acts, toast, icon, sheet } from './ui.js';
+import { acts, toast, icon } from './ui.js';
 import { rerender } from './main.js';
 
 const COLS = ['type', 'bank', 'branch', 'holder1', 'nominee', 'accNo', 'principal', 'rate', 'start', 'years', 'months'];

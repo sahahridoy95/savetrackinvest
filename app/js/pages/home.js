@@ -1,16 +1,16 @@
 // Home: the position today (with a real 12-month line), what needs doing now, and where the money sits.
-import { S, put, settings } from '../store.js';
+import { S } from '../store.js';
 import { emo, today as occToday } from '../faces.js';
 import { weather, placeName, season } from '../weather.js';
 import { dev } from '../device.js';
 import { earnLine, bindEarn } from '../extras2.js';
 import { put as putRec, profileById } from '../store.js';
-import { L, getLang, fmtMoney, fmtShort, fmtNum, fmtDate, bnDate, typeName } from '../i18n.js';
+import { L, getLang, isHidden, fmtMoney, fmtShort, fmtNum, fmtDate, bnDate, typeName } from '../i18n.js';
 import { esc, todayISO } from '../util.js';
 import { isOff, workDay } from '../holidays.js';
-import { icon, acts, tickSvg, sheet, stamp } from '../ui.js';
+import { icon, acts, sheet } from '../ui.js';
 import { clsCard, clsSheetHtml } from '../cls.js';
-import { sipAmtOn, activeRows, totals, alerts, profile, typeUI, hiddenCount, rows, find, accTitle, bankShort, history, sipDue, isFund, pendingFlow, shortfalls, accRows, fundRows, completeness } from '../data.js';
+import { sipAmtOn, activeRows, totals, alerts, profile, typeUI, hiddenCount, rows, accTitle, bankShort, history, sipDue, pendingFlow, shortfalls, accRows, fundRows, completeness } from '../data.js';
 import { applyFlow, KIND } from './wallet.js';
 import { diffDays } from '../util.js';
 import { go, rerender } from '../main.js';
@@ -129,7 +129,7 @@ export function html() {
   const pts = history(12), many = pts.some(x => x.v > 0), n = al.length + sd.length + pf.length + sf.length;
   const infos = [milestone(t.value), yearEnd(), concNote(), weekCard()].filter(Boolean);
   const body = `${greet(p)}${cheer()}
-    <section class="hero" data-mini-t="${esc(L('মোট সম্পদ', 'Total wealth'))}" data-mini-v="${esc(fmtMoney(Math.round(t.value)))}"><div class="lab">${esc(L('আজ পর্যন্ত আপনার মোট সম্পদ', 'YOUR WEALTH TODAY'))}</div><div class="big ser" data-count="${Math.round(t.value)}">${esc(fmtMoney(Math.round(t.value)))}</div>
+    <section class="hero" data-mini-t="${esc(L('মোট সম্পদ', 'Total wealth'))}" data-mini-v="${esc(fmtMoney(Math.round(t.value)))}"><div class="lab">${esc(L('আজ পর্যন্ত আপনার মোট সম্পদ', 'YOUR WEALTH TODAY'))}</div><div class="big ser" data-count="${Math.round(t.value)}">${esc(fmtMoney(Math.round(t.value)))}</div>${isHidden() ? (() => { try { const a = pts[pts.length - 2]?.v, b = pts[pts.length - 1]?.v; if (!(a > 0)) return ''; const d = b - a, k = Math.abs(d) < a * 0.001 ? 0 : d > 0 ? 1 : -1; return `<div class="mut sm hdir" aria-label="${esc([L('গত মাসের মতোই', 'Same as last month'), L('গত মাসের চেয়ে বেড়েছে', 'Up since last month'), L('গত মাসের চেয়ে কমেছে', 'Down since last month')][k === 0 ? 0 : k > 0 ? 1 : 2])}">${k === 0 ? '●' : k > 0 ? '▲' : '▼'} ${esc([L('গত মাসের মতোই', 'Same as last month'), L('গত মাসের চেয়ে বেড়েছে', 'Up since last month'), L('গত মাসের চেয়ে কমেছে', 'Down since last month')][k === 0 ? 0 : k > 0 ? 1 : 2])}</div>`; } catch { return ''; } })() : ''}
       ${many ? `<button class="sparkbtn" data-act="go" data-to="chart/wealth">${tri(pts)}${sparkNote(pts)}</button>` : ''}${earnLine()}${todayPrices(t.value)}<div class="two"><div class="mini"><small>${esc(L('নিজে জমা দিয়েছেন', 'You put in'))}</small><b>${esc(fmtShort(t.invested))}</b></div><div class="mini"><small>${esc(L('আজ পর্যন্ত আয়', 'Earned so far'))}</small><b>${esc(t.earned >= 0 ? '+ ' : '− ')}${esc(fmtShort(Math.abs(t.earned)))}</b></div></div></section>
     ${ladder(t.value - (liabHistory([todayISO()])[0] || 0))}${wishCard(p)}${profAsk(p)}
     ${tdl.length ? `<div class="sec"><h3>${esc(L('করণীয়', 'To do'))}</h3><span class="badge warn">${esc(fmtNum(tdl.length + n2))}</span></div><div class="card tday"><div class="th">${emo('point', 54)}<div><b>${esc(L('আজ কী করবেন', 'Today'))}</b><small class="mut">${esc(L('শুধু আজকের কাজ — হয়ে গেলে সরে যাবে', 'Only today’s items — they vanish once done'))}</small></div></div>${tdl.join('')}</div>${renewMany()}` : (n2 ? `<div class="sec"><h3>${esc(L('করণীয়', 'To do'))}</h3><span class="badge warn">${esc(fmtNum(n2))}</span></div>` : '')}

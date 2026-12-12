@@ -3,18 +3,18 @@ import { confirmInst, unconfirmInst, openDone } from '../inst.js';
 import { monthHeads, loanBar, navArrows, rateStep } from '../boost.js';
 import { xCard } from '../extras4.js';
 import { photoBtn } from '../tools2.js';
-import { put, remove, undoRemove, settings } from '../store.js';
+import { profiles, put, remove, undoRemove, settings } from '../store.js';
 import { emo } from '../faces.js';
 import { L, fmtMoney, fmtDate, fmtNum, fmtPct, fmtTerm, typeName } from '../i18n.js';
 import { esc, todayISO, parseNum, normDigits, isISO } from '../util.js';
 import { isOff, workDay } from '../holidays.js';
-import { $, acts, inputs, submits, ring, icon, kv, bar, fld, sheet, closeSheet, confirmSheet, toast, changes } from '../ui.js';
+import { $, acts, inputs, submits, ring, icon, kv, fld, sheet, closeSheet, confirmSheet, toast, changes } from '../ui.js';
 import { dev } from '../device.js';
 import { printDoc } from '../printdoc.js';
 import { stampMark, dayTag, instDots } from '../kit.js';
 import { stmtPaper } from '../paper.js';
-import { noShown, noBtn, find, nowOf, typeUI, accTitle, bankBadge, holders, rows, bankShort } from '../data.js';
-import { go, rerender, back } from '../main.js';
+import { noShown, noBtn, find, nowOf, typeUI, accTitle, holders, rows, bankShort } from '../data.js';
+import { go, rerender } from '../main.js';
 import { detail as fundDetail } from './funds.js';
 import { detail as walletDetail } from './wallet.js';
 import { isWallet } from '../flow.js';
@@ -52,9 +52,11 @@ export function html(id) {
   const who = `<section class="card">${lkRow}${similarNote(x)}${kv(L('হিসাবধারী', 'Holder'), esc(holders(a) || '—'))}${kv(L('নমিনি', 'Nominee'), a.nominee ? esc(a.nominee) : `<button class="link" data-act="go" data-to="edit/${esc(a.id)}" style="color:var(--bad)">${esc(L('যোগ করুন', 'Add'))}</button>`)}${a.bo ? kv(L('BO নম্বর', 'BO number'), esc(a.bo)) + kv(L('ব্রোকার', 'Broker'), esc(a.broker || '—')) : ''}${a.payFrom ? kv(L('কিস্তি কাটে', 'Paid from'), esc(accTitle(accRows().find(y => y.a.id === a.payFrom)?.a || {}) || '—')) : ''}${a.payTo ? kv(L('সুদ/মেয়াদের টাকা যায়', 'Pays into'), esc(accTitle(accRows().find(y => y.a.id === a.payTo)?.a || {}) || '—')) : ''}${kv(L('ধরন', 'Kind'), esc(typeName(a.type)))}${r.term !== undefined || a.term ? kv(L('মেয়াদ', 'Term'), esc(fmtTerm(a.term))) : ''}</section>`;
   /* instalments / payouts that are due or done (no look-ahead) */
   let list = '';
+  const pun = (() => { const pi = a.paidInfo || {}, its = (p?.items || []).filter(i => i.paid && pi[i.no]); if (its.length < 2) return ''; const late = its.filter(i => pi[i.no].d > i.date), fee = its.reduce((t, i) => t + (Number(pi[i.no].fee) || 0), 0);
+    return `<p class="mut sm" style="margin:0 0 8px">${esc(L(`${fmtNum(its.length - late.length)}/${fmtNum(its.length)}টি সময়মতো`, `${fmtNum(its.length - late.length)} of ${fmtNum(its.length)} on time`))}${fee > 0 ? esc(L(` · দেরির ফি ${fmtMoney(fee)}`, ` · late fees ${fmtMoney(fee)}`)) : ''}</p>`; })();
   if (p?.items) {
     const done = p.items.filter(i => i.date <= today || i.paid), rest = p.items.length - done.length;
-    list = `<details class="card" ${late ? 'open' : ''}><summary>${esc(r.kind === 'inst' ? L('কিস্তির হিসাব', 'Instalments') : L('সুদ পাওয়ার হিসাব', 'Interest payouts'))}${late ? ` <span class="badge bad" style="margin-left:8px">${esc(L(`${fmtNum(p.overdue)} বাকি`, `${fmtNum(p.overdue)} due`))}</span>` : ''}</summary><div style="margin-top:8px">
+    list = `<details class="card" ${late ? 'open' : ''}><summary>${esc(r.kind === 'inst' ? L('কিস্তির হিসাব', 'Instalments') : L('সুদ পাওয়ার হিসাব', 'Interest payouts'))}${late ? ` <span class="badge bad" style="margin-left:8px">${esc(L(`${fmtNum(p.overdue)} বাকি`, `${fmtNum(p.overdue)} due`))}</span>` : ''}</summary><div style="margin-top:8px">${pun}
       ${p.overdue ? `<button class="btn xs soft" data-act="allPaid" data-id="${esc(a.id)}" style="margin-bottom:8px">${icon('check')} ${esc(L('সব দিয়েছি', 'Mark all paid'))}</button>` : ''}
       ${done.length ? done.slice().reverse().map(i => `<div class="instw"><button class="inst ${i.paid ? 'paid' : i.overdue ? 'late' : ''}" data-act="togglePaid" data-id="${esc(a.id)}" data-no="${i.no}"><span class="no">${esc(fmtNum(i.no))}</span><span class="d">${esc(fmtDate(i.sd || i.date))}${dayTag(i.sd || i.date)}<br><small class="mut">${esc(fmtMoney(i.amt))}${a.pi && a.pi[i.no] != null ? ' · ' + esc(L('ঠিক করা', 'corrected')) : ''}</small></span><span class="ck">${i.paid ? icon('check') : ''}</span></button>${r.kind === 'inst' ? `<button class="ib instedit" data-act="instEdit" data-id="${esc(a.id)}" data-no="${i.no}" aria-label="${esc(L('ঠিক করুন', 'Correct'))}">${icon('edit')}</button>` : ''}</div>`).join('') : `<p class="mut sm">${esc(L('এখনো কোনো কিস্তির দিন আসেনি', 'No instalment date has come yet'))}</p>`}
       ${rest ? `<p class="mut sm" style="margin-top:8px">${esc(L(`আরও ${fmtNum(rest)}টি পরে আসবে`, `${fmtNum(rest)} more to come`))}</p>` : ''}</div></details>`;
@@ -82,8 +84,8 @@ export function html(id) {
   const lienL = lienMap()[a.id], lienNote = lienL ? `<div class="card" style="border-left:4px solid var(--warn,#f08c00)"><b>🔒 ${esc(L('লিয়েনে আছে', 'Under lien'))}</b><p class="mut sm" style="margin:4px 0 0">${esc(L(`এই হিসাব ${lienL.bank || ''} ঋণের জামানত হিসেবে আটকে আছে — ঋণ শোধ না হওয়া পর্যন্ত ভাঙা বা তোলা যাবে না। “টাকা লাগবে” পরামর্শেও এটি ধরা হয় না। মোট সম্পদে এটি গোনা হয়, আর ঋণটি আলাদা “দায়” হিসেবে বাদ যায় — তাই নিট সম্পদ ঠিক থাকে।`, `This account is held as security for the ${lienL.bank || ''} loan — it cannot be broken or withdrawn until the loan is cleared. It is also left out of the “need money” advice. It counts in total wealth while the loan is deducted as a liability, so net wealth stays correct.`))}</p></div>` : '';
   const simBtn = a.type === 'loan' && a.status !== 'closed' ? `<button class="btn soft xs" data-act="emiSim" data-id="${esc(a.id)}">${icon('trend')} ${esc(L('বাড়তি কিস্তি সিমুলেটর', 'Extra-payment simulator'))}</button>` : '';
   const hv = (histCard + journey(a) + logCard(a)).replace(/<details class="card"/g, '<details class="card" open');
-  const links = `${lienNote}<div class="row2" style="margin-top:10px">${simBtn}<button class="btn soft xs" data-act="copyAcc" data-id="${esc(a.id)}">${icon('copy')} ${esc(L('এর মতো আরেকটি', 'Add one like this'))}</button><button class="btn soft xs" data-act="printStmt" data-id="${esc(a.id)}">${icon('print')} ${esc(L('ডকুমেন্ট', 'Document'))}</button><button class="btn soft xs" data-act="cmpOpen" data-id="${esc(a.id)}">${icon('trend')} ${esc(L('অন্য হিসাবের সাথে তুলনা', 'Compare with another'))}</button>${hv ? `<button class="btn soft xs" data-act="dTab" data-v="h">${icon('cal')} ${esc(L('ইতিহাস', 'History'))}</button>` : ''}</div>`;
-  return { title: '', after: () => celebrate(dev), body: head + photoBtn(a) + navArrows(a) + `<div class="dtabs">${[['s', L('সারাংশ', 'Summary')], ['m', L('আরও', 'More')]].map(([k, t]) => `<button class="${dTab === k || (k === 'm' && dTab === 'h') ? 'on' : ''}" data-act="dTab" data-v="${k}">${esc(t)}</button>`).join('')}</div>` + (dTab === 'h' && hv ? `<button class="card set tapcard" style="width:100%;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px" data-act="dTab" data-v="m"><div><b>${esc(L('ইতিহাস', 'History'))}</b><small>${esc(L('← আরও-তে ফিরুন', '← Back to More'))}</small></div></button>` + histCard + journey(a) + logCard(a) : dTab === 'm' ? '' + xCard(a) + fold + links : todayCard + loanBar(x) + who + list) + acts_ };
+  const links = `${lienNote}<div class="row2" style="margin-top:10px">${simBtn}<button class="btn soft xs" data-act="copyAcc" data-id="${esc(a.id)}">${icon('copy')} ${esc(L('এর মতো আরেকটি', 'Add one like this'))}</button>${profiles().length > 1 ? `<button class="btn soft xs" data-act="moveAcc" data-id="${esc(a.id)}">${icon('user')} ${esc(L('অন্য প্রোফাইলে সরান', 'Move to another profile'))}</button>` : ''}<button class="btn soft xs" data-act="printStmt" data-id="${esc(a.id)}">${icon('print')} ${esc(L('ডকুমেন্ট', 'Document'))}</button><button class="btn soft xs" data-act="cmpOpen" data-id="${esc(a.id)}">${icon('trend')} ${esc(L('অন্য হিসাবের সাথে তুলনা', 'Compare with another'))}</button>${hv ? `<button class="btn soft xs" data-act="dTab" data-v="h">${icon('cal')} ${esc(L('ইতিহাস', 'History'))}</button>` : ''}</div>`;
+  return { title: '', after: () => celebrate(dev), body: head + photoBtn(a) + navArrows(a) + `<div class="dtabs">${[['s', L('সারাংশ', 'Summary')], ['m', L('আরও', 'More')]].map(([k, t]) => `<button class="${dTab === k || (k === 'm' && dTab === 'h') ? 'on' : ''}" data-act="dTab" data-v="${k}">${esc(t)}</button>`).join('')}</div>` + (dTab === 'h' && hv ? `<button class="card set tapcard" style="width:100%;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px" data-act="dTab" data-v="m"><div><b>${esc(L('ইতিহাস', 'History'))}</b><small>${esc(L('← আরও-তে ফিরুন', '← Back to More'))}</small></div></button>` + histCard + journey(a) + logCard(a) : dTab === 'm' ? '' + xCard(a, r) + fold + links : todayCard + loanBar(x) + who + list) + acts_ };
 }
 acts.revNo = el => { const id = el.dataset.v; if (noShown.has(id)) { noShown.delete(id); rerender(); } else { noShown.add(id); rerender(); } };
 acts.copyNo = async el => { try { await navigator.clipboard.writeText(el.dataset.v); toast(L('কপি হয়েছে', 'Copied')); } catch { toast(el.dataset.v); } };
@@ -294,3 +296,8 @@ inputs.simIn = el => { const x = find(el.dataset.id), o = document.getElementByI
 
 let dTab = 's';
 acts.dTab = el => { dTab = el.dataset.v; rerender(); };
+
+/* move an account (with all its history) to another profile of this person's vault */
+acts.moveAcc = el => { const x = find(el.dataset.id); if (!x) return; const others = profiles().filter(p => p.id !== x.a.profileId);
+  sheet(`<h3>${esc(L('কোন প্রোফাইলে সরাবেন?', 'Move to which profile?'))}</h3><p class="mut sm">${esc(L('হিসাব, ইতিহাস ও লিংক একই থাকবে — শুধু প্রোফাইল বদলাবে।', 'Account, history and links stay the same — only the profile changes.'))}</p>${others.map(p => `<button class="btn soft block" style="margin-bottom:8px" data-act="moveTo" data-id="${esc(x.a.id)}" data-p="${esc(p.id)}">${esc(p.name || '—')}</button>`).join('')}`); };
+acts.moveTo = el => { const x = find(el.dataset.id); if (!x) return closeSheet(); put('accounts', { ...x.a, profileId: el.dataset.p }); closeSheet(); toast(L('সরানো হয়েছে ✓', 'Moved ✓')); go('home'); };

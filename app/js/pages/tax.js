@@ -2,9 +2,9 @@
 import { stripeBar } from '../kit.js';
 import { settings, put } from '../store.js';
 import { emo } from '../faces.js';
-import { fyOf, fyRange } from '../calc.js';
+import { fyOf } from '../calc.js';
 import { fyReport } from '../ledger.js';
-import { L, fmtMoney, fmtDate, fmtNum, typeName } from '../i18n.js';
+import { L, fmtMoney, fmtDate, fmtNum } from '../i18n.js';
 import { esc, todayISO } from '../util.js';
 import { icon, acts, changes, kv, toast } from '../ui.js';
 import { rows, profile, accTitle, bankBadge, bankShort } from '../data.js';

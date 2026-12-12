@@ -81,6 +81,12 @@ const saveSoon = debounce(() => { saving = saving.then(persistNow).catch(e => { 
 export function changed() { emit('change'); saveSoon(); }
 export async function flush() { saveSoon.flush(); await saving; }
 
+/** Another tab of this browser saved: read what it wrote and merge it in (newest change wins per record). */
+export async function reloadFromDisk() {
+  if (!S.key || !S.user || !S.vault) return;
+  try { const row = await db.get('users', S.user.id); if (!row) return; S.vault = mergeVaults(S.vault, normalizeVault(await decryptJSON(S.key, row))); emit('remote'); } catch { /* ignore */ }
+}
+
 /** Encrypted snapshot of the current vault (for backup file / Drive). */
 export async function makeEnvelope() {
   const rec = await encryptJSON(S.key, S.vault);

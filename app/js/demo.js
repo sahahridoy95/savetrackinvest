@@ -1,5 +1,5 @@
 // Demo data so every feature can be tried right away. Demo accounts carry demo:true and can be removed in one tap.
-import { S, live, put, remove, addSugg, newId } from './store.js';
+import { live, put, remove, addSugg, newId } from './store.js';
 import { addDays, addMonths, todayISO } from './util.js';
 import { TYPES, TYPE_ORDER, HIDDEN_TYPES } from './config.js';
 

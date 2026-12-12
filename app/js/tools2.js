@@ -4,7 +4,8 @@ import { L, fmtMoney, fmtNum, fmtDate } from './i18n.js';
 import { esc, todayISO, parseNum, normDigits, isISO } from './util.js';
 import { acts, submits, icon, fld, sheet, closeSheet, toast } from './ui.js';
 import { accRows, accTitle } from './data.js';
-import { put, settings, saveSettings } from './store.js';
+import { put, settings, saveSettings, S } from './store.js';
+import { totals, activeRows } from './data.js';
 import { addTx } from './flow.js';
 import { rerender } from './main.js';
 
@@ -29,7 +30,10 @@ export function parseSms(raw) {
 const wallets = () => accRows().filter(x => ['savings', 'current', 'mfs'].includes(x.a.type));
 const pickWallet = tail => { const ws = wallets(); return (tail && ws.find(x => String(x.a.accNo || '').replace(/\D/g, '').endsWith(tail))) || null; };
 
-acts.smsOpen = () => sheet(`<form data-submit="smsGo"><h3>${esc(L('মেসেজ পেস্ট করুন', 'Paste a message'))}</h3><p class="mut sm">${esc(L('ব্যাংক/কার্ড/বিকাশের এসএমএস কপি করে এখানে বসান। অ্যাপ নিজে এসএমএস পড়ে না।', 'Copy a bank / card / MFS SMS and paste it here. The app never reads your SMS.'))}</p><textarea name="t" rows="5" required style="width:100%"></textarea><button class="btn block" type="submit">${esc(L('বুঝে নিন', 'Read it'))}</button></form>`);
+/* a message shared INTO the app from the phone's Share menu (manifest share_target) */
+let shared = ''; try { const q = new URLSearchParams(location.search); shared = [q.get('title'), q.get('text')].filter(Boolean).join(' ').slice(0, 2000); if (shared) history.replaceState(history.state, '', location.pathname + location.hash); } catch { /* ignore */ }
+export const takeShared = () => { const t = shared; shared = ''; return t; };
+acts.smsOpen = (el, pre = '') => sheet(`<form data-submit="smsGo"><h3>${esc(L('মেসেজ পেস্ট করুন', 'Paste a message'))}</h3><p class="mut sm">${esc(L('ব্যাংক/কার্ড/বিকাশের এসএমএস কপি করে এখানে বসান। অ্যাপ নিজে এসএমএস পড়ে না।', 'Copy a bank / card / MFS SMS and paste it here. The app never reads your SMS.'))}</p><textarea name="t" rows="5" required style="width:100%">${esc(typeof pre === 'string' ? pre : '')}</textarea><button class="btn block" type="submit">${esc(L('বুঝে নিন', 'Read it'))}</button></form>`);
 submits.smsGo = f => {
   const r = parseSms(f.t.value); if (!r) return toast(L('টাকার অঙ্ক খুঁজে পাইনি', "Couldn't find an amount"));
   const ws = wallets(), w = pickWallet(r.tail);
@@ -93,7 +97,9 @@ const errLog = []; const keep = m => { errLog.push(new Date().toISOString().slic
 if (typeof window !== 'undefined') { window.addEventListener('error', e => keep(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno)); window.addEventListener('unhandledrejection', e => keep('promise: ' + (e.reason?.message || e.reason))); }
 acts.errReport = async () => {
   const types = {}; for (const x of accRows()) types[x.a.type] = (types[x.a.type] || 0) + 1;
-  const txt = ['Save, Track, & Invest — error report (no amounts, names or numbers included)', 'version: ' + APP_VERSION, 'time: ' + new Date().toISOString(), 'screen: ' + location.hash, 'lang: ' + document.documentElement.lang, 'viewport: ' + innerWidth + 'x' + innerHeight, 'agent: ' + navigator.userAgent, 'accounts by type: ' + JSON.stringify(types), '', 'recent errors:', ...(errLog.length ? errLog : ['(none)'])].join('\n');
+  const txt = ['Save, Track, & Invest — error report (no amounts, names or numbers included)', 'version: ' + APP_VERSION, 'time: ' + new Date().toISOString(), 'screen: ' + location.hash, 'lang: ' + document.documentElement.lang, 'viewport: ' + innerWidth + 'x' + innerHeight, 'device: ' + (matchMedia('(pointer:coarse)').matches ? 'phone/tablet' : 'desktop') + ', ' + (navigator.userAgent.match(/(Firefox|Edg|Chrome|Safari)\/[\d.]+/) || ['?'])[0] + ', lang ' + navigator.language + ', ' + (navigator.onLine ? 'online' : 'offline') + (matchMedia('(display-mode: standalone)').matches ? ', installed' : ''),
+    'data version: ' + (S.vault?.v ?? '?') + ', last self-checks: ' + (dev.get().selfChk || 'ok'), 'last error kinds: ' + ([...new Set(errLog.slice(-5).map(x => x.slice(20).replace(/[0-9]+/g, '#').slice(0, 40)))].join(' | ') || '(none)'),
+    'agent: ' + navigator.userAgent, 'accounts by type: ' + JSON.stringify(types), '', 'recent errors:', ...(errLog.length ? errLog : ['(none)'])].join('\n');
   const blob = new Blob([txt], { type: 'text/plain' }), file = new File([blob], 'sti-error-report.txt', { type: 'text/plain' });
   try { if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: 'Save, Track, & Invest — ' + APP_VERSION, text: 'sahahridoy95@gmail.com' }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'sti-error-report.txt'; a.click(); location.href = 'mailto:sahahridoy95@gmail.com?subject=' + encodeURIComponent('Save, Track, & Invest — ' + APP_VERSION) + '&body=' + encodeURIComponent(txt.slice(0, 1500)); } } catch { /* cancelled */ }
 };
@@ -111,10 +117,13 @@ acts.photoPick = el => { const f = document.getElementById('phFile'); if (!f) re
 acts.photoDel = async el => { await db.del('kv', 'photo:' + el.dataset.id).catch(() => {}); closeSheet(); toast(L('মুছে ফেলা হয়েছে ✓', 'Deleted ✓')); };
 acts.goalList = () => sheet(`<h3>${esc(L('সঞ্চয়ের লক্ষ্য', 'Savings goals'))}</h3>${goals().length ? goals().map(x => `<button class="set" style="width:100%;border:0;background:none;cursor:pointer;color:inherit;text-align:left" data-act="goalOpen" data-id="${esc(x.id)}"><div><b>${esc(x.name)}</b><small class="mut">${esc(fmtMoney(x.saved || 0))} / ${esc(fmtMoney(x.target))}</small></div>${icon('next')}</button>`).join('') : `<p class="mut">${esc(L('এখনো কোনো লক্ষ্য নেই — কত জমাতে চান ঠিক করুন, হোমে কতটা হলো দেখাবে।', 'No goals yet — set one and home will show the progress.'))}</p>`}<button class="btn block" style="margin-top:10px" data-act="goalOpen" data-id="">${icon('plus')} ${esc(L('নতুন লক্ষ্য', 'New goal'))}</button>`);
 export const toolsRows = () => { const row = (act, to, ic, bn, en, sb, se) => `<button class="set" style="width:100%;border:0;background:none;cursor:pointer;color:inherit;text-align:left" data-act="${act}" ${to ? `data-to="${to}"` : ''}><div style="display:flex;align-items:center;gap:12px;min-width:0"><span class="shi">${icon(ic)}</span><div style="min-width:0"><b>${esc(L(bn, en))}</b><small class="mut" style="display:block">${esc(L(sb, se))}</small></div></div>${icon('next')}</button>`;
-  return row('goalList', '', 'piggy', 'সঞ্চয়ের লক্ষ্য', 'Savings goals', 'লক্ষ্য ঠিক করুন, কত জমল দেখুন', 'Set a goal and track progress') + row('smsOpen', '', 'receipt', 'মেসেজ পেস্ট', 'Paste a message', 'ব্যাংক/কার্ড/বিকাশের এসএমএস থেকে লেনদেন', 'Add a transaction from a bank / card / MFS SMS') + row('go', 'need', 'coin', 'টাকা লাগবে?', 'Need money?', 'কোনটা ভাঙলে কম ক্ষতি', 'What to use first'); };
+  return row('goalList', '', 'piggy', 'সঞ্চয়ের লক্ষ্য', 'Savings goals', 'লক্ষ্য ঠিক করুন, কত জমল দেখুন', 'Set a goal and track progress') + row('smsOpen', '', 'receipt', 'মেসেজ পেস্ট', 'Paste a message', 'ব্যাংক/কার্ড/বিকাশের এসএমএস থেকে লেনদেন', 'Add a transaction from a bank / card / MFS SMS') + row('sysInfo', '', 'shield', 'ফোনের অনুমতি ও জায়গা', 'Permissions & storage', 'নোটিফিকেশন, লোকেশন, কতটুকু জায়গা নিচ্ছে', 'Notifications, location, how much space it uses'); };
 
 /* ---------- phone clock sanity: every figure here depends on today's date, so warn once a day if the clock is far off ---------- */
 export async function dateCheck() {
+  { const t = takeShared(); if (t) acts.smsOpen(null, t); }
+  selfCheck(); sweepOrphans();
+  { const t = todayISO(), fy = t.slice(0, 4); if (t.slice(5, 7) === '07' && Number(t.slice(8)) <= 15 && dev.get().fyNote !== fy) { dev.set({ fyNote: fy }); setTimeout(() => { if (!document.getElementById('sheet')) sheet(`<h3>${esc(L('নতুন অর্থবছর শুরু', 'A new financial year'))}</h3><p class="mut">${esc(L(`${fmtNum(Number(fy) - 1, 0).replace(/,/g, '')}–${fmtNum(Number(fy), 0).replace(/,/g, '')} অর্থবছরের সুদ ও কর এখন হিসাব করা যাবে।`, `Last year's (${Number(fy) - 1}–${fy}) interest and tax can now be reviewed.`))}</p><button class="btn block" data-act="go" data-to="tax">${esc(L('কর ও বছরের হিসাব দেখুন', 'Open tax & year summary'))}</button>`); }, 1500); } }
   try {
     if (!navigator.onLine || dev.get().dateWarn === todayISO()) return;
     const r = await fetch('./whatsnew.json?sti-time=' + Date.now(), { method: 'HEAD', cache: 'no-store' }), h = r.ok && r.headers.get('date'); if (!h) return;
@@ -122,3 +131,51 @@ export async function dateCheck() {
     if (Math.abs(days) >= 1.5) { dev.set({ dateWarn: todayISO() }); toast(L(`ফোনের তারিখ ${Math.round(Math.abs(days))} দিন ${days > 0 ? 'এগিয়ে' : 'পিছিয়ে'} মনে হচ্ছে — কিস্তি/মেয়াদের হিসাব ভুল আসতে পারে, ফোনের তারিখ ঠিক করুন`, `Your phone's date looks ${Math.round(Math.abs(days))} day(s) ${days > 0 ? 'ahead' : 'behind'} — instalment and maturity dates may be off; fix the phone date`)); }
   } catch { /* offline */ }
 }
+
+/* ---------- self-check at open (B1) and orphan sweeper (B2): silent, never shows amounts ---------- */
+export async function selfCheck() {
+  const bad = [];
+  try {
+    const list = activeRows(), t = totals(list), sum = Object.values(t.byType).reduce((n, b) => n + b.value, 0);
+    if (![t.value, t.invested, t.earned].every(Number.isFinite)) bad.push('totals-not-finite');
+    if (Math.abs(sum - t.value) > 1) bad.push('parts-differ-from-total');
+    const ids = new Set(Object.keys(S.vault?.accounts || {}));
+    for (const x of list) {
+      if (x.a.payFrom && !ids.has(x.a.payFrom)) bad.push('missing-wallet-link');
+      if (x.a.boWallet && !ids.has(x.a.boWallet)) bad.push('missing-bo-link');
+    }
+  } catch (e) { bad.push('check-crashed'); }
+  const kinds = [...new Set(bad)];
+  if (kinds.length) { keep('self-check: ' + kinds.join(',')); dev.set({ selfChk: kinds.join(',') }); } else if (dev.get().selfChk) dev.set({ selfChk: '' });
+  return kinds;
+}
+export async function sweepOrphans() {
+  try {
+    if (dev.get().sweptOn === todayISO()) return 0;
+    const live = new Set(Object.values(S.vault?.accounts || {}).filter(a => a && !a.del).map(a => a.id)); let n = 0;
+    for (const k of await db.keys('kv')) if (typeof k === 'string' && k.startsWith('photo:') && !live.has(k.slice(6))) { await db.del('kv', k); n++; }
+    dev.set({ sweptOn: todayISO() }); return n;
+  } catch { return 0; }
+}
+
+/* ---------- permissions status + storage use (B22 + B23): looks only, no switches ---------- */
+const mb = n => fmtNum(Math.round(n / 1048576 * 10) / 10, 1) + ' MB';
+acts.sysInfo = async () => {
+  const q = async n => { try { return (await navigator.permissions.query({ name: n })).state; } catch { return 'unknown'; } };
+  const st = { granted: [L('চালু ✓', 'Allowed ✓'), 'ok'], denied: [L('বন্ধ', 'Blocked'), 'bad'], prompt: [L('এখনো জিজ্ঞেস করা হয়নি', 'Not asked yet'), 'mut'], unknown: [L('জানা যায়নি', 'Unknown'), 'mut'] };
+  const n = 'Notification' in window ? ({ granted: 'granted', denied: 'denied', default: 'prompt' })[Notification.permission] : 'unknown', loc = await q('geolocation');
+  let persisted = 'unknown'; try { persisted = (await navigator.storage.persisted()) ? 'granted' : 'prompt'; } catch { /* ignore */ }
+  let use = 0, quota = 0; try { const e = await navigator.storage.estimate(); use = e.usage || 0; quota = e.quota || 0; } catch { /* ignore */ }
+  let photos = 0, snaps = 0; try { for (const k of await db.keys('kv')) { if (typeof k !== 'string') continue; const v = await db.get('kv', k); const sz = typeof v === 'string' ? v.length : JSON.stringify(v ?? '').length; if (k.startsWith('photo:')) photos += sz; else if (/snap|^sn:/.test(k)) snaps += sz; } } catch { /* ignore */ }
+  const row = (t, v, how) => `<div class="kv"><span>${esc(t)}</span><b class="${v[1]}">${esc(v[0])}</b></div>${v[1] === 'ok' || !how ? '' : `<p class="mut sm" style="margin:-2px 0 8px">${esc(how)}</p>`}`;
+  sheet(`<h3>${esc(L('ফোনের অনুমতি ও জায়গা', 'Permissions & storage'))}</h3>
+    ${row(L('নোটিফিকেশন', 'Notifications'), st[n], L('ফোনের সেটিংস → অ্যাপ → এই অ্যাপ → নোটিফিকেশন থেকে চালু করুন।', 'Phone Settings → Apps → this app → Notifications.'))}
+    ${row(L('লোকেশন (আবহাওয়ার জন্য)', 'Location (for weather)'), st[loc], L('ব্রাউজার/অ্যাপের সাইট সেটিংস থেকে লোকেশন অনুমতি দিন।', 'Allow location in the browser / app site settings.'))}
+    ${row(L('ডেটা সুরক্ষিত রাখা', 'Protected storage'), persisted === 'granted' ? [L('সুরক্ষিত ✓', 'Protected ✓'), 'ok'] : [L('ফোন জায়গা কম হলে মুছতে পারে', 'Phone may clear it if space is low'), 'mut'], L('অ্যাপটি হোম স্ক্রিনে ইনস্টল করলে ডেটা বেশি সুরক্ষিত থাকে।', 'Installing to the home screen keeps data safer.'))}
+    <div class="sec" style="margin-top:12px"><h3>${esc(L('কতটুকু জায়গা নিচ্ছে', 'Space used'))}</h3></div>
+    <div class="kv"><span>${esc(L('মোট', 'Total'))}</span><b>${esc(mb(use))}${quota ? ` <small class="mut">/ ${esc(mb(quota))}</small>` : ''}</b></div>
+    <div class="kv"><span>${esc(L('ছবি / স্লিপ', 'Photos / slips'))}</span><b>${esc(mb(photos))}</b></div>
+    <div class="kv"><span>${esc(L('স্বয়ংক্রিয় সংরক্ষণ-কপি', 'Automatic safety copies'))}</span><b>${esc(mb(snaps))}</b></div>
+    <button class="btn soft block" style="margin-top:10px" data-act="sysClean">${esc(L('অপ্রয়োজনীয় জমা পরিষ্কার', 'Clean leftovers'))}</button>`);
+};
+acts.sysClean = async () => { dev.set({ sweptOn: '' }); const n = await sweepOrphans(); closeSheet(); toast(n ? L(`${fmtNum(n)}টি অপ্রয়োজনীয় ছবি মুছেছে ✓`, `Removed ${n} leftover photo(s) ✓`) : L('পরিষ্কার করার মতো কিছু নেই ✓', 'Nothing to clean ✓')); };

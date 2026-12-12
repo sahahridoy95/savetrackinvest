@@ -2,13 +2,13 @@
 import { logoField } from '../logofield.js';
 import { L, fmtMoney, fmtDate, fmtNum, fmtPct } from '../i18n.js';
 import { esc, todayISO, normDigits, parseNum } from '../util.js';
-import { icon, crow, ring, acts, submits, inputs, fld, sheet, closeSheet, confirmSheet, toast, kv } from '../ui.js';
+import { icon, acts, submits, inputs, fld, sheet, closeSheet, confirmSheet, toast, kv } from '../ui.js';
 import { live, put, remove, newId, settings, addSugg } from '../store.js';
 import { profile, walletRows, accRows } from '../data.js';
-import { brandOf, brandStyle, bankKey } from '../brand.js';
+import { brandStyle, bankKey } from '../brand.js';
 import { printDoc } from '../printdoc.js';
 import { cardPaper } from '../paper.js';
-import { saveSettings } from '../store.js';
+import '../store.js';
 import { addTx } from '../flow.js';
 import { outstanding, available, rateOn, nextRate, emiOf, dueInfo, feeInfo, expiring } from '../cardcalc.js';
 import { go, rerender } from '../main.js';

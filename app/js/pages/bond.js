@@ -4,11 +4,11 @@ import { put, settings } from '../store.js';
 import { L, fmtMoney, fmtNum, fmtDate, typeName } from '../i18n.js';
 import { esc, todayISO, parseNum, normDigits, isISO } from '../util.js';
 import { acts, submits, icon, fld, sheet, closeSheet, toast, kv } from '../ui.js';
-import { find, nowOf, accTitle, holders } from '../data.js';
+import { find, nowOf, accTitle } from '../data.js';
 import { headBadge } from './extras.js';
 import { rerender } from '../main.js';
 import { saveSettings } from '../store.js';
-import { parseBonds, bondCount, drawDates, drawFor, parseResult, newPrizes, BOND_VALUE, PRIZES } from '../bondcalc.js';
+import { parseBonds, drawDates, drawFor, parseResult, newPrizes, BOND_VALUE, PRIZES } from '../bondcalc.js';
 import { live } from '../store.js';
 import { checkPrizeBonds } from '../bondcheck.js';
 

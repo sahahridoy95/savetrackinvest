@@ -1,6 +1,6 @@
 // Month calendar: a dot on every day something happens (maturity, instalment due, interest paid out); bank holidays are tinted.
 import { L, fmtNum, fmtDate, fmtMoney } from '../i18n.js';
-import { esc, todayISO, addDays } from '../util.js';
+import { esc, todayISO } from '../util.js';
 import { acts, sheet } from '../ui.js';
 import { accRows, accTitle, typeUI, bankShort } from '../data.js';
 import { remindersOf } from '../calc.js';

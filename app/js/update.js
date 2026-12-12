@@ -1,11 +1,11 @@
 // Update banner, "check for updates", cache repair, and the one-time "what's new".
-import { APP_VERSION } from './config.js';
+import './config.js';
 import { BUILD } from './build.js';
 import { S, makeEnvelope, flush } from './store.js';
 import { db } from './db.js';
 import { cloudOn, syncNow } from './cloud.js';
 import { dev } from './device.js';
-import { L, localDigits, getLang } from './i18n.js';
+import { L, getLang } from './i18n.js';
 import { esc } from './util.js';
 import { acts, toast, sheet, closeSheet, icon } from './ui.js';
 

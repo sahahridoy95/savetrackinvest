@@ -4,14 +4,14 @@ import { dseCodes, codeOf, mfNames } from '../dse.js';
 import { nomFields, readNoms } from '../noms.js';
 import { bankPick, readBank } from '../linkpick.js';
 import { emo } from '../faces.js';
-import { ui, setUi, S, put, remove, undoRemove, newId, suggestions, addSugg, settings, saveSettings } from '../store.js';
+import { ui, setUi, S, put, remove, newId, suggestions, addSugg, settings, saveSettings } from '../store.js';
 import { L, fmtMoney, fmtShort, fmtNum, fmtDate, fmtPct } from '../i18n.js';
 import { esc, todayISO, parseNum, normDigits, isISO, addMonths, addDays, diffDays, navPush } from '../util.js';
 const num0 = v => Number(v) || 0;
 import { acts, inputs, changes, submits, icon, fld, sheet, closeSheet, confirmSheet, toast, ring, kv } from '../ui.js';
-import { maskBtn, fundKey, rows as allRows, ID_TYPES, idSel, boGroups, sipAmtOn, fundRows, find, nowOf, typeUI, accTitle, bankBadge, holders, bankShort, profile } from '../data.js';
+import { maskBtn, fundKey, rows as allRows, idSel, boGroups, sipAmtOn, fundRows, find, nowOf, typeUI, accTitle, bankBadge, holders, bankShort, profile } from '../data.js';
 import { headBadge, nameEditBtn } from './extras.js';
-import { BANKS_BD } from '../banks.js';
+import '../banks.js';
 import { go, rerender } from '../main.js';
 import { undoBar } from './detail.js';
 import { confirmEvent, balDateOf } from '../flow.js';
@@ -164,6 +164,7 @@ export function detail(x) {
     ${known ? '' : `<p class="mut sm" style="margin-top:8px">${esc(L('আজকের NAV দিলে লাভ-ক্ষতি দেখা যাবে।', "Add today's NAV to see gain / loss."))}</p>`}</section>
    <section class="card">${kv(L('মোট বিনিয়োগ', 'Invested'), esc(fmtMoney(p.cost)))}${known ? kv(L('লাভ / ক্ষতি', 'Gain / loss'), (p.pl >= 0 ? '+ ' : '− ') + esc(fmtMoney(Math.abs(p.pl)))) : ''}${known ? (() => { const x = xirr(p.lots, nowOf({ a, r }).value, todayISO()); const d0 = (p.lots || []).filter(l => !l.sell).map(l => l.d).sort()[0]; return x == null || !d0 || diffDays(d0, todayISO()) < 365 ? '' : kv(L('বার্ষিক রিটার্ন (XIRR)', 'Annual return (XIRR)'), (x >= 0 ? '+ ' : '− ') + esc(fmtNum(Math.abs(x).toFixed(1))) + '%'); })() : ''}${p.units > 0 ? kv(a.type === 'share' ? L('শেয়ার সংখ্যা', 'Shares') : L('ইউনিট', 'Units'), esc(fmtNum(p.units))) : ''}${p.avg > 0 ? kv(L('গড় কেনা দাম', 'Avg. buy price'), esc(fmtMoney(p.avg))) : ''}
     ${p.price > 0 ? kv(a.type === 'share' ? L('বাজারদর', 'Price') : 'NAV', esc(fmtMoney(p.price)) + (p.priceDate ? ` <small class="mut">${esc(fmtDate(p.priceDate))}</small>` : '')) : ''}${kv(L('বিক্রিতে লাভ', 'Realised gain'), esc(fmtMoney(p.realized || 0)))}${kv(L('ডিভিডেন্ড', 'Dividend'), esc(fmtMoney(div)) + ` <button class="link" data-act="fDiv" data-id="${esc(a.id)}" style="padding:0">+</button>`)}
+    ${(() => { const fe = (a.lots || []).reduce((t, l) => t + (Number(l.fee) || 0), 0); return fe > 0 ? kv(L('মোট ফি/চার্জ দিয়েছেন', 'Total fees paid'), esc(fmtMoney(fe)) + (p.cost > 0 ? ` <small class="mut">(${esc(fmtPct(fe / p.cost * 100))})</small>` : '')) : ''; })()}
     ${tdep > 0 && known ? kv(L('মোট লাভ', 'Total gain'), (tg >= 0 ? '+ ' : '− ') + esc(fmtMoney(Math.abs(tg))), 'tot') + kv(L('মোট জমার ওপর লাভ', 'Absolute return'), esc(fmtPct(tg / tdep * 100))) : ''}</section>
    <section class="card">${kv(a.type === 'share' ? L('ব্রোকারেজ হাউজ', 'Brokerage house') : L('অ্যাসেট ম্যানেজার', 'Asset manager'), esc(a.bank))}${kv(L('BO নম্বর', 'BO number'), maskBtn('bo:' + a.id, a.bo))}${kv(L('ব্রোকার', 'Broker'), esc(a.broker || '—'))}${kv(L('লিংক করা ব্যাংক', 'Linked bank'), esc(bankShort(a.boBank) || '') + (a.boBankNo ? (a.boBank ? ' · ' : '') + maskBtn('bb:' + a.id, a.boBankNo) : (a.boBank ? '' : '—')))}${kv(L('হিসাবধারী', 'Holder'), esc(holders(a) || '—'))}${kv(L('নমিনি', 'Nominee'), a.nominee ? esc(a.nominee) : `<button class="link" data-act="fNom" data-id="${esc(a.id)}" style="color:var(--bad)">${esc(L('যোগ করুন', 'Add'))}</button>`)}${a.fundMode === 'sip' ? kv('SIP', esc(fmtMoney(a.sipAmt)) + (a.sipDay ? L(` · প্রতি ${fmtNum(a.sipDay)} তারিখ`, ` · day ${fmtNum(a.sipDay)}`) : '')) : ''}</section>`;
   const ex = p.exit, exitBox = known && ex ? `<section class="card"><div class="kv"><span>${esc(L('এখন সব বেচলে এক্সিট ফি', 'Exit fee if sold now'))}</span><b>${esc(ex.fee > 0 ? '− ' + fmtMoney(ex.fee) : L('নেই ✓', 'None ✓'))}</b></div>${ex.fee > 0 ? `<div class="kv"><span>${esc(L('ফি বাদে হাতে পাবেন', 'You would receive'))}</span><b>${esc(fmtMoney(Math.round(n.value - ex.fee)))}</b></div><p class="mut sm" style="margin-top:6px">${esc(L(`${fmtDate(ex.free)} তারিখের পর বিক্রি করলে ফি লাগবে না`, `No fee if sold after ${fmtDate(ex.free)}`))}</p>` : `<p class="mut sm">${esc(L(`${fmtNum(ex.months)} ${ex.unit === 'd' ? 'দিনের' : 'মাসের'} ফি-সময় পেরিয়ে গেছে`, `The ${fmtNum(ex.months)}-${ex.unit === 'd' ? 'day' : 'month'} fee window has passed`))}</p>`}</section>` : '';
