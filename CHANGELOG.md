@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.7.0
+- Scroller (wheel) date picker replaces the calendar in every date and month field (forms and sheets): month · day · year columns, Today, Done/Cancel, Esc closes only the picker; min/max respected. One shared piece in guard.js; existing forms unchanged (value stays YYYY-MM-DD).
+
 ## 1.6.0
 - Update meter: percentage bar with steps (safety copy, cloud backup, clearing old files, downloading new files, restart).
 - Hide mode: compact lakh/crore amounts, the wealth-in-gold/dollars panel and the live earnings counter now hide too (checked on 15 pages).

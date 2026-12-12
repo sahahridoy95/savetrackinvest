@@ -2,6 +2,8 @@
 //  · big amounts shrink to fit (never clipped) · keyboard never covers a sheet's Save button
 //  · weak phones get a lighter look automatically · same-device tabs stay in step
 import { on, reloadFromDisk } from './store.js';
+import { L, fmtNum } from './i18n.js';
+import { esc, todayISO } from './util.js';
 
 /* big numbers: shrink the font until the amount fits its box */
 let raf = 0;
@@ -24,7 +26,51 @@ async function logoBack() { for (const i of document.querySelectorAll('.bk > img
 const ACT = { closeSheet: ['বন্ধ', 'Close'], back: ['পিছনে', 'Back'], go: ['খুলুন', 'Open'], eye: ['টাকা দেখান/লুকান', 'Show or hide amounts'], toggleHide: ['টাকা দেখান/লুকান', 'Show or hide amounts'] };
 function aria() { document.querySelectorAll('.hero .big:not([aria-live]),.today .big:not([aria-live])').forEach(e => e.setAttribute('aria-live', 'polite'));
   const bn = document.documentElement.lang !== 'en'; for (const b of document.querySelectorAll('button:not([aria-label]),a[data-act]:not([aria-label])')) { if (b.textContent.trim() || !b.querySelector('svg,img,i')) continue; const t = b.getAttribute('title') || (ACT[b.dataset.act] || [])[bn ? 0 : 1] || (b.dataset.act || '').replace(/([A-Z])/g, ' $1').toLowerCase(); if (t) b.setAttribute('aria-label', t); } }
-const queue = () => { if (!raf) raf = requestAnimationFrame(() => { fitAll(); logoBack(); aria(); }); };
+
+/* ---------- scroller (wheel) date picker: replaces the calendar everywhere ---------- */
+const H = 40, pad2 = n => String(n).padStart(2, '0'), dIn = (y, m) => new Date(y, m, 0).getDate();
+const num = n => fmtNum(n, 0).replace(/,/g, '');
+function upgradeDates() {
+  for (const i of document.querySelectorAll('input[type=date]:not([data-w]),input[type=month]:not([data-w])')) {
+    const t = i.type, v = i.value; i.dataset.w = t; i.type = 'text'; i.inputMode = 'none'; i.value = v; i.classList.add('wheelin'); i.autocomplete = 'off';
+    if (!v) i.placeholder = t === 'month' ? L('মাস বেছে নিন', 'Pick a month') : L('তারিখ বেছে নিন', 'Pick a date');
+  }
+}
+function openWheel(inp) {
+  if (document.getElementById('wheel')) return;
+  const month = inp.dataset.w === 'month', now = todayISO(), cur = /^\d{4}-\d{2}(-\d{2})?/.test(inp.value) ? inp.value : now;
+  let y = +cur.slice(0, 4), m = +cur.slice(5, 7), d = month ? 1 : (+cur.slice(8, 10) || 1);
+  const y0 = Math.min(+((inp.min || '1950').slice(0, 4)), y), y1 = Math.max(+((inp.max || '2100').slice(0, 4)), y), MN = L('জানুয়ারি,ফেব্রুয়ারি,মার্চ,এপ্রিল,মে,জুন,জুলাই,আগস্ট,সেপ্টেম্বর,অক্টোবর,নভেম্বর,ডিসেম্বর', 'January,February,March,April,May,June,July,August,September,October,November,December').split(',');
+  const w = document.createElement('div'); w.id = 'wheel';
+  const col = (k, items) => `<div class="wcol" data-k="${k}"><div class="wp"></div>${items.map(([v, t]) => `<div class="wi" data-v="${v}">${esc(t)}</div>`).join('')}<div class="wp"></div></div>`;
+  const days = () => Array.from({ length: dIn(y, m) }, (_, i) => [i + 1, num(i + 1)]);
+  w.innerHTML = `<div class="wbg"></div><div class="wbox" role="dialog" aria-modal="true"><div class="wbar"><button type="button" class="btn soft xs" data-w="x">${esc(L('বাতিল', 'Cancel'))}</button><b>${esc(inp.closest('label')?.querySelector('.lb')?.textContent || L('তারিখ', 'Date'))}</b><button type="button" class="btn xs" data-w="ok">${esc(L('ঠিক আছে', 'Done'))}</button></div>
+    <div class="wrow"><div class="wband"></div>${col('m', MN.map((t, i) => [i + 1, t]))}${month ? '' : col('d', days())}${col('y', Array.from({ length: y1 - y0 + 1 }, (_, i) => [y0 + i, num(y0 + i)]))}</div>
+    <button type="button" class="btn soft block" data-w="today" style="margin-top:8px">${esc(L('আজ', 'Today'))}</button></div>`;
+  document.body.appendChild(w);
+  const C = k => w.querySelector(`[data-k=${k}]`), go = (k, v, smooth) => { const c = C(k); if (!c) return; const idx = [...c.querySelectorAll('.wi')].findIndex(e => +e.dataset.v === v); if (idx >= 0) c.scrollTo({ top: idx * H, behavior: smooth ? 'smooth' : 'auto' }); };
+  const read = k => { const c = C(k); if (!c) return null; const e = c.querySelectorAll('.wi')[Math.max(0, Math.min(c.querySelectorAll('.wi').length - 1, Math.round(c.scrollTop / H)))]; return e ? +e.dataset.v : null; };
+  const rebuildDays = () => { const c = C('d'); if (!c) return; const n = dIn(y, m); if (c.querySelectorAll('.wi').length === n) return; const keep = Math.min(d, n); c.innerHTML = '<div class="wp"></div>' + days().map(([v, t]) => `<div class="wi" data-v="${v}">${esc(t)}</div>`).join('') + '<div class="wp"></div>'; d = keep; c.scrollTop = (keep - 1) * H; };
+  const timers = {}; w.addEventListener('scroll', e => { const c = e.target, k = c.dataset?.k; if (!k) return; clearTimeout(timers[k]); timers[k] = setTimeout(() => { const v = read(k); if (v == null) return; if (k === 'y') y = v; if (k === 'm') m = v; if (k === 'd') d = v; if (k !== 'd') rebuildDays(); }, 90); }, true);
+  const close = () => { w.remove(); document.removeEventListener('keydown', esc2, true); }, esc2 = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
+  document.addEventListener('keydown', esc2, true);
+  w.addEventListener('click', e => {
+    const wi = e.target.closest('.wi'); if (wi) { const c = wi.parentElement; go(c.dataset.k, +wi.dataset.v, true); return; }
+    const b = e.target.closest('[data-w]'); if (e.target.classList.contains('wbg') || b?.dataset.w === 'x') return close();
+    if (b?.dataset.w === 'today') { y = +now.slice(0, 4); m = +now.slice(5, 7); d = +now.slice(8, 10); go('y', y); go('m', m); rebuildDays(); go('d', d); return; }
+    if (b?.dataset.w === 'ok') {
+      y = read('y') ?? y; m = read('m') ?? m; d = month ? 1 : Math.min(read('d') ?? d, dIn(y, m));
+      let v = month ? `${y}-${pad2(m)}` : `${y}-${pad2(m)}-${pad2(d)}`; if (inp.min && v < inp.min.slice(0, v.length)) v = inp.min.slice(0, v.length); if (inp.max && v > inp.max.slice(0, v.length)) v = inp.max.slice(0, v.length);
+      inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); close();
+    }
+  });
+  requestAnimationFrame(() => { go('m', m); go('d', d); go('y', y); });
+}
+document.addEventListener('beforeinput', e => { if (e.target?.matches?.('input[data-w]')) e.preventDefault(); }, true);
+document.addEventListener('click', e => { const i = e.target.closest?.('input[data-w]'); if (i) { e.preventDefault(); openWheel(i); } }, true);
+document.addEventListener('focusin', e => { const i = e.target; if (i?.matches?.('input[data-w]')) { i.blur(); openWheel(i); } });
+
+const queue = () => { if (!raf) raf = requestAnimationFrame(() => { upgradeDates(); fitAll(); logoBack(); aria(); }); };
 
 /* keyboard: lift the sheet by the keyboard height (visualViewport) and keep the focused field in view */
 function keyboard() {
@@ -47,6 +93,6 @@ function tabs() {
 
 export function startGuard() {
   keyboard(); lite(); tabs(); queue();
-  new MutationObserver(queue).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
+  new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
   addEventListener('resize', queue);
 }
