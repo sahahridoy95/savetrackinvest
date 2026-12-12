@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0
+- Update meter: percentage bar with steps (safety copy, cloud backup, clearing old files, downloading new files, restart).
+- Hide mode: compact lakh/crore amounts, the wealth-in-gold/dollars panel and the live earnings counter now hide too (checked on 15 pages).
+- Milestones: every point keeps its label (a second line is used when two would touch).
+- "Next 30 days" tickets use the theme accent; "More details (optional)" row aligned left; top bar solid.
+- Printed statements: striped rows, repeating header, rows never split, page x / y footer (browsers that support page margin boxes).
+- aria-live on the main wealth figure.
+
 ## 1.5.0
 - Shorthand amounts (5k, 2L, 1.5cr, ২ লাখ); "today" anchored to Asia/Dhaka; keyboard-aware sheets; Esc / focus trap / return focus in sheets; edit-save "what is changing"; toast with timer line and kind icon.
 - Accounts: joint share %, loan true cost (APR from up-front fees), instalment punctuality, fund total fees, insurance grace/lapse line, average rate gap on the debt card, move account to another profile, new-FY notice, hidden-mode direction arrow, "Need money?" merged into the liquid-money card (Settings row removed), cash-in-hand coverage months.

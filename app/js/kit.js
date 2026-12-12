@@ -1,12 +1,12 @@
 // Shared design pieces for the v20 look. Pure functions returning HTML; every colour comes from theme variables.
-import { L, fmtNum, fmtMoney } from './i18n.js';
+import { L, fmtNum, fmtMoney, isHidden } from './i18n.js';
 import { esc, todayISO, diffDays } from './util.js';
 import { icon } from './ui.js';
 
 /** compact money: ৳১৬.৩৬ লাখ with the unit small and coloured; below ১ লাখ the full number. cls adds classes to the wrapper. */
 export function unitNum(n, cls = '') {
   const v = Math.round(Number(n) || 0), a = Math.abs(v), sgn = v < 0 ? '−' : '';
-  if (a < 1e5) return `<span class="un ${cls}">${esc(fmtMoney(v))}</span>`;
+  if (a < 1e5 || isHidden()) return `<span class="un ${cls}">${esc(fmtMoney(v))}</span>`;
   const [d, u] = a >= 1e7 ? [a / 1e7, L('কোটি', 'crore')] : [a / 1e5, L('লাখ', 'lakh')];
   return `<span class="un ${cls}">${sgn}৳${esc(fmtNum(Math.round(d * 100) / 100, 2))}<i>${esc(u)}</i></span>`;
 }

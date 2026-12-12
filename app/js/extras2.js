@@ -1,6 +1,6 @@
 // Small extras: time-travel slider, today's earnings ticker, amount-in-words hint, silent rules update, pull-to-refresh, mini total bar.
 import { settings, saveSettings } from './store.js';
-import { L, fmtNum } from './i18n.js';
+import { isHidden, L, fmtNum } from './i18n.js';
 import { esc, todayISO } from './util.js';
 import { acts, toast } from './ui.js';
 import { activeRows } from './data.js';
@@ -13,7 +13,7 @@ export const earnLine = () => { const d = earnPerDay(); return d > 0 ? `<p class
 let tick = 0;
 export function bindEarn(root) {
   clearInterval(tick); const el = root?.querySelector('#earnNow'); if (!el) return;
-  const run = () => { if (!document.body.contains(el)) return clearInterval(tick); const n = new Date(), sec = n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds(), v = Number(el.dataset.day) * sec / 86400; el.textContent = '৳ ' + fmtNum(v.toFixed(2)); };
+  const run = () => { if (!document.body.contains(el)) return clearInterval(tick); const n = new Date(), sec = n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds(), v = Number(el.dataset.day) * sec / 86400; el.textContent = isHidden() ? '৳ ••••' : '৳ ' + fmtNum(v.toFixed(2)); };
   run(); tick = setInterval(run, 1000);
 }
 

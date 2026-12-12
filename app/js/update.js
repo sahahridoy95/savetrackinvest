@@ -28,7 +28,31 @@ const backupBeforeUpdate = async () => {
     if (cloudOn()) { await Promise.race([syncNow({ force: true }), new Promise(r => setTimeout(r, 6000))]); return; }
   } catch { /* never block an update */ }
 };
-acts.applyUpdate = async el => { el.disabled = true; el.textContent = '…'; await safetyCopy(); await backupBeforeUpdate(); await hardRefresh(); };
+/* update with a visible progress meter: safety copy → cloud backup → download new files → restart */
+function meter() {
+  closeSheet();
+  sheet(`<div style="text-align:center"><div class="tic" style="--c:#2ec4a0;width:60px;height:60px;margin:0 auto 10px">${icon('sparkle')}</div><h3>${esc(L('আপডেট হচ্ছে…', 'Updating…'))}</h3></div>
+    <div class="upm" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+    <p class="mut sm upl" style="text-align:center;margin:10px 0 0" aria-live="polite"></p><p class="upp" style="text-align:center;font-weight:800;margin:4px 0 0">0%</p>
+    <p class="mut sm" style="text-align:center;margin:8px 0 0">${esc(L('অ্যাপ বন্ধ করবেন না — আপনার তথ্য যেমন আছে তেমনই থাকবে।', 'Please keep the app open — your data stays as it is.'))}</p>`);
+  const bar = document.querySelector('.upm'), fill = bar?.firstElementChild, lbl = document.querySelector('.upl'), pc = document.querySelector('.upp'); let cur = 0;
+  return (to, text) => { cur = Math.max(cur, Math.min(100, Math.round(to))); if (fill) fill.style.width = cur + '%'; if (pc) pc.textContent = cur + '%'; if (bar) bar.setAttribute('aria-valuenow', cur); if (text && lbl) lbl.textContent = text; };
+}
+acts.applyUpdate = async () => {
+  const step = meter();
+  step(5, L('তথ্যের নিরাপদ কপি রাখা হচ্ছে…', 'Saving a safety copy…')); await safetyCopy();
+  step(20, L('ক্লাউডে ব্যাকআপ হচ্ছে…', 'Backing up to the cloud…')); await backupBeforeUpdate();
+  step(40, L('পুরোনো ফাইল সরানো হচ্ছে…', 'Clearing old files…'));
+  try { for (const r of (await navigator.serviceWorker?.getRegistrations()) || []) await r.unregister(); } catch { /* ignore */ }
+  try { for (const k of await caches.keys()) await caches.delete(k); } catch { /* ignore */ }
+  try {
+    const t = await (await fetch('sw.js?' + Date.now(), { cache: 'no-store' })).text(), files = [...t.matchAll(/"\.\/([^"]*)"/g)].map(m => m[1]).filter(Boolean), n = files.length; let done = 0;
+    step(45, L('নতুন ফাইল নামানো হচ্ছে…', 'Downloading new files…'));
+    for (let i = 0; i < n; i += 8) { await Promise.all(files.slice(i, i + 8).map(f => fetch(f + '?v=' + Date.now(), { cache: 'reload' }).catch(() => 0).then(() => { done++; step(45 + done / n * 45); }))); }
+  } catch { /* the restart below still fetches everything */ }
+  step(95, L('চালু করা হচ্ছে…', 'Restarting…')); step(100);
+  setTimeout(() => location.replace(location.pathname + '?u=' + Date.now()), 250);
+};
 let pending = null;   // { build, notes } when a newer version is on the server
 export const updatePending = () => pending;
 export async function loadNotes(fresh = true) {

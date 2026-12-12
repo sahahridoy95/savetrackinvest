@@ -22,7 +22,8 @@ function lumOf(src) {
 async function logoBack() { for (const i of document.querySelectorAll('.bk > img:not([data-lum])')) { i.dataset.lum = '1'; const l = await lumOf(i.src); if (l < 0.35) i.parentElement.style.background = '#fff'; } }
 /* icon-only buttons get a spoken name (screen readers) from their title / tooltip / action name */
 const ACT = { closeSheet: ['বন্ধ', 'Close'], back: ['পিছনে', 'Back'], go: ['খুলুন', 'Open'], eye: ['টাকা দেখান/লুকান', 'Show or hide amounts'], toggleHide: ['টাকা দেখান/লুকান', 'Show or hide amounts'] };
-function aria() { const bn = document.documentElement.lang !== 'en'; for (const b of document.querySelectorAll('button:not([aria-label]),a[data-act]:not([aria-label])')) { if (b.textContent.trim() || !b.querySelector('svg,img,i')) continue; const t = b.getAttribute('title') || (ACT[b.dataset.act] || [])[bn ? 0 : 1] || (b.dataset.act || '').replace(/([A-Z])/g, ' $1').toLowerCase(); if (t) b.setAttribute('aria-label', t); } }
+function aria() { document.querySelectorAll('.hero .big:not([aria-live]),.today .big:not([aria-live])').forEach(e => e.setAttribute('aria-live', 'polite'));
+  const bn = document.documentElement.lang !== 'en'; for (const b of document.querySelectorAll('button:not([aria-label]),a[data-act]:not([aria-label])')) { if (b.textContent.trim() || !b.querySelector('svg,img,i')) continue; const t = b.getAttribute('title') || (ACT[b.dataset.act] || [])[bn ? 0 : 1] || (b.dataset.act || '').replace(/([A-Z])/g, ' $1').toLowerCase(); if (t) b.setAttribute('aria-label', t); } }
 const queue = () => { if (!raf) raf = requestAnimationFrame(() => { fitAll(); logoBack(); aria(); }); };
 
 /* keyboard: lift the sheet by the keyboard height (visualViewport) and keep the focused field in view */

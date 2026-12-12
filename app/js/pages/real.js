@@ -1,7 +1,7 @@
 // "At today's prices": sits inside the Home "Your wealth today" card — what total savings would buy in gold, silver, dollars, Bitcoin, flat and land.
 // Gold / silver = Bangladesh 22-carat price per bhori (goldbd.org); flat / land = editable estimates of average Dhaka prime-area prices.
 import { settings, saveSettings } from '../store.js';
-import { L, fmtMoney, fmtNum } from '../i18n.js';
+import { L, fmtMoney, fmtNum, isHidden } from '../i18n.js';
 import { esc, parseNum, normDigits } from '../util.js';
 import { acts, submits, icon, fld, sheet, closeSheet, toast } from '../ui.js';
 import { cachedRates, refreshRates } from '../rates.js';
@@ -19,7 +19,7 @@ function prevOf(r, key) {
   const before = Object.keys(h).filter(d => d < day).sort().pop(); return before ? h[before]?.[key] : null;
 }
 const chg = (now, was) => { if (!(now > 0) || !(was > 0)) return ''; const d = (now - was) / was * 100; if (Math.abs(d) < 0.05) return `<span class="pd">● ${esc(L('অপরিবর্তিত', 'unchanged'))}</span>`; return `<span class="pd ${d > 0 ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'} ${esc(fmtNum(Math.abs(d).toFixed(1)))}%</span>`; };
-const row = (ic, t, v, sub, unit = '', dl = '') => `<div class="ptl"><span class="ph"><i class="tpi">${icon(ic)}</i><b>${esc(t)}</b></span><span class="pv">${esc(v)}${unit ? `<em>${esc(unit)}</em>` : ''}</span>${dl}<small>${esc(sub)}</small></div>`;
+const row = (ic, t, v, sub, unit = '', dl = '') => `<div class="ptl"><span class="ph"><i class="tpi">${icon(ic)}</i><b>${esc(t)}</b></span><span class="pv">${esc(isHidden() && !/^(flat|land)$/.test(ic) ? '••••' : v)}${unit ? `<em>${esc(unit)}</em>` : ''}</span>${dl}<small>${esc(sub)}</small></div>`;
 export function todayPrices(w) {
   if (!(w > 0)) return '';
   const r = cachedRates(), rp = settings().realPrices || {}, fl = rp.flat > 0 ? rp.flat : DEF.flat, ld = rp.landS > 0 ? rp.landS : rp.land > 0 ? Math.round(rp.land / 1.6529) : DEF.land, own = rp.flat > 0 || rp.landS > 0 || rp.land > 0;

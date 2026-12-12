@@ -973,7 +973,6 @@ body::after{z-index:-1!important}
 .lgr .ring circle{stroke-width:3.5!important}
 .lgr>:not(.ring),.acc.crw .lgr>.bk,.acc.crw .lgr>.tic{width:34px!important;height:34px!important;border-radius:14px!important}
 .lgr>:not(.ring) img{border-radius:inherit}
-.mb u.nl b{display:none}
 /* v18 statement: notes stay inside the paper margin; language switch without the heavy dark frame */
 .paper>p,.paper>.note,.paper>small{margin-left:20px!important;margin-right:20px!important}
 #pdoc .pl{padding:0!important;border:0!important;background:none!important;box-shadow:none!important;outline:0!important}
