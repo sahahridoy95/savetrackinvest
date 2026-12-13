@@ -8,7 +8,12 @@ const root = path.resolve(import.meta.dirname, '../app'), T = { '.html': 'text/h
 const HDR = Object.fromEntries((JSON.parse(fs.readFileSync(path.resolve(root, '../vercel.json'), 'utf8')).headers.find(h => h.source === '/(.*)')?.headers || []).map(h => [h.key.toLowerCase(), h.value]));
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; fs.readFile(path.join(root, p), (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[path.extname(p)] || 'application/octet-stream', ...HDR }); r.end(d); }); }).listen(0);
 const port = srv.address().port, routes = (process.argv[2] || 'home,assets,funds,menu,tax,records,calendar,lends,borrows,loans,wallet,cards').split(','), widths = (process.argv[3] || '360,320').split(',').map(Number), themes = (process.argv[4] || 'emerald:light,sapphire:dark,gold:light,rose:dark').split(',');
-let bad = 0;
+let bad = 0, changed = 0;
+/* SHOTS=1: also keeps a screenshot of every page and tells which ones look different from the previous run (pixel diff) */
+import os from 'node:os'; import { execFileSync } from 'node:child_process';
+const SHOTS = process.env.SHOTS, shotDir = path.join(os.tmpdir(), 'sti-shots'), depDir = path.join(os.tmpdir(), 'sti-eslint');
+let PNG, pm; if (SHOTS) { fs.mkdirSync(shotDir, { recursive: true }); try { if (!fs.existsSync(path.join(depDir, 'node_modules', 'pixelmatch'))) { fs.mkdirSync(depDir, { recursive: true }); execFileSync('npm', ['i', '--prefix', depDir, 'pixelmatch@5', 'pngjs', '--silent', '--no-audit', '--no-fund'], { stdio: 'pipe' }); } const rq = createRequire(path.join(depDir, 'x.js')); PNG = rq('pngjs').PNG; pm = rq('pixelmatch'); } catch { console.log('(screenshot diff skipped — could not fetch pixelmatch)'); } }
+
 const SCALE = Number(process.env.SCALE || 100);        // SCALE=130 or 200 → big-text check (phone "font size" setting)
 
 for (const w of widths) {
@@ -34,10 +39,11 @@ for (const w of widths) {
         const cut = [...document.querySelectorAll('#app b,#app span,#app small,#app p,#app h3,#app button')].filter(e => vis(e) && e.children.length === 0 && e.scrollWidth > e.clientWidth + 2 && ['hidden', 'clip'].includes(getComputedStyle(e).overflowX) && getComputedStyle(e).textOverflow !== 'ellipsis').slice(0, 4).map(e => (e.className || e.tagName).toString().slice(0, 30));
         return { over: document.documentElement.scrollWidth > W, out, cut };
       });
+      if (SHOTS && pm) { const f = path.join(shotDir, `${w}-${th.replace(':', '_')}-${r}.png`), now = await p.screenshot(); if (fs.existsSync(f)) { const A = PNG.sync.read(fs.readFileSync(f)), B = PNG.sync.read(now); if (A.width === B.width && A.height === B.height) { const n = pm(A.data, B.data, null, A.width, A.height, { threshold: 0.12 }), pc = n / (A.width * A.height) * 100; if (pc > 0.3) { changed++; console.log(w, th, r, `LOOKS DIFFERENT ${pc.toFixed(1)}% of pixels`); } } else { changed++; console.log(w, th, r, 'LOOKS DIFFERENT (size changed)'); } } fs.writeFileSync(f, now); }
       const flag = o.over || o.out.length || o.cut.length; if (flag) bad++;
       console.log(w, th, r, flag ? 'PROBLEM ' + (o.over ? 'page-overflow ' : '') + (o.out.length ? 'outside:' + o.out.join(',') + ' ' : '') + (o.cut.length ? 'cut:' + o.cut.join(',') : '') : 'ok');
     }
   }
   if (errs.length) { bad++; console.log('script errors:', errs.slice(0, 5)); } await b.close();
 }
-srv.close(); console.log(bad ? `\n${bad} problem(s)` : '\nall clean'); process.exit(bad ? 1 : 0);
+srv.close(); if (SHOTS) console.log(changed ? changed + ' page(s) look different from the last run (check they are meant to)' : 'no page looks different from the last run'); console.log(bad ? `\n${bad} problem(s)` : '\nall clean'); process.exit(bad ? 1 : 0);
