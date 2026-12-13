@@ -1,5 +1,5 @@
 /* Service worker: offline support. VERSION and FILES are filled in by `node tools/stamp.mjs`. */
-const VERSION = 'a358ee0feb';
+const VERSION = '817e15533f';
 const FILES = [
   "./",
   "./rules.json",

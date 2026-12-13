@@ -133,9 +133,9 @@ export function history(n = 12) {
   const accs = activeRows().filter(x => !LIAB_TYPES.includes(x.a.type)).map(x => x.a), st = settings(), sRates = assignSanchayaRates(accs, st), d0 = new Date(today + 'T00:00:00Z'), pts = [];
   for (let i = n - 1; i >= 0; i--) {
     const e = i === 0 ? today : new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() - i + 1, 0)).toISOString().slice(0, 10);
-    let v = 0;
-    for (const a of accs) { if ((a.start || '9999') > e) continue; try { v += nowOf({ a, r: analyze(a, { settings: st, today: e, sRates, sAccs: accs }) }).value; } catch { /* skip */ } }
-    pts.push({ d: e, v });
+    let v = 0, inv = 0;
+    for (const a of accs) { if ((a.start || '9999') > e) continue; try { const nw = nowOf({ a, r: analyze(a, { settings: st, today: e, sRates, sAccs: accs }) }); v += nw.value; inv += nw.invested; } catch { /* skip */ } }
+    pts.push({ d: e, v, inv });
   }
   hcache = { key, pts }; return pts;
 }

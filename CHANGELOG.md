@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.0
+- Savings: balance rise ≈ estimated half-year interest (gross or after tax) → one-tap "record as interest"; the ratio real/estimated is kept per account and refines later estimates (clamped 0.8–1.2).
+- Wealth-over-time: change breakdown (money added / interest & gains / debt paid down); history points now carry invested amount.
+
 ## 1.7.1
 - Soft scroll-edge on sideways rows (.tix, .rail).
 

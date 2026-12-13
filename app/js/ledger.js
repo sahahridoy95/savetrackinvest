@@ -34,7 +34,7 @@ export function eventsRealized({ a, r }, settings, today) {
     const bal = num(a.balance ?? a.principal), rate = num(r.rate), from = a.balDate || r.start, fl0 = (rate > 0 || (a.slabs || []).length) ? floatInterest(a, today, 0) : { end: '' };
     if (rate > 0) for (let y = Number(from.slice(0, 4)); y <= Number(today.slice(0, 4)) + 2; y++) for (const md of ['06-30', '12-31']) {
       const d = `${y}-${md}`; if (d <= from || (closedEarly && d > closedEarly)) continue;
-      const fi = d === fl0.end ? fl0.projected : null, interest = fi != null ? fi : r2(bal * rate / 200); push({ date: d, kind: 'credit', est: true, interest, tax: r2(interest * (r.taxRate || 0) / 100) });
+      const fi = d === fl0.end ? fl0.projected : null, interest = fi != null ? fi : r2(bal * rate / 200 * (a.cal?.n ? a.cal.r : 1)); push({ date: d, kind: 'credit', est: true, interest, tax: r2(interest * (r.taxRate || 0) / 100) });
     }
     for (const y of r.exciseYears || []) { const d = `${y.year}-12-31`; if (d > from || y.year > Number(from.slice(0, 4))) push({ date: d, kind: 'excise', excise: r2(y.duty) }); }
     return ev.sort((x, y) => x.date.localeCompare(y.date));
