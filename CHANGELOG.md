@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.0
+- Withdraw part of a fixed deposit (split into closed clone + reduced original; wallet credit and early-close rules apply to the clone).
+- Shared press/focus/shadow tokens.
+
 ## Tools (no app change)
 - tools/layout-check.mjs: SHOTS=1 keeps a screenshot of every page and reports pages that look different from the previous run (pixel diff).
 

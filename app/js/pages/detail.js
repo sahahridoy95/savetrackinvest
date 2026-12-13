@@ -6,7 +6,7 @@ import { photoBtn } from '../tools2.js';
 import { profiles, put, remove, undoRemove, settings } from '../store.js';
 import { emo } from '../faces.js';
 import { L, fmtMoney, fmtDate, fmtNum, fmtPct, fmtTerm, typeName } from '../i18n.js';
-import { esc, todayISO, parseNum, normDigits, isISO } from '../util.js';
+import { esc, todayISO, parseNum, normDigits, isISO, uid } from '../util.js';
 import { isOff, workDay } from '../holidays.js';
 import { $, acts, inputs, submits, ring, icon, kv, fld, sheet, closeSheet, confirmSheet, toast, changes } from '../ui.js';
 import { dev } from '../device.js';
@@ -80,7 +80,7 @@ export function html(id) {
   }
   const acts_ = `<div class="acts" ${closed ? 'style="grid-template-columns:repeat(3,1fr)"' : ''}><button class="act" data-act="go" data-to="edit/${esc(a.id)}">${icon('edit')}${esc(L('সম্পাদনা', 'Edit'))}</button>
     ${r.kind === 'open' ? `<button class="act" data-act="setBal" data-id="${esc(a.id)}">${icon('coin')}${esc(L('ব্যালেন্স', 'Balance'))}</button>` : closed ? `<button class="act" data-act="reopen" data-id="${esc(a.id)}">${icon('play')}${esc(L('আবার চালু', 'Reopen'))}</button>` : NOREN ? `<button class="act" data-act="closeNew" data-id="${esc(a.id)}">${icon('split')}${esc(L('ভেঙে নতুন', 'Close & new'))}</button>` : `<button class="act" data-act="renew" data-id="${esc(a.id)}">${icon('refresh')}${esc(L('নবায়ন', 'Renew'))}</button>`}
-    ${closed ? '' : `<button class="act" data-act="closeAcc" data-id="${esc(a.id)}">${icon('archive')}${esc(L('বন্ধ করুন', 'Close'))}</button>`}<button class="act bad" data-act="delAcc" data-id="${esc(a.id)}">${icon('trash')}${esc(L('মুছুন', 'Delete'))}</button></div>`;
+    ${closed || !['fdr', 'double', 'triple', 'lumpsum', 'nbfi'].includes(a.type) || !(Number(a.principal) > 1) ? '' : `<button class="act" data-act="partOpen" data-id="${esc(a.id)}">${icon('archive')}${esc(L('আংশিক তুলুন', 'Withdraw part'))}</button>`}${closed ? '' : `<button class="act" data-act="closeAcc" data-id="${esc(a.id)}">${icon('archive')}${esc(L('বন্ধ করুন', 'Close'))}</button>`}<button class="act bad" data-act="delAcc" data-id="${esc(a.id)}">${icon('trash')}${esc(L('মুছুন', 'Delete'))}</button></div>`;
   const lienL = lienMap()[a.id], lienNote = lienL ? `<div class="card" style="border-left:4px solid var(--warn,#f08c00)"><b>🔒 ${esc(L('লিয়েনে আছে', 'Under lien'))}</b><p class="mut sm" style="margin:4px 0 0">${esc(L(`এই হিসাব ${lienL.bank || ''} ঋণের জামানত হিসেবে আটকে আছে — ঋণ শোধ না হওয়া পর্যন্ত ভাঙা বা তোলা যাবে না। “টাকা লাগবে” পরামর্শেও এটি ধরা হয় না। মোট সম্পদে এটি গোনা হয়, আর ঋণটি আলাদা “দায়” হিসেবে বাদ যায় — তাই নিট সম্পদ ঠিক থাকে।`, `This account is held as security for the ${lienL.bank || ''} loan — it cannot be broken or withdrawn until the loan is cleared. It is also left out of the “need money” advice. It counts in total wealth while the loan is deducted as a liability, so net wealth stays correct.`))}</p></div>` : '';
   const simBtn = a.type === 'loan' && a.status !== 'closed' ? `<button class="btn soft xs" data-act="emiSim" data-id="${esc(a.id)}">${icon('trend')} ${esc(L('বাড়তি কিস্তি সিমুলেটর', 'Extra-payment simulator'))}</button>` : '';
   const hv = (histCard + journey(a) + logCard(a)).replace(/<details class="card"/g, '<details class="card" open');
@@ -301,3 +301,12 @@ acts.dTab = el => { dTab = el.dataset.v; rerender(); };
 acts.moveAcc = el => { const x = find(el.dataset.id); if (!x) return; const others = profiles().filter(p => p.id !== x.a.profileId);
   sheet(`<h3>${esc(L('কোন প্রোফাইলে সরাবেন?', 'Move to which profile?'))}</h3><p class="mut sm">${esc(L('হিসাব, ইতিহাস ও লিংক একই থাকবে — শুধু প্রোফাইল বদলাবে।', 'Account, history and links stay the same — only the profile changes.'))}</p>${others.map(p => `<button class="btn soft block" style="margin-bottom:8px" data-act="moveTo" data-id="${esc(x.a.id)}" data-p="${esc(p.id)}">${esc(p.name || '—')}</button>`).join('')}`); };
 acts.moveTo = el => { const x = find(el.dataset.id); if (!x) return closeSheet(); put('accounts', { ...x.a, profileId: el.dataset.p }); closeSheet(); toast(L('সরানো হয়েছে ✓', 'Moved ✓')); go('home'); };
+
+/* B26: withdraw part of a deposit. The withdrawn part becomes its own closed deposit (same start and rate, closed today, so the early-close rules and the wallet credit apply to it);
+   the rest keeps running with less principal. Interest is proportional to principal, so both histories stay right. */
+acts.partOpen = el => { const x = find(el.dataset.id); if (!x) return; const P = Number(x.a.principal) || 0;
+  sheet(`<form data-submit="partSave"><h3>${esc(L('আংশিক তুলুন', 'Withdraw part'))}</h3><p class="mut sm">${esc(L(`মোট ${fmtMoney(P)}। তোলা অংশ আলাদা বন্ধ হিসাব হবে (আজকের তারিখে, আগে-ভাঙার নিয়মে); বাকিটা চলতে থাকবে।`, `Total ${fmtMoney(P)}. The withdrawn part becomes a separate closed deposit (today, early-close rules); the rest keeps running.`))}</p><input type="hidden" name="id" value="${esc(x.a.id)}">${fld(L('কত তুলবেন?', 'Amount to withdraw'), '<input name="v" inputmode="decimal" required>')}<button class="btn block" type="submit">${esc(L('তুলুন', 'Withdraw'))}</button></form>`); };
+submits.partSave = f => { const x = find(f.id.value), v = parseNum(normDigits(f.v.value)), P = Number(x?.a.principal) || 0; if (!x || !Number.isFinite(v) || v <= 0 || v >= P) return toast(L('অঙ্ক মোট টাকার চেয়ে কম হতে হবে', 'Amount must be less than the total'));
+  const today = todayISO(); put('accounts', { ...x.a, principal: Math.round((P - v) * 100) / 100 });
+  put('accounts', { ...x.a, id: uid(), principal: v, status: 'closed', closedAt: today, payFrom: '', cleared: {}, nick: ((x.a.nick || '') + ' ' + L('(আংশিক তোলা)', '(part withdrawn)')).trim(), partOf: x.a.id });
+  closeSheet(); toast(L('আংশিক তোলা হয়েছে ✓', 'Part withdrawn ✓')); rerender(); };
