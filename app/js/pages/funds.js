@@ -9,7 +9,7 @@ import { L, fmtMoney, fmtShort, fmtNum, fmtDate, fmtPct } from '../i18n.js';
 import { esc, todayISO, parseNum, normDigits, isISO, addMonths, addDays, diffDays, navPush } from '../util.js';
 const num0 = v => Number(v) || 0;
 import { acts, inputs, changes, submits, icon, fld, sheet, closeSheet, confirmSheet, toast, ring, kv } from '../ui.js';
-import { maskBtn, fundKey, rows as allRows, idSel, boGroups, sipAmtOn, fundRows, find, nowOf, typeUI, accTitle, bankBadge, holders, bankShort, profile } from '../data.js';
+import { DEBT_FUND, maskBtn, fundKey, rows as allRows, idSel, boGroups, sipAmtOn, fundRows, find, nowOf, typeUI, accTitle, bankBadge, holders, bankShort, profile } from '../data.js';
 import { headBadge, nameEditBtn } from './extras.js';
 import '../banks.js';
 import { go, rerender } from '../main.js';
@@ -45,7 +45,7 @@ export const Funds = { html() {
     const bank = g.boBank ? `${bankShort(g.boBank)}${g.boBankNo ? ' ' + bo4(g.boBankNo) : ''}` : '';
     return `<section class="card"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><b>${esc(g.bo ? g.idType + ' ' + bo4(g.bo) : L('ID নম্বর এখনো দেওয়া হয়নি', 'ID not added yet'))}</b><div class="mut sm">${esc([g.broker && g.boBranch ? g.broker + ' (' + g.boBranch + ')' : g.broker, g.via && g.viaApp ? L('অ্যাপ: ', 'via ') + g.viaApp : '', bank && L('ব্যাংক: ', 'Bank: ') + bank].filter(Boolean).join(' · ') || L('ব্রোকার/ব্যাংক যোগ করুন', 'Add broker / bank'))}</div></div>
       <button class="btn xs soft" data-act="boEdit" data-bo="${esc(g.bo)}">${icon(g.bo ? 'edit' : 'plus')}${g.bo ? '' : ' ' + esc(L('ID নম্বর', 'ID no.'))}</button></div>
-      <div style="margin-top:10px">${g.rows.map(x => { const n = nowOf(x), pr = x.a.type === 'tbill' ? null : x.r.prog; return `<button class="acc" style="--tc:${col};margin:0 0 8px" data-act="go" data-to="a/${esc(x.a.id)}"><div class="hd">${bankBadge(x.a)}<div class="nm"><b>${esc(accTitle(x.a))}</b><small>${esc(x.a.bank || '')} · ${esc(x.a.type === 'tbill' ? (x.r.maturity ? L('মেয়াদ ', 'Matures ') + fmtDate(x.r.maturity) : L('ট্রেজারি', 'Treasury')) : x.a.type === 'share' ? L('শেয়ার', 'Shares') : x.a.fundMode === 'sip' ? 'SIP' : L('এককালীন', 'Lump sum'))}</small></div><div class="am"><b>${esc(fmtMoney(Math.round(n.value)))}</b>${pr && pr.cost > 0 && pr.price > 0 && x.a.type !== 'tbill' ? pill(pr.pct) : ''}</div></div></button>`; }).join('')}</div>
+      <div style="margin-top:10px">${g.rows.map(x => { const n = nowOf(x), pr = DEBT_FUND.includes(x.a.type) ? null : x.r.prog; return `<button class="acc" style="--tc:${col};margin:0 0 8px" data-act="go" data-to="a/${esc(x.a.id)}"><div class="hd">${bankBadge(x.a)}<div class="nm"><b>${esc(accTitle(x.a))}</b><small>${esc(x.a.bank || '')} · ${esc(DEBT_FUND.includes(x.a.type) ? (x.r.maturity ? L('মেয়াদ ', 'Matures ') + fmtDate(x.r.maturity) : typeName(x.a.type)) : x.a.type === 'share' ? L('শেয়ার', 'Shares') : x.a.fundMode === 'sip' ? 'SIP' : L('এককালীন', 'Lump sum'))}</small></div><div class="am"><b>${esc(fmtMoney(Math.round(n.value)))}</b>${pr && pr.cost > 0 && pr.price > 0 && !DEBT_FUND.includes(x.a.type) ? pill(pr.pct) : ''}</div></div></button>`; }).join('')}</div>
 </section>`;
   }).join('');
   return { title: '', body: hero + `<div class="sec"><h3>${esc(L('BO অ্যাকাউন্ট ও ফান্ড', 'BO accounts & funds'))}</h3></div>` + bar + divCal() + (list || `<div class="card empty"><p class="mut">${esc(L('এই ফিল্টারে কিছু মেলেনি।', 'Nothing matches this filter.'))}</p></div>`) + `<button class="btn soft block" data-act="go" data-to="navs" style="margin-top:6px">${icon('trend')} ${esc(L('সব ফান্ডের NAV একসাথে', 'Update all NAVs'))}</button>` };
@@ -54,7 +54,7 @@ export const Funds = { html() {
 /* ---------- add / edit fund ---------- */
 const bos = () => boGroups().filter(g => g.bo);
 let kindPick = 'mfund';
-acts.fundKind = el => { const k = el.dataset.k; closeSheet(); if (k === 'tbill') { go('add'); acts.pickKind({ dataset: { k: 'tbill' } }); return; } kindPick = k; fundForm(null, el.dataset.bo || ''); };
+acts.fundKind = el => { const k = el.dataset.k; closeSheet(); if (DEBT_FUND.includes(k)) { go('add'); acts.pickKind({ dataset: { k } }); return; } kindPick = k; fundForm(null, el.dataset.bo || ''); };
 acts.fundEdit = el => { const x = find(el.dataset.id); if (x) { kindPick = x.a.type; fundForm(x.a, x.a.bo || ''); } };
 function fundForm(a, bo) {
   const g = bos().find(x => x.bo === bo) || {}, mgrs = [...new Set([...suggestions('amc'), ...suggestions('bank')])].slice(0, 30), mode = a?.fundMode || 'lump';
@@ -253,22 +253,22 @@ submits.divSave = f => {
 
 /* ---------- all NAVs on one page ---------- */
 export const Navs = { html() {
-  const list = fundRows().filter(x => x.a.type !== 'tbill');
+  const list = fundRows().filter(x => !DEBT_FUND.includes(x.a.type));
   if (!list.length) return { title: L('NAV আপডেট', 'Update NAVs'), body: `<div class="card empty">${emo('think', 104)}<h3>${esc(L('এখনো কোনো ফান্ড নেই', 'No funds yet'))}</h3></div>` };
   return { title: L('NAV আপডেট', 'Update NAVs'), body: `<p class="mut sm" style="margin-bottom:12px">${esc(L('আজকের NAV দিন — যেগুলো বদলায়নি সেগুলো ফাঁকা রাখুন।', "Enter today's NAVs — leave unchanged ones blank."))}</p>
    <form data-submit="navsSave">${list.map(x => `<label class="card navrow">${bankBadge(x.a)}<span class="nm"><b>${esc(accTitle(x.a))}</b><small>${esc(x.a.price ? fmtMoney(x.a.price) + (x.a.priceDate ? ' · ' + fmtDate(x.a.priceDate) : '') : L('NAV নেই', 'No NAV yet'))}</small></span><input name="n_${esc(x.a.id)}" inputmode="decimal" placeholder="NAV"></label>`).join('')}
    <div class="sticky"><button class="btn block" type="submit">${icon('check')} ${esc(L('সব সংরক্ষণ', 'Save all'))}</button></div></form>` };
 } };
-submits.navsSave = f => { let n = 0; for (const x of fundRows().filter(y => y.a.type !== 'tbill')) { const v = n$(f.elements['n_' + x.a.id]?.value); if (v > 0) { put('accounts', { ...x.a, price: v, priceDate: todayISO(), navHist: navPush(x.a.navHist, todayISO(), v) }); n++; } } toast(n ? L(`${fmtNum(n)}টি আপডেট ✓`, `${fmtNum(n)} updated ✓`) : L('কিছু দেওয়া হয়নি', 'Nothing entered')); if (n) go('funds', { replace: true }); };
+submits.navsSave = f => { let n = 0; for (const x of fundRows().filter(y => !DEBT_FUND.includes(y.a.type))) { const v = n$(f.elements['n_' + x.a.id]?.value); if (v > 0) { put('accounts', { ...x.a, price: v, priceDate: todayISO(), navHist: navPush(x.a.navHist, todayISO(), v) }); n++; } } toast(n ? L(`${fmtNum(n)}টি আপডেট ✓`, `${fmtNum(n)} updated ✓`) : L('কিছু দেওয়া হয়নি', 'Nothing entered')); if (n) go('funds', { replace: true }); };
 
 acts.cmpRate = () => sheet(`<form data-submit="cmpSave"><h3>${esc(L('তুলনার সুদের হার', 'Comparison rate'))}</h3>${fld(L('ব্যাংক/এফডিআরের বার্ষিক হার (%)', 'Bank / FDR yearly rate (%)'), `<input name="r" value="${esc(settings().cmpRate ?? 8)}" inputmode="decimal">`)}<button class="btn block" type="submit">${esc(L('সংরক্ষণ', 'Save'))}</button></form>`);
 submits.cmpSave = f => { const v = parseNum(normDigits(f.r.value)); if (Number.isFinite(v) && v >= 0 && v < 40) { saveSettings({ cmpRate: v }); closeSheet(); rerender(); } };
 
 /* ---------- funds / shares / treasury filter (same idea as the accounts filter) ---------- */
-const typeName = k => ({ mfund: L('মিউচুয়াল ফান্ড', 'Mutual fund'), share: L('শেয়ার', 'Shares'), tbill: L('ট্রেজারি বিল/বন্ড', 'Treasury') })[k] || k;
+const typeName = k => ({ mfund: L('মিউচুয়াল ফান্ড', 'Mutual fund'), share: L('শেয়ার', 'Shares'), tbill: L('ট্রেজারি বিল', 'Treasury bill'), tbond: L('ট্রেজারি বন্ড', 'Treasury bond'), sukuk: L('সুকুক', 'Sukuk'), cbond: L('কর্পোরেট বন্ড', 'Corporate bond') })[k] || k;
 acts.ffSheet = () => { const f = ui.ffilter || {}, insts = [...new Set(boGroups().map(g => g.broker).filter(Boolean))].sort(), sel = (n, list, cur) => `<select name="${n}">${list.map(([v, t]) => `<option value="${esc(v)}" ${(cur || '') === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   sheet(`<form data-submit="ffApply"><h3>${esc(L('ফিল্টার ও সাজান', 'Filter & sort'))}</h3>
-  ${fld(L('ধরন', 'Kind'), sel('type', [['', L('সব', 'All')], ['mfund', typeName('mfund')], ['share', typeName('share')], ['tbill', typeName('tbill')]], f.type))}
+  ${fld(L('ধরন', 'Kind'), sel('type', [['', L('সব', 'All')], ['mfund', typeName('mfund')], ['share', typeName('share')], ...DEBT_FUND.map(k => [k, typeName(k)])], f.type))}
   ${fld(L('ব্রোকারেজ / প্রতিষ্ঠান', 'Brokerage / institution'), sel('inst', [['', L('সব', 'All')], ...insts.map(b => [b, b])], f.inst))}
   ${fld(L('লাভ/ক্ষতি', 'Gain / loss'), sel('pl', [['', L('সব', 'All')], ['gain', L('লাভে আছে', 'In profit')], ['loss', L('ক্ষতিতে আছে', 'In loss')]], f.pl))}
   ${fld(L('সাজান', 'Sort'), sel('sort', [['', L('যেমন আছে', 'Default')], ['value', L('বর্তমান মূল্য (বেশি আগে)', 'Value (high first)')], ['gain', L('লাভ (বেশি আগে)', 'Gain (high first)')]], f.sort))}

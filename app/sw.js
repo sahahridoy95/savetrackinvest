@@ -1,17 +1,11 @@
 /* Service worker: offline support. VERSION and FILES are filled in by `node tools/stamp.mjs`. */
-const VERSION = '590c9deaa8';
+const VERSION = '2a02505b37';
 const FILES = [
   "./",
   "./rules.json",
   "./whatsnew.json",
-  "./css/sti.css",
-  "./css/x-detail.css",
-  "./css/x-forms.css",
-  "./css/x-home.css",
-  "./css/x-kit.css",
-  "./css/x-look.css",
-  "./css/x-other.css",
-  "./css/x-pages.css",
+  "./css/pages.css",
+  "./css/ui.css",
   "./fonts/OFL-NotoSansBengali.txt",
   "./fonts/noto-sans-bengali-bengali-400-normal.woff2",
   "./fonts/noto-sans-bengali-bengali-600-normal.woff2",

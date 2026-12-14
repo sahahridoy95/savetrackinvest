@@ -3,7 +3,7 @@ import { live, put, remove, settings, saveSettings } from '../store.js';
 import { L, fmtMoney, fmtNum, fmtPct } from '../i18n.js';
 import { esc, todayISO, parseNum, normDigits } from '../util.js';
 import { $, acts, inputs, changes, icon, fld, sheet, closeSheet, confirmSheet, toast } from '../ui.js';
-import { lienMap, activeRows, find, nowOf, accTitle, bankShort, rows, bankBadge, instOf } from '../data.js';
+import { lienMap, activeRows, find, nowOf, accTitle, bankShort, rows, bankBadge, instOf, BO_TYPES } from '../data.js';
 import { isWallet, balanceOf } from '../flow.js';
 import { earlyCalc } from './detail.js';
 import { snapNow } from '../snap.js';
@@ -103,7 +103,7 @@ changes.logoFile = async el => {
 };
 const pickBtn = (label, attr) => `<label class="btn soft block" style="margin-bottom:8px;cursor:pointer">${icon('upload')} ${esc(label)}<input type="file" accept="image/*" hidden data-change="logoFile" ${attr}></label>`;
 acts.logoSheet = el => {
-  const x = find(el.dataset.id); if (!x) return; const a = x.a, fund = ['mfund', 'share', 'tbill'].includes(a.type), inst = instOf(a);
+  const x = find(el.dataset.id); if (!x) return; const a = x.a, fund = BO_TYPES.includes(a.type), inst = instOf(a);
   /* one logo per institution NAME: saved once, reused by every account / statement / card with that name, and its main colour drives the card colour */
   sheet(`<h3>${esc(L('লোগো', 'Logo'))}</h3><p class="mut sm" style="margin:6px 0 12px">${esc(L('এই নামের প্রতিষ্ঠানের লোগো একবার দিলেই মনে থাকবে — একই নামে পরে যা-ই যোগ করুন নিজে বসে যাবে, আর লোগোর প্রধান রং কার্ডে আসবে। ছবি শুধু আপনার ফোনে থাকে।', 'Add a logo once for an institution name and it is remembered — anything added later with the same name gets it automatically, and the logo’s main colour colours the card. Pictures stay on your device.'))}</p>
     ${inst ? pickBtn((fund ? L('ব্রোকারেজ/প্রতিষ্ঠান: ', 'Brokerage / institution: ') : L('ব্যাংক/প্রতিষ্ঠান: ', 'Bank / institution: ')) + bankShort(inst), `data-bank="${esc(inst)}"`) : ''}

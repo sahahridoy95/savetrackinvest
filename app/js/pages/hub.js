@@ -16,7 +16,7 @@ import { analyze } from '../calc.js';
 import { settings } from '../store.js';
 import '../util.js';
 
-const GICON = { bank: ['bank', '#5b7cff'], scheme: ['umbrella', '#18c0d6'], fund: ['fund', '#8b6bff'], bond: ['doc', '#2f9e44'] };
+const GICON = { bank: ['bank', '#5b7cff'], scheme: ['umbrella', '#18c0d6'], fund: ['fund', '#8b6bff'] };
 const groupData = () => GROUPS.map(g => { const xs = activeRows().filter(x => g.types.includes(x.a.type)), by = {}; xs.forEach(x => { by[x.a.type] = (by[x.a.type] || 0) + (nowOf(x).value || 0); }); return { g, n: xs.length, v: xs.reduce((s, x) => s + (nowOf(x).value || 0), 0), by }; }).filter(d => d.n);
 const grp = (ic, col, title, count, total, bar, act, to, note) => crow({ ic, col, title, sub: count, note, amt: fmtMoney(Math.round(total)), pct: typeof bar === 'number' ? bar : null, to, act });
 /* a thin bar made of coloured segments, one per type, sized by value (or a single filled bar for a ratio) */

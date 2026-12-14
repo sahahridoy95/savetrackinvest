@@ -14,7 +14,7 @@ import { BANKS_BD } from '../banks.js';
 import { L, fmtMoney, fmtDate, fmtNum, typeName } from '../i18n.js';
 import { esc, parseNum, todayISO, isISO, normDigits, addDays, addMonths } from '../util.js';
 import { $, acts, inputs, changes, submits, icon, fld, toast } from '../ui.js';
-import { idSel, GROUPS, typeUI, find, profile, accTitle, LIEN_TYPES, activeRows } from '../data.js';
+import { DEBT_FUND, idSel, GROUPS, typeUI, find, profile, accTitle, LIEN_TYPES, activeRows } from '../data.js';
 import { go, rerender } from '../main.js';
 import { bankPick, walletOptions } from '../linkpick.js';
 import { walletRows } from '../data.js';
@@ -23,7 +23,7 @@ import { xFields, xRead } from '../extras4.js';
 
 let draft = null, step = 1, editing = null;
 const NOINT0 = ['mfs', 'current', 'insurance'];   // usually pay no interest: the switch starts off
-const TERM0 = { tbond: { y: 5 }, cbond: { y: 3 }, sukuk: { m: 9 }, fdr: { y: 1 }, lumpsum: { y: 1 }, nbfi: { y: 1 }, tbill: { y: 1 }, other: { y: 1 }, mis: { y: 3 }, dps: { y: 5 }, sip: { y: 3 }, pension: { y: 10 }, insurance: { y: 10 }, postal: { y: 5 } };
+const TERM0 = { tbill: { d: 182 }, tbond: { y: 5 }, cbond: { y: 3 }, sukuk: { m: 9 }, fdr: { y: 1 }, lumpsum: { y: 1 }, nbfi: { y: 1 }, other: { y: 1 }, mis: { y: 3 }, dps: { y: 5 }, sip: { y: 3 }, pension: { y: 10 }, insurance: { y: 10 }, postal: { y: 5 } };
 const FREQ_L = { daily: ['প্রতিদিন', 'Daily'], monthly: ['মাসিক', 'Monthly'], quarterly: ['ত্রৈমাসিক', 'Quarterly'], halfyearly: ['ষান্মাসিক', 'Half-yearly'], yearly: ['বার্ষিক', 'Yearly'], maturity: ['মেয়াদান্তে', 'At maturity'] };
 const SCH_L = { '3m': ['৩ মাসভিত্তিক মুনাফা', '3-month profit'], '5y': ['৫ বছর মেয়াদি', '5-year'], pen: ['পেনশনার', 'Pensioner'], fam: ['পরিবার', 'Family'] };
 
@@ -46,7 +46,9 @@ const spec = type => {
   const T = TYPES[type] || TYPES.other, k = T.kind;
   return { inst: k === 'inst', multi: k === 'multiple', open: k === 'open', sanch: type === 'sanchaya', bond: type === 'prizebond', rate: k !== 'multiple' && k !== 'bond', term: k !== 'open' && k !== 'bond', payout: k === 'lump' && T.compound !== false && type !== 'postal' && type !== 'tbill', freqPay: ['mis', 'tbond', 'cbond'].includes(type) };
 };
-const AMT_NOTE = { tbond: ['ন্যূনতম ১,০০,০০০ টাকা (মুখ-মূল্য), ১ লাখের গুণিতকে; সর্বোচ্চ সীমা নেই', 'Minimum ৳1,00,000 face value, in multiples of ৳1 lakh; no upper limit'], sukuk: ['ইস্যু অনুযায়ী ন্যূনতম ভিন্ন (সাম্প্রতিক ২৭৩ দিনের সুকুকে ১০,০০০ টাকা)', 'Minimum depends on the issue (৳10,000 in the recent 273-day sukuk)'], cbond: ['ইস্যুকারীর নিয়ম অনুযায়ী; বেশিরভাগ ক্ষেত্রে প্রাতিষ্ঠানিক বিনিয়োগকারীদের জন্য', 'As per the issuer; mostly for institutional investors'] };
+/** fixed tenors the government actually issues: the chips offer exactly these */
+const TERM_CHIPS = { tbill: [91, 182, 364].map(dd => ({ dd })), tbond: [24, 60, 120, 180, 240].map(m => ({ m })), sukuk: [{ dd: 273 }, { m: 12 }, { m: 24 }] };
+const AMT_NOTE = { tbill: ['ন্যূনতম ১,০০,০০০ টাকা, ১ লাখের গুণিতকে। এখানে দিন আপনি যত টাকা দিয়ে কিনেছেন (ছাড়ে কেনা দাম); মেয়াদ শেষে সরকার মুখ-মূল্য ফেরত দেয়', 'Minimum ৳1,00,000, in multiples of ৳1 lakh. Enter what you paid (the discounted price); at maturity the government pays the face value'], tbond: ['ন্যূনতম ১,০০,০০০ টাকা (মুখ-মূল্য), ১ লাখের গুণিতকে; সর্বোচ্চ সীমা নেই', 'Minimum ৳1,00,000 face value, in multiples of ৳1 lakh; no upper limit'], sukuk: ['ইস্যু অনুযায়ী ন্যূনতম ভিন্ন (সাম্প্রতিক ২৭৩ দিনের সুকুকে ১০,০০০ টাকা)', 'Minimum depends on the issue (৳10,000 in the recent 273-day sukuk)'], cbond: ['ইস্যুকারীর নিয়ম অনুযায়ী; বেশিরভাগ ক্ষেত্রে প্রাতিষ্ঠানিক বিনিয়োগকারীদের জন্য', 'As per the issuer; mostly for institutional investors'] };
 const lab = (type, s) => (type === 'loan' ? L('ঋণের পরিমাণ (৳)', 'Loan amount (৳)') : s.inst ? L('মাসিক কিস্তি (৳)', 'Monthly instalment (৳)') : s.open ? L('বর্তমান ব্যালেন্স (৳)', 'Current balance (৳)') : L('জমার পরিমাণ (৳)', 'Amount (৳)'));
 
 export function html(id) {
@@ -56,14 +58,12 @@ export function html(id) {
   if (step === 1) {
     const sect = (t, big) => `<div class="sec"><h3${big ? ' class="big-h"' : ''}>${esc(t)}</h3></div>`, btn = k => { const [ic, col] = typeUI(k); return `<button class="kind" data-act="pickKind" data-k="${k}"><span class="tic" style="--c:${col}">${icon(ic)}</span>${esc(typeName(k))}</button>`; };
     const grp = sect(L('সম্পদ', 'Assets'), true) + GROUPS.map(g => `${sect(L(g.bn, g.en))}<div class="kinds">${g.types.filter(k => !HIDDEN_TYPES.includes(k)).map(btn).join('')}${g.id === 'bank' ? `<button class="kind" data-act="lendForm" data-dir="lend"><span class="tic" style="--c:#12b886">${icon('user')}</span>${esc(L('ব্যক্তিকে ধার দেওয়া', 'Lent to a person'))}</button>` : ''}</div>`).join('') + sect(L('দায়', 'Liabilities'), true) + `${sect(L('কার্ড', 'Cards'))}<div class="kinds"><button class="kind" data-act="cardForm"><span class="tic" style="--c:#7048e8">${icon('card')}</span>${esc(L('ক্রেডিট কার্ড', 'Credit card'))}</button></div>${sect(L('ঋণ', 'Loan'))}<div class="kinds"><button class="kind" data-act="pickKind" data-k="loan"><span class="tic" style="--c:#e8590c">${icon('coin')}</span>${esc(L('ব্যাংক ও প্রতিষ্ঠান থেকে', 'From bank & institution'))}</button><button class="kind" data-act="lendForm" data-dir="borrow"><span class="tic" style="--c:#f08c00">${icon('user')}</span>${esc(L('ব্যক্তির কাছ থেকে', 'From a person'))}</button></div>`;
-    return { title, body: `<div class="steps"><i class="on"></i><i></i></div><h2>${esc(L('কী যোগ করবেন?', 'What are you adding?'))}</h2>${recent().filter(k => !HIDDEN_TYPES.includes(k)).length ? sect(L('সাম্প্রতিক', 'Recent')) + `<div class="kinds">${recent().filter(k => !HIDDEN_TYPES.includes(k)).map(btn).join('')}</div>` : ''}${grp}${importCard()}` };
+    return { title, body: `<div class="steps"><i class="on"></i><i></i></div><h2>${esc(L('কী যোগ করবেন?', 'What are you adding?'))}</h2>${grp}${importCard()}` };
   }
   return { title, body: form(), after: () => { preview(); try { if (!editing) wizard(); } catch (e) { console.error(e); } } };
 }
 export function startCopy(a) { editing = null; draft = { ...toDraft(a), accNo: '', start: todayISO() }; step = 2; }
-const recent = () => { try { return JSON.parse(localStorage.getItem('sti_recent') || '[]'); } catch { return []; } };
-const noteRecent = k => { try { localStorage.setItem('sti_recent', JSON.stringify([k, ...recent().filter(x => x !== k)].slice(0, 3))); } catch {} };
-acts.pickKind = el => { const k = el.dataset.k; noteRecent(k); if (k === 'mfund' || k === 'share') { go('funds'); acts.fundKind({ dataset: { k, bo: '' } }); return; } draft = fresh(k); step = 2; rerender(); };
+acts.pickKind = el => { const k = el.dataset.k; if (k === 'mfund' || k === 'share') { go('funds'); acts.fundKind({ dataset: { k, bo: '' } }); return; } draft = fresh(k); step = 2; rerender(); };
 acts.changeKind = () => { draft = null; step = 1; try { localStorage.removeItem('sti_draft'); } catch { /* ignore */ } rerender(); };
 
 const MULTS = [1.5, 2, 3];
@@ -81,7 +81,7 @@ function form() {
   const custom = !s.sanch || d.scheme === '';
   const canInt = s.rate && d.type !== 'loan' && !s.sanch, intOn = !canInt || d.hasInt !== false;
   const intSw = canInt ? `<label class="set" style="cursor:pointer"><div><b>${esc(L('সুদ / মুনাফা আছে?', 'Pays interest / profit?'))}</b><small>${esc(intOn ? L('হ্যাঁ — সুদ সংক্রান্ত তথ্য নিচে', 'Yes — interest details below') : L('না — সুদের ঘর ও কর দেখাবে না', 'No — interest and tax fields stay hidden'))}</small></div><input type="checkbox" name="hasInt" ${intOn ? 'checked' : ''} data-change="intToggle"></label>` : '';
-  const term = `<div class="fld"><span class="lb">${esc(L('মেয়াদ', 'Term'))}</span><div class="trio">${[['ty', L('বছর', 'yr')], ['tm', L('মাস', 'mo')], ['td', L('দিন', 'd')]].map(([n, u]) => `<label><input name="${n}" value="${esc(d[n])}" inputmode="decimal" placeholder="0" data-input="addPrev" autocomplete="off"><span>${u}</span></label>`).join('')}</div><div class="chips" style="margin-top:8px">${[3, 6, 12, 24, 36, 60].map(m => `<button type="button" class="chip" data-act="termPick" data-m="${m}">${esc(fmtNum(m, 0))} ${esc(L('মাস', 'mo'))}</button>`).join('')}</div></div><div class="fld"><span class="lb">${esc(L('অথবা মেয়াদ শেষের তারিখ', 'Or the maturity date'))}</span><input type="date" name="matd" data-input="matFromDate" value="${esc(matOf(d.start, d.ty, d.tm, d.td))}"></div>`;
+  const term = `<div class="fld"><span class="lb">${esc(L('মেয়াদ', 'Term'))}</span><div class="trio">${[['ty', L('বছর', 'yr')], ['tm', L('মাস', 'mo')], ['td', L('দিন', 'd')]].map(([n, u]) => `<label><input name="${n}" value="${esc(d[n])}" inputmode="decimal" placeholder="0" data-input="addPrev" autocomplete="off"><span>${u}</span></label>`).join('')}</div><div class="chips" style="margin-top:8px">${(TERM_CHIPS[d.type] || [[3], [6], [12], [24], [36], [60]].map(([m]) => ({ m }))).map(c => c.dd ? `<button type="button" class="chip" data-act="termPick" data-dd="${c.dd}">${esc(fmtNum(c.dd, 0))} ${esc(L('দিন', 'days'))}</button>` : `<button type="button" class="chip" data-act="termPick" data-m="${c.m}">${esc(c.m >= 12 && c.m % 12 === 0 ? fmtNum(c.m / 12, 0) + ' ' + L('বছর', 'yr') : fmtNum(c.m, 0) + ' ' + L('মাস', 'mo'))}</button>`).join('')}</div></div><div class="fld"><span class="lb">${esc(L('অথবা মেয়াদ শেষের তারিখ', 'Or the maturity date'))}</span><input type="date" name="matd" data-input="matFromDate" value="${esc(matOf(d.start, d.ty, d.tm, d.td))}"></div>`;
   return `<div class="steps"><i class="on"></i><i class="on"></i></div>
   <div class="row" style="margin-bottom:14px"><span class="tcard" style="width:auto;display:flex;gap:10px;align-items:center;cursor:default;box-shadow:none;padding:8px 14px 8px 8px"><span class="tic" style="--c:${col};margin:0;width:34px;height:34px">${icon(ic)}</span><b>${esc(typeName(d.type))}</b>${hintBtn(d.type)}</span>${editing ? '' : `<button class="link" data-act="changeKind">${esc(L('বদলান', 'Change'))}</button>`}</div>
   <form id="addForm" data-submit="addSave" autocomplete="off" novalidate>
@@ -122,7 +122,7 @@ function form() {
     ${true ? fld(s.inst ? L('কিস্তি কোন হিসাব থেকে কাটে?', 'Instalments paid from') : L('শুরুর টাকা কোন হিসাব থেকে গেছে?', 'Opening amount paid from'), `<select name="payFrom">${walletOptions(d.payFrom)}</select>`) : ''}
     ${fld(L('সুদ/মেয়াদের টাকা কোন হিসাবে আসবে?', 'Interest / maturity goes into'), `<select name="payTo">${walletOptions(d.payTo)}</select>`)}
     ${fld(L('মেয়াদ শেষে কী আসবে?', 'At maturity'), `<select name="matPay">${[['both', L('আসল + সুদ', 'Principal + interest')], ['interest', L('শুধু সুদ', 'Interest only')], ['principal', L('শুধু আসল', 'Principal only')]].map(([v, t]) => `<option value="${v}" ${d.matPay === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`)}</div></details>` : ''}
-   ${d.type === 'tbill' ? `<details class="card" open><summary>${esc(L('BO অ্যাকাউন্ট', 'BO account'))}</summary><div style="margin-top:12px">${fld(L('ID ধরন', 'ID type'), idSel(d.idType))}${fld(L('ID নম্বর (BO / BP / Client)', 'ID number'), `<input name="bo" inputmode="numeric" value="${esc(d.bo || '')}">`)}${fld(L('ব্রোকার / DP', 'Broker / DP'), `<input name="broker" value="${esc(d.broker || '')}">`)}${bankPick(d)}</div></details>` : ''}
+   ${DEBT_FUND.includes(d.type) ? `<details class="card" open><summary>${esc(d.type === 'cbond' ? L('BO অ্যাকাউন্ট ও ব্রোকার', 'BO account & broker') : L('হোল্ডিং অ্যাকাউন্ট (BPID / BO / SI ID) ও ডিলার', 'Holding account (BPID / BO / SI ID) & dealer'))}</summary><div style="margin-top:12px">${fld(L('ID ধরন', 'ID type'), idSel(d.idType))}${fld(L('ID নম্বর (BO / BP / Client)', 'ID number'), `<input name="bo" inputmode="numeric" value="${esc(d.bo || '')}">`)}${fld(DEBT_FUND.includes(d.type) && d.type !== 'cbond' ? L('ব্যাংক / প্রাইমারি ডিলার, যার মাধ্যমে কিনেছেন', 'Bank / primary dealer you bought through') : L('ব্রোকার / DP', 'Broker / DP'), `<input name="broker" value="${esc(d.broker || '')}">`)}${bankPick(d)}</div></details>` : ''}
    ${xFields(d.type, editing)}
    <p class="err" id="addErr" role="alert"></p>
    <div class="sticky"><button class="btn block" type="submit">${icon('check')} ${esc(editing ? L('সংরক্ষণ', 'Save') : L('হিসাব যোগ করুন', 'Add account'))}</button></div>
@@ -170,7 +170,7 @@ function build() {
   if (d.type === 'pf') acc.accType = 'single';
   if (d.type === 'mfs' && acc.accType === 'joint') acc.accType = 'single';
   if (s.bond) { acc.bondNos = clean(d.bondNos) || undefined; acc.holder1 = ''; acc.nominee = ''; acc.noms = undefined; acc.tin = false; }
-  if (d.type === 'tbill') Object.assign(acc, { bo: (d.bo || '').trim(), idType: d.idType || 'BO ID', broker: (d.broker || '').trim(), ...(() => { const w = d.boWallet && d.boWallet !== '_x' ? walletRows().find(x => x.a.id === d.boWallet)?.a : null; return w ? { boWallet: w.id, boBank: w.bank || '', boBankNo: w.accNo || '' } : { boWallet: undefined, boBank: d.boWallet === '_x' ? (d.boBank || '').trim() : '', boBankNo: d.boWallet === '_x' ? (d.boBankNo || '').trim() : '' }; })() });
+  if (DEBT_FUND.includes(d.type)) Object.assign(acc, { bo: (d.bo || '').trim(), idType: d.idType || 'BO ID', broker: (d.broker || '').trim(), ...(() => { const w = d.boWallet && d.boWallet !== '_x' ? walletRows().find(x => x.a.id === d.boWallet)?.a : null; return w ? { boWallet: w.id, boBank: w.bank || '', boBankNo: w.accNo || '' } : { boWallet: undefined, boBank: d.boWallet === '_x' ? (d.boBank || '').trim() : '', boBankNo: d.boWallet === '_x' ? (d.boBankNo || '').trim() : '' }; })() });
   acc.payFrom = !s.open && d.payFrom ? d.payFrom : undefined; acc.payTo = !s.open && d.payTo ? d.payTo : undefined; acc.matPay = acc.payTo ? (['both', 'interest', 'principal'].includes(d.matPay) ? d.matPay : 'both') : undefined;
   return { acc, errs };
 }
@@ -260,4 +260,4 @@ function wizard() {
   show();
 }
 
-acts.termPick = el => { const f = el.closest('form'), m = Number(el.dataset.m); if (!f) return; f.ty.value = m >= 12 && m % 12 === 0 ? m / 12 : ''; f.tm.value = m >= 12 && m % 12 === 0 ? '' : m; f.td.value = ''; f.ty.dispatchEvent(new Event('input', { bubbles: true })); };
+acts.termPick = el => { const f = el.closest('form'), dd = Number(el.dataset.dd), m = Number(el.dataset.m); if (!f) return; if (dd) { f.ty.value = ''; f.tm.value = ''; f.td.value = dd; f.ty.dispatchEvent(new Event('input', { bubbles: true })); return; } f.ty.value = m >= 12 && m % 12 === 0 ? m / 12 : ''; f.tm.value = m >= 12 && m % 12 === 0 ? '' : m; f.td.value = ''; f.ty.dispatchEvent(new Event('input', { bubbles: true })); };

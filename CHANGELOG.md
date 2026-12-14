@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.0
+- Design rewritten from scratch: old stylesheets (sti.css, x-*.css) deleted; css/ui.css (tokens, shell, shared components) + css/pages.css (page components). Solid theme colours, 6 accents x light/dark.
+- Wave hero with half-card, filing-tab cards, ticket stubs, notch stack, jar/ring/donut, capsule bars, bookend bottom bar.
+- Treasury bill (days: 91/182/364) and Treasury bond are separate types; bill, bond, sukuk, corporate bond live in the Fund category.
+- Removed the "Recent" section of the add-account picker.
+
 ## 2.0.0
 - New look layer (css/x-look.css): two-tone hero with half-card, solid theme-aware cards, bookend bottom bar with notch "+" button, flat capsule bars.
 - New types: treasury bond (BGTB), sukuk, corporate bond (group "Bonds & sukuk") with eligibility/limit notes and issuer/holding-ID fields.

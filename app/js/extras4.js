@@ -19,10 +19,10 @@ const DEF = {
   ins: [{ k: 'grace', t: ['প্রিমিয়াম দেরির গ্রেস সময় আছে', 'Premium grace period'], s: [['days', ['গ্রেস (দিন)', 'Grace (days)'], N]] },
     { k: 'sum', t: ['বীমার অংক জানা আছে', 'Know the sum assured'], s: [['amt', ['বীমার অংক', 'Sum assured'], N], ['policy', ['পলিসি নম্বর', 'Policy no.'], T]] }],
   bond: [{ k: 'issuer', t: ['ইস্যুকারী ও বন্ডের তথ্য জানা আছে', 'Know the issuer and bond details'], s: [['name', ['ইস্যুকারী / ব্যাংক / কোম্পানি', 'Issuer'], T], ['no', ['বন্ড বা সিরিজ নম্বর', 'Bond / series no.'], T], ['rating', ['ক্রেডিট রেটিং', 'Credit rating'], T]] },
-    { k: 'hold', t: ['যে হিসাব বা ID-তে আছে (SI ID / বন্ড হিসাব) জানা আছে', 'Know the holding ID (SI ID / bond account)'], s: [['id', ['ID / হিসাব নম্বর', 'ID / account no.'], T]] }],
+    { k: 'auc', t: ['নিলাম বা ইস্যুর তারিখ ও কাট-অফ ইল্ড জানা আছে', 'Know the auction/issue date and cut-off yield'], s: [['aucDate', ['নিলামের তারিখ', 'Auction date'], T], ['cutoff', ['কাট-অফ ইল্ড (%)', 'Cut-off yield (%)'], N]] }],
   bank: [{ k: 'fee', t: ['বার্ষিক চার্জ কাটে', 'Yearly maintenance fee'], s: [['amt', ['চার্জ (টাকা)', 'Fee (৳)'], N]] }],
 };
-const group = t => FIX.includes(t) ? 'fix' : ['dps', 'sip'].includes(t) ? 'dps' : t === 'pf' ? 'pf' : t === 'loan' ? 'loan' : ['share', 'mfund'].includes(t) ? 'mkt' : t === 'insurance' ? 'ins' : ['tbond', 'sukuk', 'cbond'].includes(t) ? 'bond' : ['savings', 'current'].includes(t) ? 'bank' : '';
+const group = t => FIX.includes(t) ? 'fix' : ['dps', 'sip'].includes(t) ? 'dps' : t === 'pf' ? 'pf' : t === 'loan' ? 'loan' : ['share', 'mfund'].includes(t) ? 'mkt' : t === 'insurance' ? 'ins' : ['tbill', 'tbond', 'sukuk', 'cbond'].includes(t) ? 'bond' : ['savings', 'current'].includes(t) ? 'bank' : '';
 const OWN = { k: 'own', t: ['যৌথ হিসাব — আমার অংশ', 'Joint account — my share'], s: [['pct', ['আমার অংশ (%)', 'My share (%)'], N]] };
 const defs = t => [...(DEF[group(t)] || []), ...(t === 'loan' ? [] : [OWN])];
 

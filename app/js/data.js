@@ -13,9 +13,8 @@ export const HIDDEN_TYPES = [];                                       // (loans 
 export const LIAB_TYPES = ['loan'];
 export const GROUPS = [
   { id: 'bank', bn: 'ব্যাংক ও প্রতিষ্ঠান', en: 'Banks & institutions', types: ['savings', 'current', 'fdr', 'dps', 'mis', 'double', 'triple', 'sanchaya', 'lumpsum', 'sip', 'postal', 'nbfi', 'prizebond', 'mfs', 'other'] },
-  { id: 'bond', bn: 'বন্ড ও সুকুক', en: 'Bonds & sukuk', types: ['tbond', 'sukuk', 'cbond'] },
-  { id: 'scheme', bn: 'স্কিম', en: 'Schemes', types: ['pension', 'pf', 'insurance'] },
-  { id: 'fund', bn: 'ফান্ড, শেয়ার ও বিল', en: 'Funds, shares & bills', types: ['mfund', 'share', 'tbill'] },
+    { id: 'scheme', bn: 'স্কিম', en: 'Schemes', types: ['pension', 'pf', 'insurance'] },
+  { id: 'fund', bn: 'ফান্ড, শেয়ার, বিল ও বন্ড', en: 'Funds, shares, bills & bonds', types: ['mfund', 'share', 'tbill', 'tbond', 'sukuk', 'cbond'] },
 ];
 export const TYPE_UI = {
   fdr: ['bank', '#5b7cff'], dps: ['repeat', '#ff8a3d'], sip: ['trend', '#19c7a0'], mis: ['drop', '#2fa8ff'], lumpsum: ['coin', '#e9b53a'], mfund: ['fund', '#8b6bff'], share: ['trend', '#19c7a0'],
@@ -50,7 +49,9 @@ export function rows(pid = S.profileId) {
 }
 export const hiddenCount = (pid = S.profileId) => live('accounts').filter(a => a.profileId === pid && HIDDEN_TYPES.includes(a.type)).length;
 /** Everything that is bought through a BO account (BOID) lives in Funds, never in Accounts. */
-export const BO_TYPES = ['mfund', 'share', 'tbill'];
+export const BO_TYPES = ['mfund', 'share', 'tbill', 'tbond', 'sukuk', 'cbond'];
+/** government and company debt held in the fund category: no unit price, fixed income */
+export const DEBT_FUND = ['tbill', 'tbond', 'sukuk', 'cbond'];
 export const isFund = a => BO_TYPES.includes(a.type);
 export const activeRows = () => rows().filter(x => x.a.status !== 'closed');
 export const accRows = () => activeRows().filter(x => !isFund(x.a) && !LIAB_TYPES.includes(x.a.type));
@@ -165,11 +166,11 @@ export const last4 = a => { const s = String(a.accNo || '').replace(/\s/g, ''); 
 export function bankBadge(a, cls = '') {
   const b = brandOf(instOf(a)), lg = (settings().bankLogos || {})[b.key], img = lg || a.pic;
   if (img) return `<span class="bk ${cls}" style="--b1:${b.a};--b2:${b.b}"><img src="${img}" alt=""></span>`;
-  if (['mfund', 'share', 'tbill'].includes(a.type) && !(settings().bankColors || {})[b.key]) return `<span class="bk ${cls} fi" style="--b1:#8b6cff;--b2:#4b34c9">${icon(a.type === 'share' ? 'trend' : a.type === 'tbill' ? 'doc' : 'fund')}</span>`;
+  if (BO_TYPES.includes(a.type) && !(settings().bankColors || {})[b.key]) return `<span class="bk ${cls} fi" style="--b1:#8b6cff;--b2:#4b34c9">${icon(a.type === 'share' ? 'trend' : DEBT_FUND.includes(a.type) ? 'doc' : 'fund')}</span>`;
   return `<span class="bk ${cls}" style="--b1:${b.a};--b2:${b.b}">${b.mono}</span>`;
 }
 /** the institution an account sits under: a fund/share sits under its brokerage (the BO holder), anything else under its bank */
-export const instOf = a => (['mfund', 'share', 'tbill'].includes(a?.type) ? (a.broker || a.bank) : a?.bank) || '';
+export const instOf = a => (BO_TYPES.includes(a?.type) ? (a.broker || a.bank) : a?.bank) || '';
 export const bankShort = name => { const p = String(name || '').split('/').map(s => s.trim()).filter(Boolean); return (getLang() === 'bn' ? p[0] : p[p.length - 1]) || ''; };
 
 /** One-time move: bank "SIP" and "Lump sum" entries become mutual-fund holdings (banks have no SIP / lump sum). Nothing is deleted. */

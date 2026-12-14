@@ -16,7 +16,7 @@
 | `app/js/dse.js`, `rates.js`, `weather.js` | daily prices / rates / weather |
 | `app/js/holidays.js` | Bangladesh bank holidays and next-working-day logic |
 | `app/js/pages/` | one file per screen (home, detail, charts, calendar, settings …) |
-| `app/css/sti.css` | base theme · `app/css/x-*.css` newer layers (kit, home, detail, forms, other, pages) |
+| `app/css/ui.css`, `app/css/pages.css` | the whole design system: tokens + shell + shared components, then page components |
 | `tools/` | `check.mjs` (parse all modules), `stamp.mjs` (cache version), `clean.mjs` |
 
 ## Theming
