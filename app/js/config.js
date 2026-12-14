@@ -52,11 +52,14 @@ export const TYPES = {
   current:  { kind: 'open',     tax: 'bank',     excise: true,  freq: 'halfyearly', compound: true },
   mfs:      { kind: 'open',     tax: 'none',     excise: false, freq: 'yearly',   compound: false },
   pf:       { kind: 'inst',     tax: 'none',     excise: false, freq: 'yearly',   compound: true },
+  tbond:    { kind: 'lump',     tax: 'bank',     excise: false, freq: 'halfyearly', compound: false },
+  sukuk:    { kind: 'lump',     tax: 'bank',     excise: false, freq: 'maturity', compound: true },
+  cbond:    { kind: 'lump',     tax: 'bank',     excise: false, freq: 'halfyearly', compound: true },
   loan:     { kind: 'loan',     tax: 'none',     excise: false, freq: 'monthly',  compound: true },
   other:    { kind: 'lump',     tax: 'bank',     excise: true,  freq: 'maturity', compound: true },
 };
 export const HIDDEN_TYPES = ['triple', 'lumpsum', 'sip', 'nbfi', 'postal', 'other'];   // kept only so old records still open
-export const TYPE_ORDER = ['fdr', 'lumpsum', 'mis', 'double', 'triple', 'dps', 'sip', 'mfund', 'share', 'sanchaya', 'postal', 'savings', 'current', 'tbill', 'prizebond', 'nbfi', 'insurance', 'pension', 'pf', 'mfs', 'loan', 'other'];
+export const TYPE_ORDER = ['fdr', 'lumpsum', 'mis', 'double', 'triple', 'dps', 'sip', 'mfund', 'share', 'sanchaya', 'postal', 'savings', 'current', 'tbill', 'tbond', 'sukuk', 'cbond', 'prizebond', 'nbfi', 'insurance', 'pension', 'pf', 'mfs', 'loan', 'other'];
 
 // Excise duty on bank/FI account balance (highest balance during the year).
 // FY 2026-27, effective 1 July 2026 (verified against the revised-rate summary

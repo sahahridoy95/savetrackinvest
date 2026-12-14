@@ -117,7 +117,7 @@ test('DPS: next instalment skips one already marked paid; an unpaid past one is 
 });
 
 /* ---- random / property checks (a fixed seed, so a failure can be repeated) ---- */
-import { trueCost, dueDate } from '../app/js/calc.js';
+import { trueCost, dueDate, solveInstalment, growthMonths } from '../app/js/calc.js';
 import { parseNum, addMonths } from '../app/js/util.js';
 const rnd = (() => { let s = 20261212; return () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296; })();
 
@@ -152,4 +152,11 @@ test('true loan cost: no fee equals the stated rate; a fee raises it', () => {
   near(trueCost(P, emi, n, 0), (Math.pow(1 + i, 12) - 1) * 100, 0.01);
   assert.ok(trueCost(P, emi, n, 2000) > trueCost(P, emi, n, 0));
   assert.equal(trueCost(P, 0, n, 0), null);
+});
+test('target DPS: the solved instalment reaches the target (within one instalment of rounding)', () => {
+  const t = 1000000, y = 5, rate = 9, N = 60, e = solveInstalment(t, rate, { y }, 'quarterly');
+  assert.ok(e > 0 && e * N < t, 'deposits are below the target');
+  let s = 0; for (let k = 0; k < N; k++) s += growthMonths(rate, N - k, 'quarterly');
+  assert.ok(e * s >= t && (e - 1) * s < t, 'smallest whole-taka instalment that reaches the target');
+  assert.equal(solveInstalment(0, rate, { y }, 'quarterly'), 0);
 });

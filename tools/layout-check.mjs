@@ -25,7 +25,7 @@ for (const w of widths) {
   if (await p.$('[data-act=introNext]')) { await p.waitForTimeout(2800); for (let i = 0; i < 3; i++) await p.click('[data-act=introNext]'); }
   await p.waitForSelector('[data-act=authMode]'); await p.click('[data-act=authMode][data-m=signup]');
   await p.fill('input[name=u]', 'layouttest'); await p.fill('input[name=e]', 'l@example.com'); await p.fill('input[name=p]', 'Abcd123!x'); await p.fill('input[name=p2]', 'Abcd123!x');
-  await p.click('form[data-submit=auth] button[type=submit]'); await p.waitForSelector('#sheet [data-act=closeSheet]'); await p.click('#sheet [data-act=closeSheet]'); await p.waitForTimeout(600);
+  await p.click('form[data-submit=auth] button[type=submit]'); await p.waitForSelector('#sheet [data-act=closeSheet]'); await p.click('#sheet .sh-box [data-act=closeSheet]'); await p.waitForTimeout(600);
   await p.fill('input[name=n]', 'Test'); await p.click('form[data-submit=firstProf] button[type=submit]'); await p.waitForTimeout(1500);
   for (let i = 0; i < 3; i++) await p.click('[data-act=introNext]', { timeout: 1500 }).catch(() => {});
   await p.click('[data-act=demoAdd]', { timeout: 2500 }).catch(() => console.log('no demo button')); await p.waitForTimeout(1500);

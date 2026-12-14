@@ -29,6 +29,12 @@ export function maturityOf(start, term) {
   const { months, days } = termParts(term);
   return addDays(addMonths(start, months), days);
 }
+/** Monthly instalment that reaches `target` (before tax) after `term` at `ratePct`, credited per `freq`: rounded up to a whole taka. */
+export function solveInstalment(target, ratePct, term, freq) {
+  const N = instCount(term); let s = 0;
+  for (let k = 0; k < N; k++) s += growthMonths(ratePct, N - k, freq);
+  return target > 0 && s > 0 ? Math.ceil(target / s) : 0;
+}
 /** Number of monthly installments for DPS/SIP/EMI (whole months, min 1). */
 export function instCount(term = {}) {
   const { months, days } = termParts(term);

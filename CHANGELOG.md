@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0
+- New look layer (css/x-look.css): two-tone hero with half-card, solid theme-aware cards, bookend bottom bar with notch "+" button, flat capsule bars.
+- New types: treasury bond (BGTB), sukuk, corporate bond (group "Bonds & sukuk") with eligibility/limit notes and issuer/holding-ID fields.
+- DPS: optional target amount solves the monthly instalment (calc.solveInstalment).
+- Certificate check: compare the bank certificate's maturity amount with the app's figure (More tab).
+
 ## 1.9.0
 - Withdraw part of a fixed deposit (split into closed clone + reduced original; wallet credit and early-close rules apply to the clone).
 - Shared press/focus/shadow tokens.

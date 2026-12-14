@@ -40,7 +40,7 @@ const TN = {
   lumpsum: ['লাম্প সাম', 'Lump sum'], double: ['টার্ম বেনিফিট স্কিম', 'Term benefit scheme'], triple: ['ট্রিপল বেনিফিট', 'Triple benefit'],
   sanchaya: ['সঞ্চয়পত্র', 'Savings certificate'], postal: ['ডাকঘর সঞ্চয়', 'Post office savings'], savings: ['সঞ্চয়ী হিসাব', 'Savings account'],
   current: ['চলতি হিসাব', 'Current account'], pension: ['পেনশন স্কিম', 'Pension scheme'], insurance: ['বীমা', 'Insurance'],
-  nbfi: ['নন-ব্যাংক জমা', 'Non-bank deposit'], tbill: ['ট্রেজারি বিল/বন্ড', 'Treasury bill/bond'], prizebond: ['প্রাইজ বন্ড', 'Prize bond'], other: ['অন্যান্য', 'Other'],
+  nbfi: ['নন-ব্যাংক জমা', 'Non-bank deposit'], tbill: ['ট্রেজারি বিল/বন্ড', 'Treasury bill/bond'], tbond: ['ট্রেজারি বন্ড (BGTB)', 'Treasury bond (BGTB)'], sukuk: ['সুকুক (ইসলামি বন্ড)', 'Sukuk (Islamic bond)'], cbond: ['কর্পোরেট বন্ড / ডিবেঞ্চার', 'Corporate bond / debenture'], prizebond: ['প্রাইজ বন্ড', 'Prize bond'], other: ['অন্যান্য', 'Other'],
   loan: ['ঋণ', 'Loan'], mfs: ['মোবাইল ব্যাংকিং (MFS)', 'Mobile banking (MFS)'], pf: ['প্রভিডেন্ট ফান্ড', 'Provident fund'], mfund: ['মিউচুয়াল ফান্ড', 'Mutual fund'], share: ['শেয়ার', 'Shares'],
 };
 export const typeName = k => (TN[k] ? TN[k][lang === 'bn' ? 0 : 1] : k);
