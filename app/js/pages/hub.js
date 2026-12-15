@@ -19,7 +19,7 @@ import '../util.js';
 const GICON = { bank: ['bank', '#5b7cff'], scheme: ['umbrella', '#18c0d6'], fund: ['fund', '#8b6bff'] };
 const groupData = () => GROUPS.map(g => { const xs = activeRows().filter(x => g.types.includes(x.a.type)), by = {}; xs.forEach(x => { by[x.a.type] = (by[x.a.type] || 0) + (nowOf(x).value || 0); }); return { g, n: xs.length, v: xs.reduce((s, x) => s + (nowOf(x).value || 0), 0), by }; }).filter(d => d.n);
 /* group deck card: a coloured, differently-shaped card per group; solid deep colours so white text always reads */
-const DEEP = { '#5b7cff': ['#4a68f0', '#2d44c0'], '#18c0d6': ['#0f9bb0', '#0a6f82'], '#8b6bff': ['#7650f0', '#4f2fc2'], '#12b886': ['#0f9c70', '#087352'], '#7048e8': ['#6339d8', '#43229e'], '#5c7cfa': ['#4a68f0', '#2d44c0'], '#7d8aa0': ['#66738a', '#434e63'] };
+const DEEP = { '#5b7cff': ['#4259c4', '#2c3b8a'], '#18c0d6': ['#12808f', '#0b5662'], '#8b6bff': ['#6a4cc2', '#46318c'], '#12b886': ['#14805f', '#0b5843'], '#7048e8': ['#5d40b4', '#3f2b7e'], '#5c7cfa': ['#4259c4', '#2c3b8a'], '#7d8aa0': ['#5f6c82', '#414c60'] };
 let gi = 0;
 const grp = (ic, col, title, count, total, bar, act, to, note) => { const [c1, c2] = DEEP[col] || [col, col], n = gi++ % 4, pc = typeof bar === 'number' ? Math.round(bar * 100) : null;
   return `<button class="gcd s${n}" style="--a:${c1};--b:${c2}" data-act="${esc(act || 'go')}" data-to="${esc(to)}"><span class="gi">${icon(ic)}</span><span class="gt"><b>${esc(title)}</b><small>${esc(count)}</small></span><span class="gm">${esc(fmtMoney(Math.round(total)))}</span>${pc !== null ? `<span class="gb"><i style="width:${Math.max(3, pc)}%"></i></span>` : ''}${note ? `<small class="gn">${esc(note)}</small>` : ''}</button>`; };

@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.3.0
+- Themes fixed: CSS used accent names slate/gold/rose while Settings stores ash/sand/ruby, so three themes never applied. Each theme now sets a complete palette (neutrals, accent, hero, dock, status) for light and dark.
+- Calmer palette (no lime highlight), vertical hero gradient (no seam under the top bar), gradient '+' button, darker card faces, readable badges (--on-bad), removed page mascots.
+
 ## 3.2.1
 - Assets and Liabilities hubs: group deck of coloured gradient cards with alternating corner shapes and share/ratio bars (replaces the plain list).
 

@@ -1,5 +1,4 @@
 // Entry: boot, router, shell (header + tabs), delegated events, lock, updates.
-import { emo } from './faces.js';
 import { fixLogos, fixColors } from './translit.js';
 import { autoRules, autoHolidays, initPull, dropMini, initMini, initOffline } from './extras2.js';
 import { refreshWeather } from './weather.js';
@@ -46,14 +45,6 @@ import { initUpdates, whatsNewOnce } from './update.js';
 const MAIN = ['home', 'assets', 'liabs', 'accounts', 'funds', 'cards', 'loans', 'lends', 'borrows', 'menu', 'settings'];
 const TAB = { dev: 'menu', accounts: 'assets', archive: 'assets', pstmt: 'assets', funds: 'assets', lends: 'assets', cards: 'liabs', loans: 'liabs', borrows: 'liabs', settings: 'menu' };            // which bottom tab stays lit on a sub-page
 const CRUMB = { accounts: ['assets', 'সম্পদ', 'Assets'], funds: ['assets', 'সম্পদ', 'Assets'], cards: ['liabs', 'দায়', 'Liabilities'], loans: ['liabs', 'দায়', 'Liabilities'], borrows: ['liabs', 'দায়', 'Liabilities'], pstmt: ['assets', 'সম্পদ', 'Assets'], lends: ['assets', 'সম্পদ', 'Assets'] };
-const PEEK = {
-  backup: ['shield', 'আপনার ডেটা আমি আগলে রাখি', 'I keep your data safe'], security: ['shield', 'লক ঠিক রাখুন, নিশ্চিন্তে থাকুন', 'Keep the lock on and relax'],
-  settings: ['fix', 'নিজের মতো সাজিয়ে নিন', 'Make it yours'], tax: ['write', 'করের হিসাব আমি টুকে রাখছি', 'I am noting down your tax'],
-  nominee: ['write', 'দরকারি তথ্য গুছিয়ে লিখছি', 'Writing everything down neatly'], navs: ['count', 'ফান্ডের দাম গুনে নিই', 'Counting your fund prices'],
-  need: ['think', 'কোনটা ভাঙলে ক্ষতি কম, ভাবছি…', 'Thinking what is cheapest to break…'],
-  archive: ['search', 'পুরোনো হিসাব খুঁজে দেখুন', 'Look through old accounts'],
-};
-const peek = n => { const k = PEEK[n]; return k ? `<div class="pg-peek">${emo(k[0], 56)}<p class="mut sm">${esc(L(k[1], k[2]))}</p></div>` : ''; };
 const PAGES = {
   home: Home, calendar: Calendar, assets: Hub.Assets, liabs: Hub.Liabs, loans: Hub.Loans, lends: People.Lends, borrows: People.Borrows, pstmt: People.Pstmt, search: SearchP.Search, person: People.Person, accounts: Accounts, funds: Funds.Funds, navs: Funds.Navs, menu: More.Menu, add: Add, edit: Add, a: Detail, tax: Tax, nominee: Nominee, need: Need,
   archive: More.Archive, backup: More.Backup, security: More.Backup, settings: More.Settings, profiles: More.Profiles, records: More.Records, about: More.About, dev: More.Dev, chart: Charts, cards: Cards.Cards, card: Cards.Card,
@@ -113,7 +104,7 @@ function render() {
   hideAuth();
   const mod = PAGES[route.name]; dropMini(); document.getElementById('app').dataset.pg = route.name;
   const out = mod.html(route.id), key = route.name + '/' + route.id, fresh = key !== lastKey; lastKey = key;
-  root.innerHTML = header() + `<main class="page${fresh ? ' stg' : ''}" style="${fresh ? '' : 'animation:none'}">${peek(route.name)}${crumb()}${out.body}</main>`  + (MAIN.includes(route.name) ? dock() : '');
+  root.innerHTML = header() + `<main class="page${fresh ? ' stg' : ''}" style="${fresh ? '' : 'animation:none'}">${crumb()}${out.body}</main>`  + (MAIN.includes(route.name) ? dock() : '');
   const t = $('#pgTitle'); if (t) t.textContent = out.title || '';
   document.title = (out.title ? out.title + ' · ' : '') + 'Save, Track, & Invest';
   document.querySelectorAll('main .hero, main .today').forEach(h => { if (!h.querySelector(':scope>.hpl')) h.insertAdjacentHTML('afterbegin', '<i class="hpl"></i><i class="hgl"></i>'); h.classList.add('hpat'); h.querySelectorAll(':scope>.big').forEach(b => b.classList.add('ser')); });

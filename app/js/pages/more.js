@@ -94,7 +94,7 @@ acts.doLock = () => lockNow();
 acts.doLogout = async () => { if (await confirmSheet({ title: L('লগআউট করবেন?', 'Log out?'), text: L('তথ্য মুছবে না। আবার পিন দিয়ে ঢুকতে হবে।', 'Data stays. You will need your PIN again.'), ok: L('লগআউট', 'Log out') })) logout(); };
 
 /* ---------------- Settings ---------------- */
-const ACC = { emerald: ['সবুজ বাংলা', 'Green Bangla', 'linear-gradient(135deg,#9bf5d3,#0fa578)'], sapphire: ['সাগর', 'Ocean', 'linear-gradient(135deg,#b4c6ff,#3d62e8)'], violet: ['বেগুনি', 'Violet', 'linear-gradient(135deg,#d9ccff,#6d3fe0)'], ash: ['সুরমা', 'Surma', 'linear-gradient(135deg,#d4d7db,#5b6068)'], sand: ['বালুকা', 'Sand', 'linear-gradient(135deg,#ffd2a6,#F4A261)'], ruby: ['চুনি', 'Ruby', 'linear-gradient(135deg,#ff9aa3,#E63946)'] };
+const ACC = { emerald: ['সবুজ বাংলা', 'Green Bangla', 'linear-gradient(135deg,#bfe9d9,#13795c)'], sapphire: ['সাগর', 'Ocean', 'linear-gradient(135deg,#c9d1ff,#3b4fc9)'], violet: ['বেগুনি', 'Violet', 'linear-gradient(135deg,#dcd3fb,#5d3fc7)'], ash: ['সুরমা', 'Surma', 'linear-gradient(135deg,#d3d9e3,#3b4a63)'], sand: ['বালুকা', 'Sand', 'linear-gradient(135deg,#f3e0b0,#9a6a12)'], ruby: ['চুনি', 'Ruby', 'linear-gradient(135deg,#f6c6d4,#b8305d)'] };
 /* give each section heading of a page a small round icon (grouped look) */
 const ICS = [[/টুলস|Tools/, 'check'], [/দেখতে|Look & feel/, 'sliders'], [/কাজ ও নিয়ম|Work & rules/, 'check'], [/নিরাপত্তা|Security/, 'shield'], [/তথ্য|Data/, 'doc'], [/সহায়তা|Help/, 'bell'], [/ইনস্টল|Install/, 'upload']];
 const iconHeads = html => html.replace(/<div class="sec"><h3>([^<]*)<\/h3><\/div>/g, (m, t) => { const h = ICS.find(([r]) => r.test(t)); return h ? `<div class="sec"><h3><span class="shi">${icon(h[1])}</span>${t}</h3></div>` : m; });
