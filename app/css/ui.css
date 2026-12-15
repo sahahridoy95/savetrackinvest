@@ -231,10 +231,10 @@ html[data-scheme=dark] .card.file::before{color:var(--ac)}
 .ifr+.ifr{border-top:1px solid var(--line)}
 .ifn{flex:1;min-width:0}.ifn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ifn small{display:block;color:var(--mut)}.ifa{flex:none;font-weight:700}
 /* icon tile / logo tile */
-.tic{width:44px;height:44px;flex:none;border-radius:var(--r2);display:grid;place-items:center;background:var(--c,var(--ac));color:#fff;overflow:hidden}
+.tic{width:44px;height:44px;flex:none;border-radius:var(--r2);display:grid;place-items:center;background:var(--ac-l);color:var(--ac-d);overflow:hidden}
 .tic .ic{width:22px;height:22px}.tic img{width:100%;height:100%;object-fit:contain;background:#fff}
 .tic .ini,.itl{font-weight:800;font-size:1.1rem}
-.itl{width:40px;height:40px;flex:none;border-radius:var(--r2);display:grid;place-items:center;background:var(--c,var(--ac));color:#fff}
+.itl{width:40px;height:40px;flex:none;border-radius:var(--r2);display:grid;place-items:center;background:var(--ac-l);color:var(--ac-d)}
 .bk{width:44px;height:44px;flex:none;border-radius:var(--r2);display:grid;place-items:center;background:linear-gradient(145deg,var(--b1,var(--ac)),var(--b2,var(--ac-d)));color:#fff;overflow:hidden}
 .bk img{width:100%;height:100%;object-fit:contain;background:#fff}
 .bk.sm{width:36px;height:36px;border-radius:var(--r3)}

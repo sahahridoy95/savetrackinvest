@@ -94,7 +94,7 @@ submits.forgotGo = async f => {
 
 /* ----- who is this for? (first run, or no remembered profile) ----- */
 export function createProfile(name, extra = {}) {
-  const rec = put('profiles', { id: newId(), c: Date.now(), name: name.trim(), lang: getLang(), theme: 'emerald', mode: 'light', hasTin: true, ...extra });
+  const rec = put('profiles', { id: newId(), c: Date.now(), name: name.trim(), lang: getLang(), theme: 'sapphire', mode: 'light', hasTin: true, ...extra });
   return rec;
 }
 export function pickProfile() {

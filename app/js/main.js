@@ -56,7 +56,7 @@ export function applyLook() {
   const p = profileById(S.profileId), d = dev.get(), h = document.documentElement;
   const accents = ['emerald', 'sapphire', 'violet', 'ash', 'sand', 'ruby'];
   let kept = null; try { kept = JSON.parse(localStorage.getItem('sti_look') || 'null'); } catch { /* ignore */ }
-  const th = p ? (p.theme === 'slate' ? 'ash' : p.theme) : kept?.a; h.dataset.accent = accents.includes(th) ? th : 'emerald';
+  const th = p ? (p.theme === 'slate' ? 'ash' : p.theme) : kept?.a; h.dataset.accent = accents.includes(th) ? th : 'sapphire';
   const mode = p ? (p.mode || 'light') : (kept ? (kept.b === 'on' ? 'black' : kept.s) : 'light');
   h.dataset.scheme = mode === 'dark' || mode === 'black' || (mode === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; h.dataset.black = mode === 'black' ? 'on' : '';
   { const mo = new Date().getMonth() + 1; h.dataset.season = mo >= 6 && mo <= 9 ? 'rain' : mo === 12 || mo <= 2 ? 'winter' : 'summer'; }
