@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.2.1
+- Assets and Liabilities hubs: group deck of coloured gradient cards with alternating corner shapes and share/ratio bars (replaces the plain list).
+
 ## 3.2.0
 - Charts page: range chips, tap tooltip with dotted drop line, hatched estimate bars, month switcher, day-grouped items.
 - Misc page: profile hero card + varied tiles; lock screen with curved header; dual-tone header on Cards; financial-health score gauge on Home Insights.

@@ -554,3 +554,16 @@ input.tk{width:auto}
 .gauge.ok .chp{background:var(--ok-l);color:var(--ok)}.gauge.warn .chp{background:var(--warn-l);color:var(--warn)}.gauge.bad .chp{background:var(--bad-l);color:var(--bad)}
 .qb i{position:relative}.qb i u{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--bad);color:#fff;font:700 .68rem/20px var(--font);text-align:center;text-decoration:none}
 .flg{gap:var(--s1)}.flg span{padding:2px 6px;white-space:nowrap;font-size:.62rem}
+
+/* ---------- hub group deck: one coloured card per group, shapes alternate ---------- */
+.gdeck{display:grid;gap:var(--s3)}
+.gcd{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"i t" "m m" "b b" "n n";align-items:center;gap:var(--s2) var(--s3);width:100%;padding:var(--s4);text-align:left;color:#fff;background:linear-gradient(150deg,var(--a),var(--b));border-radius:var(--r1);box-shadow:var(--sh1);overflow:hidden}
+.gcd::after{content:"";position:absolute;right:-34px;top:-34px;width:120px;height:120px;border-radius:50%;background:var(--a);pointer-events:none}
+.gcd>*{position:relative;z-index:1}
+.gcd.s0{border-radius:var(--r1) var(--r1) 48px var(--r1)}.gcd.s1{border-radius:var(--r1) 48px var(--r1) var(--r1)}.gcd.s2{border-radius:48px var(--r1) var(--r1) var(--r1)}.gcd.s3{border-radius:var(--r1) var(--r1) var(--r1) 48px}
+.gcd:active{transform:scale(.98)}
+.gi{grid-area:i;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;color:var(--b)}.gi svg{width:22px;height:22px}
+.gt{grid-area:t;display:flex;flex-direction:column;min-width:0;padding-right:var(--s5)}.gt b{font-size:var(--fs-md);overflow-wrap:anywhere}.gt small{color:#fff;opacity:.9}
+.gm{grid-area:m;font-size:var(--fs-xl);font-weight:800;overflow-wrap:anywhere}
+.gb{grid-area:b;display:block;height:8px;border-radius:4px;background:var(--b)}.gb i{display:block;height:100%;border-radius:4px;background:#fff}
+.gn{grid-area:n;color:#fff;font-size:var(--fs-xs)}
