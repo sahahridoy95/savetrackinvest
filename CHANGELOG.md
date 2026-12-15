@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.2.0
+- Charts page: range chips, tap tooltip with dotted drop line, hatched estimate bars, month switcher, day-grouped items.
+- Misc page: profile hero card + varied tiles; lock screen with curved header; dual-tone header on Cards; financial-health score gauge on Home Insights.
+- Fixed Settings section headings squeezed to 22px; removed duplicate entry points (Add/Search from Home quick row; Calendar/Records from Misc).
+
 ## 3.1.0
 - Home split into Overview / To do / Insights pill tabs with a quick-action row; wealth trend moved to a wave card.
 - Wealth ladder, allocation donut (inverse card), detail-page pager/actions/milestone fixes; missing icons fixed (calendar, filter).

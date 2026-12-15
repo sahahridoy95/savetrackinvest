@@ -1,7 +1,7 @@
 // Chart pages: every graph opens on its own page, where it can be tapped / dragged. The Home screen only shows quiet summary cards.
 import { L, fmtMoney, fmtShort, fmtNum, fmtDate, typeName } from '../i18n.js';
 import { esc, todayISO } from '../util.js';
-import { acts, $ } from '../ui.js';
+import { acts, $, icon } from '../ui.js';
 import { activeRows, totals, history, accTitle, alerts, typeUI } from '../data.js';
 import { donut } from './home.js';
 import { liabParts, liabHistory } from './hub.js';
@@ -11,7 +11,6 @@ import { rerender } from '../main.js';
 const FULL = [['জানুয়ারি', 'January'], ['ফেব্রুয়ারি', 'February'], ['মার্চ', 'March'], ['এপ্রিল', 'April'], ['মে', 'May'], ['জুন', 'June'], ['জুলাই', 'July'], ['আগস্ট', 'August'], ['সেপ্টেম্বর', 'September'], ['অক্টোবর', 'October'], ['নভেম্বর', 'November'], ['ডিসেম্বর', 'December']];
 const SHORT = [['জানু', 'Jan'], ['ফেব্রু', 'Feb'], ['মার্চ', 'Mar'], ['এপ্রিল', 'Apr'], ['মে', 'May'], ['জুন', 'Jun'], ['জুলাই', 'Jul'], ['আগস্ট', 'Aug'], ['সেপ্টে', 'Sep'], ['অক্টো', 'Oct'], ['নভে', 'Nov'], ['ডিসে', 'Dec']];
 let months = 12, sel = null, selT = null;
-const tabs = (cur, list) => `<div class="seg" style="margin-bottom:12px">${list.map(([k, t]) => `<button data-act="chTab" data-k="${k}" class="${String(cur) === String(k) ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>`;
 
 /* ----- today / tomorrow / day after: sits under the wealth line, where the card had empty room ----- */
 function soonBand() {
@@ -32,25 +31,30 @@ function wealth() {
   const hasL = dl.some(v => v > 0), n = pts.length - 1, a = net[0], b = net[n], diff = b - a, pc = a > 0 ? diff / a * 100 : 0;
   const LN = [['#2f7df6', L('মোট সম্পদ', 'Assets'), pts.map(p => p.v)], ...(hasL ? [['#e8590c', L('মোট দায়', 'Liabilities'), dl], ['#12b76a', L('নেট (সম্পদ − দায়)', 'Net (assets − liabilities)'), net]] : [])];
   const dots = (c, vs) => vs.map((v, i) => i % Math.max(1, Math.round(vs.length / 12)) === 0 || i === n ? `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.4" fill="${c}"/>` : '').join('');
-  const data = pts.map((p, i) => [p.d, Math.round(p.v), Math.round(dl[i]), Math.round(net[i]), X(i)]);
+  const data = pts.map((p, i) => [p.d, Math.round(p.v), Math.round(dl[i]), Math.round(net[i]), X(i), Y(p.v), Y(dl[i]), Y(net[i])]);
   const step = (() => { const raw = span / 3, m = 10 ** Math.floor(Math.log10(raw || 1)), f = raw / m; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * m; })(), ticks = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-6; v += step) ticks.push(v);
   const grid = ticks.map(v => `<line x1="0" x2="${W}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--mut)" stroke-opacity=".28" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>`).join(''), glab = ticks.map(v => `<em style="top:${(Y(v) / H * 100).toFixed(1)}%">${esc(fmtShort(v))}</em>`).join('');
   const legend = LN.map(([c, t]) => `<span><i style="background:${c}"></i>${esc(t)}</span>`).join('');
-  return { title: L('সম্পদের গতি', 'Wealth over time'), body: `  <div class="card cwealth"><div class="chv"><b id="cvV">${esc(fmtMoney(Math.round(hasL ? b : pts[n].v)))}</b><small id="cvD">${esc(hasL ? L('নেট সম্পদ · আজ', 'Net worth · today') : L('আজ', 'Today'))}</small></div>
-  <div class="gw"><div class="gl">${glab}</div><svg class="bigspark tl" id="bigspark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-hasl="${hasL ? 1 : 0}" data-pts='${esc(JSON.stringify(data))}'>${grid}${zero}${LN.map(([c, , vs]) => `<path d="${path(vs)}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`).join('')}${LN.map(([c, , vs]) => dots(c, vs)).join('')}<line id="cvX" x1="0" x2="0" y1="4" y2="${H - 8}" stroke="var(--tx)" stroke-opacity=".5" style="opacity:0"/></svg></div>
-  <div class="tl3" id="cvL">${legend}</div>
-  <div class="tcrow"><span class="mut sm">${esc(L('আঙুল টেনে যেকোনো মাসের মান দেখুন', 'Drag along the lines to see any month'))}</span></div>
-  <div class="chg ${diff >= 0 ? 'up' : 'dn'}"><span>${esc(L('এই সময়ে পরিবর্তন', 'Change in this period'))}</span><b>${diff >= 0 ? '+' : '−'}${esc(fmtMoney(Math.round(Math.abs(diff))))}${a > 0 ? ` · ${esc(fmtNum(Math.abs(pc).toFixed(0)))}%` : ''}</b></div>
-  ${(() => { const dInv = (pts[n].inv || 0) - (pts[0].inv || 0), dGain = (pts[n].v - (pts[n].inv || 0)) - (pts[0].v - (pts[0].inv || 0)), dDebt = dl[0] - dl[n]; if (!(pts.length > 1)) return ''; const sg = v => (v >= 0 ? '+' : '−') + fmtMoney(Math.round(Math.abs(v))); return `<div class="chg-b mut sm" style="margin-top:6px">${esc(L('এর মধ্যে: ', 'Of which: '))}${esc(L('নিজের জমা ', 'money you added '))}<b>${esc(sg(dInv))}</b> · ${esc(L('সুদ/লাভ ', 'interest & gains '))}<b>${esc(sg(dGain))}</b>${hasL ? ` · ${esc(L('ঋণ কমেছে ', 'debt paid down '))}<b>${esc(sg(dDebt))}</b>` : ''}</div>`; })()}
-  ${soonBand()}</div>${hasL ? splitChart(pts, dl) : ''}${(() => { const lb = liabParts(); return lb.total ? netCard(pts[n].v, lb.total) : ''; })()}`,
+  const chips = [3, 6, 12, 24].map(k => `<button data-act="chTab" data-k="${k}" class="${months === k ? 'on' : ''}">${esc(k === 12 ? L('১ বছর', '1Y') : k === 24 ? L('২ বছর', '2Y') : L(fmtNum(k) + ' মাস', k + 'M'))}</button>`).join('');
+  const flag = i => `<span>${esc(fmtDate(pts[i].d))}</span>`, md = Math.round(n / 2);
+  const chp = `<span class="chp ${diff >= 0 ? 'up' : 'dn'}">${diff >= 0 ? '▲ +' : '▼ −'}${esc(fmtMoney(Math.round(Math.abs(diff))))}${a > 0 ? ` · ${esc(fmtNum(Math.abs(pc).toFixed(0)))}%` : ''}</span>`;
+  const mk = LN.map(([c]) => `<circle r="4.6" fill="${c}" stroke="var(--card)" stroke-width="2"/>`).join('');
+  const dInv = (pts[n].inv || 0) - (pts[0].inv || 0), dGain = (pts[n].v - (pts[n].inv || 0)) - (pts[0].v - (pts[0].inv || 0)), dDebt = dl[0] - dl[n], sg = v => (v >= 0 ? '+' : '−') + fmtMoney(Math.round(Math.abs(v)));
+  const parts = pts.length > 1 ? `<div class="mini3"><div><small>${esc(L('নিজের জমা', 'You added'))}</small><b>${esc(sg(dInv))}</b></div><div><small>${esc(L('সুদ/লাভ', 'Interest & gains'))}</small><b>${esc(sg(dGain))}</b></div>${hasL ? `<div><small>${esc(L('ঋণ কমেছে', 'Debt paid'))}</small><b>${esc(sg(dDebt))}</b></div>` : ''}</div>` : '';
+  return { title: L('সম্পদের গতি', 'Wealth over time'), body: `<div class="seg light rng">${chips}</div>
+  <div class="card dual"><div class="dt"><small id="cvD">${esc(hasL ? L('নেট সম্পদ · আজ', 'Net worth · today') : L('আজ', 'Today'))}</small><b id="cvV">${esc(fmtMoney(Math.round(hasL ? b : pts[n].v)))}</b>${chp}</div>
+  <div class="db"><div class="gw"><div class="gl">${glab}</div><svg class="bigspark tl" id="bigspark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-hasl="${hasL ? 1 : 0}" data-pts='${esc(JSON.stringify(data))}'>${grid}${zero}${LN.map(([c, , vs]) => `<path d="${path(vs)}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`).join('')}${LN.map(([c, , vs]) => dots(c, vs)).join('')}<line id="cvX" x1="0" x2="0" y1="4" y2="${H - 8}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2 4" stroke-linecap="round" style="opacity:0"/><g id="cvM" style="opacity:0">${mk}</g></svg></div>
+  <div class="flg">${flag(0)}${flag(md)}${flag(n)}</div>
+  <div class="tl3" id="cvL">${legend}</div><p class="mut sm tcrow">${esc(L('আঙুল টেনে যেকোনো মাসের মান দেখুন', 'Drag along the lines to see any month'))}</p></div></div>
+  ${parts}${soonBand()}${hasL ? splitChart(pts, dl) : ''}${(() => { const lb = liabParts(); return lb.total ? netCard(pts[n].v, lb.total) : ''; })()}`,
   after: root => { const sv = root.querySelector('#bigspark'); if (!sv) return; const P = JSON.parse(sv.dataset.pts), hl = sv.dataset.hasl === '1';
     const mv = e => { const r = sv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 320; let k = 0, best = 1e9; P.forEach((p, i) => { const dd = Math.abs(p[4] - x); if (dd < best) { best = dd; k = i; } });
-      const c = sv.querySelector('#cvX'); c.setAttribute('x1', P[k][4]); c.setAttribute('x2', P[k][4]); c.style.opacity = 1;
-      const host = sv.closest('.cwealth') || sv.parentElement; let bb = host.querySelector('.cbub'); if (!bb) { host.style.position = 'relative'; bb = document.createElement('div'); bb.className = 'cbub'; host.appendChild(bb); }
+      const c = sv.querySelector('#cvX'); c.setAttribute('x1', P[k][4]); c.setAttribute('x2', P[k][4]); c.style.opacity = 1; const g = sv.querySelector('#cvM'); g.style.opacity = 1; [...g.children].forEach((m, j) => { m.setAttribute('cx', P[k][4]); m.setAttribute('cy', P[k][5 + (j === 1 ? 1 : j === 2 ? 2 : 0)]); });
+      const host = sv.closest('.gw'); let bb = host.querySelector('.cbub'); if (!bb) { bb = document.createElement('div'); bb.className = 'cbub'; host.appendChild(bb); }
       bb.innerHTML = `<b>${esc(fmtDate(P[k][0]))}</b><span>${esc(L('সম্পদ', 'Assets'))} ${esc(fmtMoney(P[k][1]))}</span>${hl ? `<span>${esc(L('দায়', 'Debt'))} ${esc(fmtMoney(P[k][2]))}</span><span>${esc(L('নিট', 'Net'))} ${esc(fmtMoney(P[k][3]))}</span>` : ''}`;
-      const hr = host.getBoundingClientRect(), sr = sv.getBoundingClientRect(), px = (P[k][4] / 320) * sr.width + (sr.left - hr.left); bb.style.left = Math.max(4, Math.min(px - 70, hr.width - 150)) + 'px'; bb.style.top = (sr.top - hr.top + 6) + 'px';
+      const hr = host.getBoundingClientRect(), sr = sv.getBoundingClientRect(), px = (P[k][4] / 320) * sr.width + (sr.left - hr.left); bb.style.left = Math.max(2, Math.min(px - bb.offsetWidth / 2, hr.width - bb.offsetWidth - 2)) + 'px'; bb.style.top = (sr.top - hr.top + 2) + 'px';
       $('#cvV').textContent = hl ? `${fmtMoney(P[k][3])}` : fmtMoney(P[k][1]);
-      $('#cvD').textContent = fmtDate(P[k][0]) + (hl ? ` · ${L('সম্পদ', 'Assets')} ${fmtMoney(P[k][1])} · ${L('দায়', 'Liab.')} ${fmtMoney(P[k][2])}` : ''); };
+      $('#cvD').textContent = fmtDate(P[k][0]) + (hl ? ' · ' + L('নেট', 'Net') : ''); };
     sv.addEventListener('pointerdown', mv); sv.addEventListener('pointermove', mv); sv.addEventListener('click', mv); sv.style.touchAction = 'pan-y'; } };
 }
 
@@ -73,16 +77,19 @@ function inflowPage() {
   const o = inflow(), mx = Math.max(1, ...o.map(x => x.v)), tot = o.reduce((s, x) => s + x.v, 0);
   const part = (s, kind) => s.items.filter(i => i.kind === kind).reduce((q, i) => q + i.amt, 0);
   if (!sel || !o.some(x => x.k === sel)) sel = (o.find(x => x.v > 0) || o[0]).k;
-  const cur = o.find(x => x.k === sel), m = Number(sel.slice(5)) - 1, yr = sel.slice(0, 4);
+  const si = o.findIndex(x => x.k === sel), cur = o[si], m = Number(sel.slice(5)) - 1, yr = sel.slice(0, 4);
   const ci = part(cur, 'interest'), cm = cur.v - ci;
-  return { title: L('সামনে টাকা আসবে', 'Money coming'), body: `<div class="card"><div class="chv"><b>${esc(fmtMoney(Math.round(tot)))}</b><small>${esc(L('আগামী ১২ মাসে মোট', 'Total over the next 12 months'))}</small></div>
-  <div class="mb2">${o.map((s, ix) => { const h = s.v > 0 ? Math.max(10, Math.round(Math.sqrt(s.v / mx) * 100)) : 3, pi = s.v > 0 ? Math.round(part(s, 'interest') / s.v * 100) : 0;
-    return `<button class="${s.k === sel ? 'sel' : ''}" data-act="ifTap2" data-k="${s.k}" aria-label="${esc(FULL[s.m][0] + ' ' + s.k.slice(0, 4))}"><i style="height:${h}%" class="${s.v > 0 ? 'on' : ''}">${s.v > 0 ? `<u style="height:${pi}%"></u>` : ''}</i><span>${s.k === sel || ix % 2 === 0 ? esc(L(SHORT[s.m][0], SHORT[s.m][1])) : '·'}</span></button>`; }).join('')}</div>
-  <div class="lgd"><span><i class="pr"></i>${esc(L('আসল ফেরত', 'Principal'))}</span><span><i class="in"></i>${esc(L('সুদ', 'Interest'))}</span></div></div>
-  <div class="card"><div class="chv"><b>${esc(L(FULL[m][0], FULL[m][1]))} ${esc(fmtNum(yr))}</b><small>${esc(cur.v > 0 ? fmtMoney(Math.round(cur.v)) : L('এই মাসে কিছু আসবে না', 'Nothing arrives'))}</small></div>
-  ${cur.v > 0 ? `<div class="split"><span><i class="in"></i>${esc(L('সুদ', 'Interest'))} <b>${esc(fmtMoney(Math.round(ci)))}</b></span><span><i class="pr"></i>${esc(L('আসল', 'Principal'))} <b>${esc(fmtMoney(Math.round(cm)))}</b></span></div>` : ''}
-  ${cur.items.map(i => `<div class="ifr"><span>${esc(accTitle(i.x.a))} <small>${esc(fmtDate(i.d))} · ${esc(i.kind === 'interest' ? L(i.d === i.x.r.maturity ? 'সুদ (কর বাদে)' : 'সুদ', i.d === i.x.r.maturity ? 'interest (after tax)' : 'interest') : L('আসল ফেরত', 'principal back'))}</small></span><b>${esc(fmtMoney(Math.round(i.amt)))}</b></div>`).join('')}</div>` };
+  const days = {}; cur.items.forEach(i => { (days[i.d] = days[i.d] || []).push(i); });
+  const grp = Object.keys(days).sort().map(d => { const its = days[d], sum = its.reduce((q, i) => q + i.amt, 0);
+    return `<div class="dgrp"><div class="dgh"><span>${esc(fmtDate(d))}</span><b>${esc(fmtMoney(Math.round(sum)))}</b></div>${its.map(i => `<div class="ifr"><span>${esc(accTitle(i.x.a))} <small>${esc(i.kind === 'interest' ? L(i.d === i.x.r.maturity ? 'সুদ (কর বাদে)' : 'সুদ', i.d === i.x.r.maturity ? 'interest (after tax)' : 'interest') : L('আসল ফেরত', 'principal back'))}</small></span><b>${esc(fmtMoney(Math.round(i.amt)))}</b></div>`).join('')}</div>`; }).join('');
+  return { title: L('সামনে টাকা আসবে', 'Money coming'), body: `<div class="card dual"><div class="dt"><small>${esc(L('আগামী ১২ মাসে মোট আসবে', 'Total over the next 12 months'))}</small><b>${esc(fmtMoney(Math.round(tot)))}</b></div>
+  <div class="db"><div class="mb2">${o.map((s, ix) => { const h = s.v > 0 ? Math.max(8, Math.round(Math.sqrt(s.v / mx) * 100)) : 3, pi = s.v > 0 ? Math.round(part(s, 'interest') / s.v * 100) : 0;
+    return `<button class="${s.k === sel ? 'sel' : ''}" data-act="ifTap2" data-k="${s.k}" aria-label="${esc(FULL[s.m][0] + ' ' + s.k.slice(0, 4))}"><span class="bx">${s.k === sel && s.v > 0 ? `<em class="tip" style="bottom:calc(${h}% + 8px)">${esc(fmtShort(Math.round(s.v)))}</em>` : ''}<i style="height:${h}%" class="${s.v > 0 ? 'on' : ''}">${s.v > 0 ? `<u style="height:${pi}%"></u>` : ''}</i></span><small>${esc(fmtNum(s.m + 1))}</small></button>`; }).join('')}</div>
+  <div class="lgd"><span><i class="pr"></i>${esc(L('আসল ফেরত', 'Principal'))}</span><span><i class="hat"></i>${esc(L('সুদ (আনুমানিক)', 'Interest (estimate)'))}</span></div></div></div>
+  <div class="card dual"><div class="msw"><button data-act="ifMv" data-d="-1" aria-label="${esc(L('আগের মাস', 'Previous month'))}" ${si <= 0 ? 'disabled' : ''}>${icon('back')}</button><div><b>${esc(L(FULL[m][0], FULL[m][1]))} ${esc(fmtNum(yr))}</b><small>${esc(cur.v > 0 ? fmtMoney(Math.round(cur.v)) : L('এই মাসে কিছু আসবে না', 'Nothing arrives'))}</small></div><button data-act="ifMv" data-d="1" aria-label="${esc(L('পরের মাস', 'Next month'))}" ${si >= o.length - 1 ? 'disabled' : ''}>${icon('next')}</button></div>
+  ${cur.v > 0 ? `<div class="db"><div class="split"><span><i class="hat"></i>${esc(L('সুদ', 'Interest'))} <b>${esc(fmtMoney(Math.round(ci)))}</b></span><span><i class="pr"></i>${esc(L('আসল', 'Principal'))} <b>${esc(fmtMoney(Math.round(cm)))}</b></span></div>${grp}</div>` : ''}</div>` };
 }
+acts.ifMv = el => { const o = inflow(), i = o.findIndex(x => x.k === sel) + Number(el.dataset.d); if (o[i]) { sel = o[i].k; rerender(); } };
 acts.ifTap2 = el => { sel = el.dataset.k; rerender(); };
 
 /* ----- where it sits: one list only (no legend repeated beside the ring) ----- */
