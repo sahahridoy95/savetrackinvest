@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.1.0
+- Home split into Overview / To do / Insights pill tabs with a quick-action row; wealth trend moved to a wave card.
+- Wealth ladder, allocation donut (inverse card), detail-page pager/actions/milestone fixes; missing icons fixed (calendar, filter).
+
 ## 3.0.0
 - Design rewritten from scratch: old stylesheets (sti.css, x-*.css) deleted; css/ui.css (tokens, shell, shared components) + css/pages.css (page components). Solid theme colours, 6 accents x light/dark.
 - Wave hero with half-card, filing-tab cards, ticket stubs, notch stack, jar/ring/donut, capsule bars, bookend bottom bar.

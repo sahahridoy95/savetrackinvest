@@ -452,3 +452,50 @@ input.tk{width:auto}
 .screen .mut,.screen p{color:var(--hero-mut)}
 .screen input{background:var(--card);color:var(--ink)}
 .ptl{flex-wrap:wrap}.ph{flex:1 1 140px}.pv{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.pv small,.ptl small{display:block;color:var(--mut);font-weight:400}
+
+/* ---------- home: quick actions + pill tabs ---------- */
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s2);margin-top:var(--s5)}
+.qb{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:var(--fs-xs);font-weight:700;color:var(--ink);min-width:0}
+.qb i{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--ac);box-shadow:var(--sh1)}
+.qb i svg{width:24px;height:24px}.qb:active i{background:var(--ac);color:var(--on-ac)}
+.qb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.htabs{margin-top:var(--s5);background:var(--card);box-shadow:var(--sh1)}
+.htabs>button.on{background:var(--ac);color:var(--on-ac)}
+.htabs .tb{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-left:6px;border-radius:10px;background:var(--bad);color:#fff;font:700 .68rem/1 var(--font);font-style:normal}
+.hero+.qa+.htabs+*{margin-top:var(--s4)}
+.card.wavec{background:var(--hero);color:var(--hero-ink);padding:var(--s4);overflow:hidden;border-radius:var(--r1) var(--r1) 56px var(--r1)}
+.wavec::after{content:"";position:absolute;right:-40px;top:-40px;width:130px;height:130px;border-radius:50%;background:var(--hero-chip);pointer-events:none}
+.wavec>*{position:relative;z-index:1}
+.wavh{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin-bottom:var(--s2)}
+.wavh b{font-size:var(--fs-lg)}
+.wavec .todayp,.wavec details.tp{background:var(--card);color:var(--ink);border-radius:var(--r2);padding:var(--s2) var(--s3);margin-top:var(--s2)}
+.wavec .earn{margin-top:var(--s2)}
+.wavec .sparkbtn{margin-top:0}
+
+/* wealth ladder: nodes with labels below, "you" flag above */
+.card.lad{padding:var(--s5) var(--s4) var(--s3)}
+.ladt{margin:var(--s5) 24px var(--s6)}
+.ladt u{width:16px;height:16px;margin:-8px 0 0 -8px;display:grid;place-items:center;border-width:3px;background:var(--card)}
+.ladt u.on{background:var(--ac);border-color:var(--ac);color:var(--on-ac)}
+.ladt u s{display:grid;place-items:center;text-decoration:none}.ladt u s svg{width:10px;height:10px;stroke-width:3.2}
+.ladt u b{position:absolute;top:22px;left:50%;transform:translateX(-50%);font-size:.68rem;font-weight:700;color:var(--mut);white-space:nowrap}
+.ladt em{position:absolute;bottom:22px;transform:translateX(-50%);padding:1px 10px;border-radius:var(--rp);background:var(--ink);color:var(--bg);font-style:normal;font-size:.68rem;font-weight:700;white-space:nowrap}
+.ladt em::after{content:"";position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:var(--ink)}
+
+/* detail page: sibling pager, action row, milestone margins */
+.pn{display:flex;align-items:center;justify-content:center;gap:var(--s3);margin:0 0 var(--s2)}
+.pn .ib{width:36px;height:36px}.pn .ib.off{visibility:hidden;box-shadow:none;background:none}
+.acts{grid-template-columns:repeat(auto-fit,minmax(64px,1fr))}
+@media (min-width:0){.acts{grid-template-columns:repeat(5,1fr)}.acts.n4{grid-template-columns:repeat(4,1fr)}}
+.act{min-height:76px;padding:var(--s3) 4px;overflow-wrap:anywhere}
+.mbt{margin-left:22px;margin-right:22px}
+.today .stmp,.today .stmp.s-matured,.today .stmp.s-paid,.today .stmp.s-closed{color:var(--pop)}
+
+/* allocation page: big inverse donut card */
+.card.alloc.solo{background:var(--ink);color:var(--bg);padding:var(--s5) var(--s4);border-radius:var(--r1) var(--r1) 56px var(--r1)}
+.alloc.solo .donut{width:210px;height:210px}
+.alloc.solo .donut .mid{color:var(--card2)}.alloc.solo .donut .mid b{color:var(--bg);font-size:var(--fs-xl)}
+.alloc.solo .dsum{background:var(--card);color:var(--ink);width:100%}
+.alloc.solo .dsum .mut{color:var(--mut)}
+.arow .tn{flex:1.7;min-width:0}.arow .bar{flex:1;min-width:40px}.arow b{flex:none}
+.arow .tn span{overflow-wrap:anywhere}
