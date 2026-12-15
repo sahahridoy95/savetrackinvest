@@ -109,7 +109,15 @@ export const Settings = { html() {
     <div class="set"><div><b>${esc(L('মনে রাখা নামের তালিকা', 'Remembered names'))}</b><small>${esc(L('ভুল বা এলোমেলো নাম সাজেশন থেকে বাদ দিন', 'Remove wrong or random names from suggestions'))}</small></div><button class="btn xs soft" data-act="suggSheet">${esc(L('দেখুন', 'Manage'))}</button></div></div>`
   };
 } };
-{ const h0 = Settings.html; Settings.html = () => { const r = h0(); r.body = iconHeads(r.body); return r; }; }
+/* Settings as filing tabs: Look / Security / Tools - each part appears once, only the chosen tab is drawn */
+let sTab = 'look';
+const STABS = [['look', 'দেখতে', 'Look', /দেখতে|Look & feel|ইনস্টল|Install/], ['sec', 'নিরাপত্তা', 'Security', /নিরাপত্তা|Security|তথ্য|Data/], ['tools', 'টুলস', 'Tools', /.*/]];
+{ const h0 = Settings.html; Settings.html = () => { const r = h0(); const parts = iconHeads(r.body).split('<div class="sec">'), g = { look: [], sec: [], tools: [] }; let cur = 'look';
+  parts.forEach((x, i) => { if (i) { const t = (x.match(/<h3>(?:<span[^>]*>.*?<\/span>)?([^<]*)<\/h3>/) || [])[1] || ''; cur = STABS.find(b => b[3].test(t))[0]; x = '<div class="sec">' + x; } g[cur].push(x); });
+  const on = g[sTab].length ? sTab : 'look';
+  r.body = `<div class="seg light stb">${STABS.filter(b => g[b[0]].length).map(b => `<button data-act="settingsTab" data-v="${b[0]}" class="${on === b[0] ? 'on' : ''}">${esc(L(b[1], b[2]))}</button>`).join('')}</div>` + g[on].join('');
+  return r; }; }
+acts.settingsTab = el => { sTab = el.dataset.v; rerender(); };
 changes.fyStart = el => { TaxP.resetFy(); saveSettings({ fyStartMonth: Number(el.value) || 7 }); toast(L('কর-বছর বদলেছে ✓', 'Tax year updated ✓')); };
 const upd = patch => { const p = profile(); put('profiles', { ...p, ...patch }); applyLook(); rerender(); };
 acts.setLang = el => { const l = el.dataset.v; setLang(l); dev.set({ lang: l }); upd({ lang: l });  };

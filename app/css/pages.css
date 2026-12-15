@@ -567,3 +567,7 @@ input.tk{width:auto}
 .gb{grid-area:b;display:block;height:8px;border-radius:4px;background:var(--b)}.gb i{display:block;height:100%;border-radius:4px;background:#fff}
 .gn{grid-area:n;color:#fff;font-size:var(--fs-xs)}
 .cal-l .hb{border-radius:3px;background:var(--soft);box-shadow:inset 0 0 0 1.5px var(--mut)}
+
+/* settings filing tabs */
+.seg.stb{margin:4px 0 6px}
+.seg.stb button{flex:1}

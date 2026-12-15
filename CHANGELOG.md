@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.4.0
+- Settings page split into filing tabs (Look, Tools); each section appears once.
+
 ## 3.3.1
 - Type/list icon tiles use the theme tint instead of per-type vivid colours; calendar legend holiday swatch; default theme for new profiles is sapphire (indigo).
 
