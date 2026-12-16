@@ -685,3 +685,10 @@ button.hkr{background:none;color:inherit;border:0;border-bottom:1px solid var(--
 .paper .tw{margin:0 calc(var(--s3) * -1);padding:0 var(--s2)}
 .today .mbt u{width:16px;height:16px;margin:-8px 0 0 -8px;background:var(--hero1);border:3px solid var(--pop);box-sizing:border-box}
 .today .mbt u.on{background:var(--pop);border-color:var(--pop);box-shadow:0 0 0 3px var(--hero1)}
+
+/* lend / borrow: three clear action tiles */
+.acts3{gap:var(--s3)}
+.acts3 .act{flex-direction:column;justify-content:center;gap:var(--s2);min-height:88px;padding:var(--s3) var(--s2);background:var(--card);box-shadow:var(--sh1);font-weight:700;font-size:var(--fs-sm);text-align:center;line-height:1.25}
+.acts3 .act svg{box-sizing:content-box;width:20px;height:20px;padding:9px;border-radius:50%;background:var(--ac-l);color:var(--ac-d);stroke-width:2.4}
+.acts3 .act[data-k=back] svg{background:var(--ok-l);color:var(--ok)}
+.acts3 .act[data-k=off] svg{background:var(--warn-l);color:var(--warn)}

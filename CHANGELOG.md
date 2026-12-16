@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.5.2
+- Lend/borrow detail: three clear action tiles; borrow side gets the missing "forgave it" action with its own wording.
+
 ## 3.5.1
 - Restored styles lost in the redesign: print/PDF paper, date wheel, update, offline, error and undo bars, what is new list, ledger book columns.
 - Settings tabs in English; milestone dots stand out on the detail hero.
