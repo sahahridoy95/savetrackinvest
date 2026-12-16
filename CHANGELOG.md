@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.5.1
+- Restored styles lost in the redesign: print/PDF paper, date wheel, update, offline, error and undo bars, what is new list, ledger book columns.
+- Settings tabs in English; milestone dots stand out on the detail hero.
+
 ## 3.5.0
 - Illustrated intro and login (curved hero, orbit rings, floating icons, readable tagline).
 - Dark palettes lifted per theme so surfaces and the 6 themes are distinct.

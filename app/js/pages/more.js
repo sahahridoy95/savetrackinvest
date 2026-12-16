@@ -113,7 +113,7 @@ export const Settings = { html() {
 let sTab = 'look';
 const STABS = [['look', 'দেখতে', 'Look', /দেখতে|Look & feel|ইনস্টল|Install/], ['sec', 'নিরাপত্তা', 'Security', /নিরাপত্তা|Security|তথ্য|Data/], ['tools', 'টুলস', 'Tools', /.*/]];
 { const h0 = Settings.html; Settings.html = () => { const r = h0(); const parts = iconHeads(r.body).split('<div class="sec">'), g = { look: [], sec: [], tools: [] }; let cur = 'look';
-  parts.forEach((x, i) => { if (i) { const t = (x.match(/<h3>(?:<span[^>]*>.*?<\/span>)?([^<]*)<\/h3>/) || [])[1] || ''; cur = STABS.find(b => b[3].test(t))[0]; x = '<div class="sec">' + x; } g[cur].push(x); });
+  parts.forEach((x, i) => { if (i) { const t = ((x.match(/<h3>(?:<span[^>]*>.*?<\/span>)?([^<]*)<\/h3>/) || [])[1] || '').replace(/&amp;/g, '&'); cur = STABS.find(b => b[3].test(t))[0]; x = '<div class="sec">' + x; } g[cur].push(x); });
   const on = g[sTab].length ? sTab : 'look';
   r.body = `<div class="seg light stb">${STABS.filter(b => g[b[0]].length).map(b => `<button data-act="settingsTab" data-v="${b[0]}" class="${on === b[0] ? 'on' : ''}">${esc(L(b[1], b[2]))}</button>`).join('')}</div>` + g[on].join('');
   return r; }; }
