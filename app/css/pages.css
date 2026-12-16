@@ -571,3 +571,32 @@ input.tk{width:auto}
 /* settings filing tabs */
 .seg.stb{margin:4px 0 6px}
 .seg.stb button{flex:1}
+
+/* welcome / login: illustrated hero */
+.hero2{min-height:250px;padding-bottom:calc(var(--s6) + 28px);justify-content:center;color:var(--hero-ink)}
+.hero2.tall{min-height:340px}
+.hero2 .hart{position:absolute;inset:0;width:100%;height:100%;color:#fff;pointer-events:none}
+.hero2 .tag{background:none;padding:0;border-radius:0;font-size:var(--fs-sm);font-weight:500;color:var(--hero-mut);max-width:30ch}
+.hero2 .langsw{position:absolute;top:calc(var(--s3) + var(--safe-t));right:var(--s4);z-index:2;background:var(--hero-chip);color:var(--hero-ink);box-shadow:none;border:0}
+.hero2 .fl{position:absolute;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--hero-chip);color:var(--hero-ink);box-shadow:0 6px 14px #0a102040}
+.hero2 .fl svg{width:18px;height:18px}
+.hero2 .f1{left:8%;top:20%;transform:rotate(-8deg)}.hero2 .f2{right:8%;top:34%;transform:rotate(7deg)}.hero2 .f3{left:6%;top:58%;width:30px;height:30px;border-radius:10px}.hero2 .f3 svg{width:15px;height:15px}
+.hero2 .introic{background:var(--card);color:var(--ac-d);box-shadow:0 10px 24px #0a102050}
+.auth>.card{margin-top:calc(var(--s5) * -1 - 28px);position:relative;z-index:1}
+.auth .dots{display:flex;gap:6px;justify-content:center;margin:var(--s4) 0}
+.auth.intro>.btn{margin-top:auto}
+
+.auth.page{padding:0 var(--s4) var(--s5)}
+.auth.intro .hero2{margin-bottom:var(--s5)}
+#authRoot{max-width:var(--maxw);margin:0 auto}
+.auth,.auth.page{margin:0}
+
+/* stacked title + hint inside banners and folded cards */
+.card.shield>div b,.card.shield>div small{display:block}
+.card.shield>div small{margin-top:2px}
+details.bks>summary>span+span{display:grid;gap:2px;min-width:0}
+details.bks>summary>span+span small{font-weight:500;color:var(--mut)}
+details.bks>summary>.bkn{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--ac-l);color:var(--ac-d);font-size:var(--fs-lg)}
+.sec h3.big-h{display:flex;align-items:center;gap:var(--s2);background:var(--hero);color:var(--hero-ink);border-radius:var(--r2);padding:var(--s3) var(--s4);font-size:var(--fs-md);margin:var(--s4) 0 var(--s1);box-shadow:var(--sh1)}
+.sec h3.big-h::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--pop)}
+.sec h3.big-h{flex:1;width:100%}

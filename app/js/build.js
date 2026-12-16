@@ -1,2 +1,2 @@
 // Written by tools/stamp.mjs — identifies this exact build so the app can notice a newer one on the server.
-export const BUILD = 'aba9947503';
+export const BUILD = '4a7a4e8449';

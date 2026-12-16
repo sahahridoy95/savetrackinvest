@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.5.0
+- Illustrated intro and login (curved hero, orbit rings, floating icons, readable tagline).
+- Dark palettes lifted per theme so surfaces and the 6 themes are distinct.
+- Backup banner and folded card text spacing; add-page group headings as bands.
+
 ## 3.4.0
 - Settings page split into filing tabs (Look, Tools); each section appears once.
 
