@@ -1,3 +1,4 @@
+@layer pages{
 /* =====================================================================
    pages.css — page-level components of design v3 (hero, cards, charts, details)
    Uses only tokens from ui.css. Solid colours, no !important.
@@ -12,6 +13,7 @@
 .hgl{inset:0;background:radial-gradient(circle at 88% 8%,var(--hero2) 0 46px,transparent 47px)}
 .hero .lab,.today .lab{font-size:var(--fs-xs);letter-spacing:.08em;font-weight:700;color:var(--hero-mut);text-transform:uppercase}
 .hero .big,.today .big{display:block;font-size:var(--fs-hero);line-height:1.15;font-weight:800;margin:var(--s1) 0 var(--s2);overflow-wrap:anywhere}
+.hero .big{font-family:var(--serif);font-weight:700}
 .hero .big small,.today .big small,.big .un i{font-size:.5em;opacity:1;color:var(--hero-mut);font-weight:700}
 .hero .hdir{color:var(--hero-mut)}
 .hero .cmeta,.today .cmeta{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s4);font-size:var(--fs-sm);color:var(--hero-mut)}
@@ -692,3 +694,27 @@ button.hkr{background:none;color:inherit;border:0;border-bottom:1px solid var(--
 .acts3 .act svg{box-sizing:content-box;width:20px;height:20px;padding:9px;border-radius:50%;background:var(--ac-l);color:var(--ac-d);stroke-width:2.4}
 .acts3 .act[data-k=back] svg{background:var(--ok-l);color:var(--ok)}
 .acts3 .act[data-k=off] svg{background:var(--warn-l);color:var(--warn)}
+
+/* add-form steps (wizard in pages/add.js), field notes written by words.js / guard.js — these lost their rules in the v3.0.0 rewrite */
+.wzbar{display:flex;gap:var(--s1);margin:0 0 var(--s3)}
+.wzbar i{flex:1;height:6px;border-radius:6px;background:var(--line)}
+.wzbar i.on{background:var(--ac)}
+.wznav{display:flex;gap:var(--s2);margin:var(--s3) 0}
+.wznav .btn{flex:1}
+.hday{display:block;margin-top:var(--s1);font-size:var(--fs-xs);font-weight:600;color:var(--warn)}
+.ierr{display:block;margin-top:var(--s1);font-size:var(--fs-xs);font-weight:600;color:var(--bad)}
+input.wheelin{cursor:pointer}
+.hpat{position:relative;overflow:hidden;isolation:isolate}
+
+/* style-guide.html only */
+.sgpage{background:var(--card);color:var(--ink)}.sgwrap{max-width:1100px;margin:0 auto;padding:var(--s5) var(--s4)}.sgwrap h1{margin:0 0 var(--s2)}
+.sgnote{color:var(--mut);font-size:var(--fs-sm);margin:0 0 var(--s5);max-width:62ch}.sgnote code{font-size:.9em}
+.sggrid{display:grid;gap:var(--s4);grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+.sg{background:var(--bg);color:var(--ink);padding:var(--s4);border-radius:20px;border:1px solid var(--line);display:grid;gap:var(--s3);align-content:start}
+.sg h2{margin:0;font-size:var(--fs-md)}
+.sgsw{display:grid;grid-template-columns:repeat(6,1fr);gap:var(--s2);font-size:.62rem;color:var(--mut)}.sgsw span{display:grid;gap:2px;justify-items:start}.sgsw i{display:block;width:100%;height:26px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line)}
+.sghero{background:linear-gradient(180deg,var(--hero1),var(--hero2) 160%);color:var(--hero-ink);border-radius:20px;padding:var(--s4);display:grid;gap:var(--s1)}.sghero small{color:var(--hero-mut)}
+.sghero b{font-family:var(--serif);font-weight:700;font-size:var(--fs-xl)}
+.sgrow{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center}
+.sgseg{width:100%}
+}

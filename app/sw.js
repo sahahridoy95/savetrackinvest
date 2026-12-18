@@ -1,5 +1,5 @@
 /* Service worker: offline support. VERSION and FILES are filled in by `node tools/stamp.mjs`. */
-const VERSION = '00918aa7ee';
+const VERSION = '7572741f26';
 const FILES = [
   "./",
   "./rules.json",
@@ -10,6 +10,7 @@ const FILES = [
   "./fonts/noto-sans-bengali-bengali-400-normal.woff2",
   "./fonts/noto-sans-bengali-bengali-600-normal.woff2",
   "./fonts/noto-sans-bengali-bengali-700-normal.woff2",
+  "./fonts/noto-serif-bengali-digits-700.woff2",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",

@@ -87,7 +87,7 @@ export const crow = ({ ic = 'dots', logo = '', col = '#12b886', title = '', sub 
 export const delta = (d, text, goodWhenUp = true) => Math.abs(d) < 1 ? '' : `<span class="dchip ${(d > 0) === goodWhenUp ? 'g' : 'b'}">${d > 0 ? '▲' : '▼'} ${esc(text)}</span>`;
 
 /* ---------- logo (also used for the app icons) ---------- */
-export const LOGO = (s = 56) => `<svg class="logo" width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#16b394"/><stop offset="1" stop-color="#0a5f55"/></linearGradient><linearGradient id="lgd" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#f2b134"/><stop offset="1" stop-color="#ffe08a"/></linearGradient></defs><rect width="64" height="64" rx="19" fill="url(#lbg)"/><rect x=".75" y=".75" width="62.5" height="62.5" rx="18.5" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.5"/><rect x="14" y="38" width="9" height="12" rx="3" fill="#fff"/><rect x="27" y="29" width="9" height="21" rx="3" fill="#fff"/><rect x="40" y="19" width="9" height="31" rx="3" fill="url(#lgd)"/><path d="M44.5 17c-6-1-9-5-9-9 6 0 10 3 9 9z" fill="#b6f0c2"/></svg>`;
+export const LOGO = (s = 56) => `<svg class="logo" width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="19" fill="#0e3b32"/><path d="M20.69 20.69A16 16 0 0 0 43.31 43.31Z" fill="#fff"/><path transform="translate(3.5 -3.5)" d="M20.69 20.69A16 16 0 0 1 43.31 43.31Z" fill="#f2b134"/></svg>`;
 
 /* ---------- toast ---------- */
 let toastT;

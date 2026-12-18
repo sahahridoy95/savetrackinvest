@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.6.0
+- Foundation for the redesign: all CSS sits in explicit cascade layers (base, components, pages, overrides), which also fixed the home pill tabs losing their active state.
+- Colours: 6 themes × light/dark now generated from OKLCH by tools/tokens.mjs; every text/background pair is derived to meet its contrast target; dark mode lighter.
+- Net-worth figure uses a self-hosted serif digit face; tabular numerals; new split-coin logo and app icons.
+- Restored lost styles: add-form step bar and Back/Next, holiday note, field error line.
+- New guards: tools/audit.mjs (styles, actions, size budget, CSS rules, secrets, contrast) and app/style-guide.html.
+
 ## 3.5.2
 - Lend/borrow detail: three clear action tiles; borrow side gets the missing "forgave it" action with its own wording.
 
