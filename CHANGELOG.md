@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.6.2
+- Home: the hero shows only net worth (assets minus liabilities when there are any); assets, liabilities, money put in and earnings sit under a "Details" fold. A one-line ribbon shows the nearest coming date.
+- Today's tasks are one "To do today" card on Overview; the second tab list now holds only coming and overdue items. Tabs renamed Overview / Growth / Schedule.
+- Removed the decorative circles from every hero.
+
 ## 3.6.1
 - Intro, login and lock screens redrawn: the floating icon chips and ring ornaments are gone; the intro has three two-colour line drawings and its text sits on the page below the curve.
 - Sign-up: four-step password strength bar. Lock: bigger keypad, six PIN circles, one-method users go straight to the keypad, red error pill.

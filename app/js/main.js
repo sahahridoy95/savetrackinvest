@@ -107,7 +107,7 @@ function render() {
   root.innerHTML = header() + `<main class="page${fresh ? ' stg' : ''}" style="${fresh ? '' : 'animation:none'}">${crumb()}${out.body}</main>`  + (MAIN.includes(route.name) ? dock() : '');
   const t = $('#pgTitle'); if (t) t.textContent = out.title || '';
   document.title = (out.title ? out.title + ' · ' : '') + 'Save, Track, & Invest';
-  document.querySelectorAll('main .hero, main .today').forEach(h => { if (!h.querySelector(':scope>.hpl')) h.insertAdjacentHTML('afterbegin', '<i class="hpl"></i><i class="hgl"></i>'); h.classList.add('hpat'); h.querySelectorAll(':scope>.big').forEach(b => b.classList.add('ser')); });
+  document.querySelectorAll('main .hero, main .today').forEach(h => { h.classList.add('hpat'); h.querySelectorAll(':scope>.big').forEach(b => b.classList.add('ser')); });
   { const p = document.querySelector('.dock .dpill'); if (p) requestAnimationFrame(() => requestAnimationFrame(() => p.setAttribute('style', pillVars(Number(p.dataset.to))))); }
   out.after?.($('main'));
   countUp(root, v => fmtMoney(Math.round(v)));
