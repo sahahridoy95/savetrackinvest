@@ -4,7 +4,7 @@ import { db } from '../db.js';
 import { dev } from '../device.js';
 import { L, getLang, setLang } from '../i18n.js';
 import { esc, secretIssue, validEmail, normDigits } from '../util.js';
-import { $, acts, submits, icon, LOGO, toast, sheet, closeSheet, fld } from '../ui.js';
+import { $, acts, inputs, submits, icon, LOGO, toast, sheet, closeSheet, fld } from '../ui.js';
 import { enterProfile, introOnce } from '../main.js';
 import '../demo.js';
 import { cloudLogin, claimName } from '../cloud.js';
@@ -23,19 +23,34 @@ const seen = () => { try { return localStorage.getItem('sti_intro') === '1'; } c
 const INTRO = () => [['wallet', L('সব সঞ্চয় এক জায়গায়', 'All your savings in one place'), L('FDR, DPS, সঞ্চয়পত্র, শেয়ার, ঋণ — সব হিসাব সাজানো থাকবে।', 'FDR, DPS, savings certificates, shares, loans — all organised.')], ['bell', L('কিস্তি ও মেয়াদ ভুলবেন না', 'Never miss a due date'), L('সময় হলে অ্যাপ নিজেই মনে করিয়ে দেবে।', 'The app reminds you on time.')], ['lock', L('আপনার তথ্য আপনারই', 'Your data stays yours'), L('এনক্রিপ্ট করা, ইন্টারনেট ছাড়াও চলে।', 'Encrypted, and works offline.')]];
 acts.introNext = () => { introStep++; if (introStep >= 3) { try { localStorage.setItem('sti_intro', '1'); } catch {} introStep = 0; } show(); };
 acts.introSkip = () => { try { localStorage.setItem('sti_intro', '1'); } catch {} introStep = 0; show(); };
-const heroArt = (c = ['trend', 'shield', 'piggy']) => `<svg class="hart" viewBox="0 0 360 260" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1"><circle cx="180" cy="120" r="70" opacity=".16"/><circle cx="180" cy="120" r="108" opacity=".11"/><circle cx="180" cy="120" r="150" opacity=".07"/></g><circle cx="262" cy="56" r="4" fill="currentColor" opacity=".35"/><circle cx="96" cy="176" r="3" fill="currentColor" opacity=".3"/><circle cx="300" cy="150" r="2.5" fill="currentColor" opacity=".3"/><path d="M0 232 C70 196 130 250 200 222 S320 190 360 214 V260 H0Z" fill="currentColor" opacity=".09"/><path d="M0 246 C80 218 150 256 230 236 S330 216 360 232 V260 H0Z" fill="currentColor" opacity=".08"/></svg><i class="fl f1">${icon(c[0])}</i><i class="fl f2">${icon(c[1])}</i><i class="fl f3">${icon(c[2])}</i>`;
+/* three two-colour line drawings for the intro: ink + gold, no fills except to hide what is behind */
+const ART = {
+  wallet: '<rect class="a" x="38" y="26" width="84" height="104" rx="10"/><path class="a" d="M56 56h48M56 74h48M56 92h30"/><g><ellipse class="b f" cx="148" cy="118" rx="28" ry="8"/><path class="b f" d="M120 118v8a28 8 0 0 0 56 0v-8"/><ellipse class="b f" cx="148" cy="102" rx="28" ry="8"/><path class="b f" d="M120 102v8a28 8 0 0 0 56 0v-8"/><ellipse class="b f" cx="148" cy="86" rx="28" ry="8"/></g>',
+  bell: '<rect class="a" x="30" y="34" width="116" height="96" rx="12"/><path class="a" d="M30 62h116M60 24v18M116 24v18M54 82h12M82 82h12M110 82h12M54 104h12M82 104h12"/><g><path class="b f" d="M152 38c-14 0-22 10-22 24v14l-8 12h60l-8-12V62c0-14-8-24-22-24z"/><path class="b" d="M145 92a7 7 0 0 0 14 0M152 38v-6"/></g>',
+  lock: '<rect class="a f" x="62" y="68" width="76" height="62" rx="12"/><path class="a" d="M76 68V54a24 24 0 0 1 48 0v14"/><circle class="b" cx="100" cy="92" r="7"/><path class="b" d="M100 99v12"/><path class="b" d="M42 40v12M36 46h12M160 98v10M155 103h10"/>',
+};
+const illus = k => `<svg class="il" viewBox="0 0 200 150" aria-hidden="true">${ART[k] || ART.wallet}</svg>`;
+/* password strength: PIN of digits only, or a mixed password; four steps */
+function strength(p) {
+  if (!p) return [0, ''];
+  const digits = /^\d+$/.test(p), mix = /[A-Za-z\u0980-\u09FF]/.test(p) && /\d/.test(p) && /[^A-Za-z0-9\u0980-\u09FF]/.test(p);
+  const n = p.length, st = digits ? (n < 6 ? 1 : n < 8 ? 2 : 3) : (n < 8 || !mix ? 1 : n < 12 ? 3 : 4);
+  return [st, [L('দুর্বল', 'Weak'), L('মোটামুটি', 'Fair'), L('ভালো', 'Good'), L('শক্ত', 'Strong')][st - 1]];
+}
+inputs.pwstr = el => { const [n, t] = strength(el.value), m = $('#pwm'); if (!m) return; m.dataset.n = n; $('#pwt').textContent = t; };
 export function show() {
   $('#app').innerHTML = '';
-  if (!seen()) { const [ic, t, d] = INTRO()[introStep]; $('#authRoot').innerHTML = `<div class="auth page intro"><div class="hero2 tall">${heroArt()}<button class="chip langsw" data-act="introSkip">${esc(L('এড়িয়ে যান', 'Skip'))}</button><div class="introic">${icon(ic)}</div><h1>${esc(t)}</h1><p class="tag">${esc(d)}</p></div><div class="dots">${[0, 1, 2].map(i => `<i class="${i === introStep ? 'on' : ''}"></i>`).join('')}</div><button class="btn block" data-act="introNext">${esc(introStep === 2 ? L('শুরু করুন', 'Get started') : L('পরের', 'Next'))}</button></div>`; return; }
+  if (!seen()) { const [ic, t, d] = INTRO()[introStep]; $('#authRoot').innerHTML = `<div class="auth page intro"><div class="hero2 tall"><button class="chip langsw" data-act="introSkip">${esc(L('এড়িয়ে যান', 'Skip'))}</button>${illus(ic)}</div><div class="itext"><h1>${esc(t)}</h1><p>${esc(d)}</p></div><div class="dots">${[0, 1, 2].map(i => `<i class="${i === introStep ? 'on' : ''}"></i>`).join('')}</div><button class="btn block" data-act="introNext">${esc(introStep === 2 ? L('শুরু করুন', 'Get started') : L('পরের', 'Next'))}</button></div>`; return; }
   const fresh = authKey !== 'login' + mode; authKey = 'login' + mode;
   const signup_ = mode === 'signup';
   $('#authRoot').innerHTML = `<div class="auth page${fresh ? ' stg' : ''}">
-    <div class="hero2">${heroArt()}<button class="chip langsw" data-act="authLang">${getLang() === 'bn' ? 'English' : 'বাংলা'}</button>${LOGO(76)}<h1>Save, Track,<br>&amp; Invest</h1><p class="tag">${esc(L('আপনার সঞ্চয় আর বিনিয়োগ, এক জায়গায়', 'Your savings and investments, in one place'))}</p></div>
+    <div class="hero2"><button class="chip langsw" data-act="authLang">${getLang() === 'bn' ? 'English' : 'বাংলা'}</button>${LOGO(76)}<h1>Save, Track,<br>&amp; Invest</h1><p class="tag">${esc(L('আপনার সঞ্চয় আর বিনিয়োগ, এক জায়গায়', 'Your savings and investments, in one place'))}</p></div>
     <div class="card"><div class="seg" style="margin-bottom:16px"><button data-act="authMode" data-m="login" class="${signup_ ? '' : 'on'}">${esc(L('লগইন', 'Log in'))}</button><button data-act="authMode" data-m="signup" class="${signup_ ? 'on' : ''}">${esc(L('নতুন তৈরি', 'Create'))}</button></div>
       <form data-submit="auth" autocomplete="on">
         ${fld(L('ইউজারনেম', 'Username'), `<input name="u" autocomplete="username" autocapitalize="none" required>`)}
         ${signup_ ? fld(L('ই-মেইল', 'Email'), `<input name="e" type="email" autocomplete="email" autocapitalize="none" required>`, L('ইউজারনেম বা পাসওয়ার্ড ভুলে গেলে এখানে ফেরত আনা যাবে', 'Used to get back your username or password')) : ''}
-        ${fld(L('পিন / পাসওয়ার্ড', 'PIN / password'), `<input name="p" type="password" autocomplete="${signup_ ? 'new-password' : 'current-password'}" required>`, signup_ ? L('৬ বা তার বেশি সংখ্যার পিন, অথবা ৮+ অক্ষরের পাসওয়ার্ড (অক্ষর, সংখ্যা ও বিশেষ চিহ্ন মিলিয়ে)। আপনার তথ্য এটি দিয়েই তালাবদ্ধ থাকে।', '6+ digit PIN, or an 8+ character password mixing letters, a number and a special character. Your data is locked with it.') : '')}
+        ${fld(L('পিন / পাসওয়ার্ড', 'PIN / password'), `<input name="p" type="password" autocomplete="${signup_ ? 'new-password' : 'current-password'}" ${signup_ ? 'data-input="pwstr" ' : ''}required>`, signup_ ? '' : '')}
+        ${signup_ ? `<div class="pwm" id="pwm" data-n="0"><span class="pwb"><i></i><i></i><i></i><i></i></span><small id="pwt"></small></div><p class="mut sm pwh">${esc(L('৬+ সংখ্যার পিন, অথবা ৮+ অক্ষরের পাসওয়ার্ড (অক্ষর, সংখ্যা ও চিহ্ন মিলিয়ে)। এটি দিয়েই আপনার তথ্য তালাবদ্ধ থাকে।', '6+ digit PIN, or 8+ characters mixing letters, numbers and a symbol. It locks your data.'))}</p>` : ''}
         ${signup_ ? fld(L('আবার লিখুন', 'Repeat'), `<input name="p2" type="password" autocomplete="new-password" required>`) : ''}
         <p class="err" id="authErr" role="alert"></p>
         <button class="btn block" type="submit">${esc(signup_ ? L('শুরু করুন', 'Get started') : L('ভেতরে যান', 'Enter'))}</button></form>
@@ -100,7 +115,7 @@ export function createProfile(name, extra = {}) {
 export function pickProfile() {
   $('#app').innerHTML = '';
   const list = profiles();
-  $('#authRoot').innerHTML = `<div class="auth page stg"><div class="hero2">${heroArt(['user', 'wallet', 'shield'])}${LOGO(72)}<h1>${esc(list.length ? L('কার হিসাব দেখবেন?', 'Whose accounts?') : L('স্বাগতম! আপনার নাম কী?', 'Welcome! What is your name?'))}</h1>
+  $('#authRoot').innerHTML = `<div class="auth page stg"><div class="hero2">${LOGO(72)}<h1>${esc(list.length ? L('কার হিসাব দেখবেন?', 'Whose accounts?') : L('স্বাগতম! আপনার নাম কী?', 'Welcome! What is your name?'))}</h1>
     <p class="tag">${esc(list.length ? '' : L('হিসাবের মালিকের নাম লিখুন — পরে আরেকজনের (যেমন স্ত্রী) আলাদা প্রোফাইল যোগ করা যাবে।', 'Add the account holder. You can add more people later.'))}</p></div>
     ${list.length ? `<div class="stg ucards">${list.map(p => `<button class="acc" data-act="enterProf" data-id="${esc(p.id)}" style="--tc:var(--ac)"><div class="hd">${avatarHtml(p, 'avatar', 'box-shadow:none')}<div class="nm"><b>${esc(p.name)}</b><small>${esc(L(`${live('accounts').filter(a => a.profileId === p.id && a.status !== 'closed').length}টি হিসাব`, `${live('accounts').filter(a => a.profileId === p.id && a.status !== 'closed').length} accounts`))}</small></div></div></button>`).join('')}</div>` : ''}
     <form class="card" data-submit="firstProf" novalidate>${fld(list.length ? L('নতুন প্রোফাইল', 'New profile') : L('নাম', 'Name'), `<input name="n" value="${esc(list.length ? '' : S.user.name)}" required autocomplete="off">`)}${profFields()}<p class="err" id="pfErr"></p>

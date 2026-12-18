@@ -17,7 +17,7 @@
 /* ---------- tokens ---------- */
 :root{
   --font:'Noto Sans Bengali',system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
-  --serif:'Noto Serif Bengali',var(--font);  /* digits-only subset: used for the net-worth figure on the home hero and nowhere else */
+  --gold:#f2b134;--serif:'Noto Serif Bengali',var(--font);  /* digits-only subset: used for the net-worth figure on the home hero and nowhere else */
   --maxw:560px;
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
   --r1:26px;--r2:18px;--r3:12px;--rp:999px;

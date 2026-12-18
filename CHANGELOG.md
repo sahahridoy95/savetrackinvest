@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.6.1
+- Intro, login and lock screens redrawn: the floating icon chips and ring ornaments are gone; the intro has three two-colour line drawings and its text sits on the page below the curve.
+- Sign-up: four-step password strength bar. Lock: bigger keypad, six PIN circles, one-method users go straight to the keypad, red error pill.
+
 ## 3.6.0
 - Foundation for the redesign: all CSS sits in explicit cascade layers (base, components, pages, overrides), which also fixed the home pill tabs losing their active state.
 - Colours: 6 themes × light/dark now generated from OKLCH by tools/tokens.mjs; every text/background pair is derived to meet its contrast target; dark mode lighter.
