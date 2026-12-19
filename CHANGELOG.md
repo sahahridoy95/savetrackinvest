@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.7.0
+- Home: the Calendar / Records / Charts buttons became one Insights card (with the alert count); the three tabs live inside it.
+- List rows carry a 4px edge in the account type colour; removed the unused quick-button styles.
+
 ## 3.6.6
 - Money amounts: the taka sign is small and raised, paisa are small and light (one shared helper, applied after every render and inside the count-up).
 - Copy: spaced em-dashes in interface text became "·"; celebratory emoji removed from toasts.

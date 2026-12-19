@@ -444,11 +444,6 @@ input.tk{width:auto}
 .ptl{flex-wrap:wrap}.ph{flex:1 1 140px}.pv{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}.pv small,.ptl small{display:block;color:var(--mut);font-weight:400}
 
 /* ---------- home: quick actions + pill tabs ---------- */
-.qa{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2);margin-top:var(--s5)}
-.qb{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:var(--fs-xs);font-weight:700;color:var(--ink);min-width:0}
-.qb i{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--ac);box-shadow:var(--sh1)}
-.qb i svg{width:24px;height:24px}.qb:active i{background:var(--ac);color:var(--on-ac)}
-.qb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .htabs{margin-top:var(--s5);background:var(--card);box-shadow:var(--sh1)}
 .htabs>button.on{background:var(--ac);color:var(--on-ac)}
 .htabs .tb{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-left:6px;border-radius:10px;background:var(--bad);color:var(--on-bad);font:700 .68rem/1 var(--font);font-style:normal}
@@ -548,7 +543,6 @@ input.tk{width:auto}
 .gtop{display:flex;align-items:center;gap:var(--s4)}.gtx{display:flex;flex-direction:column;gap:2px;align-items:flex-start;min-width:0}
 .gtx small{color:var(--mut)}.gtx b{font-size:var(--fs-xl);line-height:1.1}.gtx b em{font-style:normal;font-size:var(--fs-sm);color:var(--mut);font-weight:700}
 .gauge.ok .chp{background:var(--ok-l);color:var(--ok)}.gauge.warn .chp{background:var(--warn-l);color:var(--warn)}.gauge.bad .chp{background:var(--bad-l);color:var(--bad)}
-.qb i{position:relative}.qb i u{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--bad);color:var(--on-bad);font:700 .68rem/20px var(--font);text-align:center;text-decoration:none}
 .flg{gap:var(--s1)}.flg span{padding:2px 6px;white-space:nowrap;font-size:.62rem}
 
 /* ---------- hub group deck: one coloured card per group, shapes alternate ---------- */
@@ -742,4 +736,10 @@ input.wheelin{cursor:pointer}
 .cur{font-size:.58em;font-weight:700;vertical-align:.3em;margin-right:.1em}
 .ps{font-size:.62em;font-weight:500;color:var(--mut)}
 .hero .ps,.today .ps,.gcd .ps,.dock .ps{color:var(--hero-mut)}
+.anx{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s4)}
+.anx .anxi{position:relative;flex:none;width:44px;height:44px;border-radius:var(--r2);display:grid;place-items:center;background:var(--ac);color:var(--on-ac)}
+.anx .anxi svg{width:22px;height:22px}
+.anx .anxi u{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--bad);color:var(--on-bad);font:700 .68rem/20px var(--font);text-align:center;text-decoration:none}
+.anx>div{flex:1;min-width:0}.anx small{display:block}
+.acc.crw:not(.page>.lst .crw){box-shadow:var(--sh1),inset 4px 0 0 var(--tc,var(--ac))}
 }
