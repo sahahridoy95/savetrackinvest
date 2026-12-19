@@ -746,4 +746,7 @@ input.wheelin{cursor:pointer}
 .bd i{display:block;font-style:normal;font-size:var(--fs-xs);font-weight:700;margin-top:2px}
 .pv em{margin-left:.3em;font-style:normal;font-size:.7em;font-weight:600;color:var(--mut)}
 .rul>summary>span{flex:1;min-width:0}.rul>summary::after,.rul>summary::marker{display:none;content:none}
+.grp{background:var(--card);border-radius:var(--r1);box-shadow:var(--sh1);overflow:hidden;margin-bottom:var(--s3)}
+.grp>*{margin:0!important;border-radius:0!important;box-shadow:none!important;background:var(--card)}
+.grp>*+*{border-top:1px solid var(--line)}
 }

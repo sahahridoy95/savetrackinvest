@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.7.4
+- Home Schedule: the to-do rows are one card with hairline dividers (was one card per row).
+
 ## 3.7.3
 - Add account: type tiles are 2 columns, icon beside the name (was 3 columns of identical round tiles); the Liabilities heading uses the liability colour.
 - Account page: overdue instalments are listed before the facts card; the "details complete" nudge moved to the bottom.
