@@ -73,6 +73,9 @@ function palette(name, dark) {
   set('on-bad', ratio(white, o.bad) >= ratio(black, o.bad) ? white : black);
   /* hero (the one gradient): two tones of the theme, white text */
   const h1 = set('hero1', P(dark ? 0.34 : 0.3, T.hero)), h2 = set('hero2', P(dark ? 0.47 : 0.43, T.hero * 1.25));
+  /* colour story: assets = the accent family (hero-chip), liabilities = warm brick, funds = the complementary hue; white text on all three */
+  set('brick', fit(dark ? 0.4 : 0.42, 0.105 * k + 0.02, 38, [], 5, -1).c);
+  set('comp', fit(dark ? 0.4 : 0.42, 0.085 * k + 0.01, (H + 170) % 360, [], 5, -1).c);
   set('hero-ink', white);
   set('hero-mut', fit(0.85, 0.03 * k, H, [h1, h2], 4.8, 1).c);
   const hc = set('hero-chip', P(dark ? 0.4 : 0.37, T.hero)); set('hero-chip-ink', white);
@@ -85,14 +88,14 @@ function palette(name, dark) {
 /* ---------- checks: [foreground, [backgrounds], minimum] ---------- */
 const CHECKS = [['ink', ['bg', 'card', 'card2', 'soft'], 7], ['mut', ['bg', 'card', 'card2', 'soft'], 4.5], ['ac', ['bg', 'card', 'card2', 'soft'], 4.5], ['on-ac', ['ac'], 4.5],
   ['ac-d', ['ac-l'], 4.5], ['ok', ['card', 'ok-l'], 4.5], ['warn', ['card', 'warn-l'], 4.5], ['bad', ['card', 'bad-l'], 4.5], ['on-bad', ['bad'], 4.5], ['pop-ink', ['pop'], 4.5],
-  ['hero-ink', ['hero1', 'hero2', 'hero-chip'], 4.5], ['hero-mut', ['hero1', 'hero2'], 4.5], ['hero-chip-ink', ['hero-chip'], 4.5], ['dock-ink', ['dock'], 4.5], ['dock-on-ink', ['dock-on'], 4.5]];
+  ['hero-ink', ['hero1', 'hero2', 'hero-chip', 'brick', 'comp'], 4.5], ['hero-mut', ['hero1', 'hero2'], 4.5], ['hero-chip-ink', ['hero-chip'], 4.5], ['dock-ink', ['dock'], 4.5], ['dock-on-ink', ['dock-on'], 4.5]];
 
 const fixed = (dark, o) => {
   const tint = o['ink'].hex, hl = o['line'].hex;
   if (dark) return { sh1: `inset 0 1px 0 ${o['line'].hex}`, sh2: `inset 0 1px 0 ${hl}, 0 0 0 1px ${o['soft'].hex}` };   // dark: hairline on top, no drop shadow
   return { sh1: `0 1px 2px ${tint}0d,0 12px 28px -16px ${tint}33`, sh2: `0 2px 6px ${tint}14,0 26px 50px -20px ${tint}47` };
 };
-const order = ['ok', 'ok-l', 'warn', 'warn-l', 'bad', 'bad-l', 'on-bad', 'bg', 'card', 'card2', 'ink', 'mut', 'line', 'soft', 'dock', 'dock-ink', 'dock-on', 'dock-on-ink', 'ac', 'ac-d', 'ac-l', 'on-ac', 'pop', 'pop-ink', 'hero1', 'hero2', 'hero-ink', 'hero-mut', 'hero-chip', 'hero-chip-ink'];
+const order = ['ok', 'ok-l', 'warn', 'warn-l', 'bad', 'bad-l', 'on-bad', 'bg', 'card', 'card2', 'ink', 'mut', 'line', 'soft', 'dock', 'dock-ink', 'dock-on', 'dock-on-ink', 'ac', 'ac-d', 'ac-l', 'on-ac', 'pop', 'pop-ink', 'hero1', 'hero2', 'hero-ink', 'hero-mut', 'hero-chip', 'hero-chip-ink', 'brick', 'comp'];
 function block(name, dark) {
   const o = palette(name, dark), f = fixed(dark, o);
   const body = order.map(k => `--${k}:${o[k].hex}`).join(';') + `;--sh1:${f.sh1};--sh2:${f.sh2};color-scheme:${dark ? 'dark' : 'light'}`;

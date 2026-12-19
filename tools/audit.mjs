@@ -60,7 +60,7 @@ let failed = 0; const out = (ok, name, detail = '') => { if (!ok) failed++; cons
   out(imp <= 6, 'css !important', `${imp} (limit 6: [hidden], reduced-motion, print)`);
   out(!/backdrop-filter|-webkit-backdrop-filter/.test(cssNoComments), 'css no glass blur');
   out(/@layer\s+base\s*,\s*components\s*,\s*pages\s*,\s*overrides\s*;/.test(cssText) && /@layer pages\s*\{/.test(read(path.join(APP, 'css/pages.css'))), 'css layers', 'base, components, pages, overrides');
-  const noTok = cssNoComments.replace(/@tokens:begin[\s\S]*?@tokens:end/g, '').replace(/\/\*[\s\S]*?\*\//g, ''), hex = (noTok.match(/#[0-9a-fA-F]{3,8}\b/g) || []).length, MAXH = 480;
+  const noTok = cssText.replace(/@tokens:begin[\s\S]*?@tokens:end/g, '').replace(/\/\*[\s\S]*?\*\//g, ''), hex = (noTok.match(/#[0-9a-fA-F]{3,8}\b/g) || []).length, MAXH = 80;
   out(hex <= MAXH, 'css hard-coded colours', `${hex} hex values outside the token block (ratchet, limit ${MAXH}: pages being redone move their colours into tokens, the limit then comes down)`);
 }
 

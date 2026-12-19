@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.6.3
+- Assets and Liabilities group cards use theme colours (generated, contrast-checked): assets in the accent family, debts in warm brick, funds in the complementary hue. Gradients and decorative circles removed.
+
 ## 3.6.2
 - Home: the hero shows only net worth (assets minus liabilities when there are any); assets, liabilities, money put in and earnings sit under a "Details" fold. A one-line ribbon shows the nearest coming date.
 - Today's tasks are one "To do today" card on Overview; the second tab list now holds only coming and overdue items. Tabs renamed Overview / Growth / Schedule.
