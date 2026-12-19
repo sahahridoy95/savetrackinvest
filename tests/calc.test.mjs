@@ -160,3 +160,13 @@ test('target DPS: the solved instalment reaches the target (within one instalmen
   assert.ok(e * s >= t && (e - 1) * s < t, 'smallest whole-taka instalment that reaches the target');
   assert.equal(solveInstalment(0, rate, { y }, 'quarterly'), 0);
 });
+
+test('savings: the interest the bank really paid replaces the estimate for that period', async () => {
+  const { eventsRealized } = await import('../app/js/ledger.js');
+  const a = { id: '1', type: 'savings', balance: 100000, principal: 100000, balDate: '2026-01-01', freq: 'monthly', rate: 4, intLog: [{ d: '2026-10-31', gross: 340, tax: 34, net: 306 }] };
+  const ev = eventsRealized({ a, r: { kind: 'open', rate: 4, start: '2026-01-01', taxRate: 10, exciseYears: [] } }, {}, '2026-12-19').filter(e => e.date.startsWith('2026-10'));
+  assert.equal(ev.length, 1);
+  assert.equal(ev[0].interest, 340);
+  assert.equal(ev[0].tax, 34);
+  assert.ok(!ev[0].est);
+});

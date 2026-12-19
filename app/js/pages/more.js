@@ -9,14 +9,13 @@ import { dev } from '../device.js';
 import '../holidays.js';
 import { APP_VERSION } from '../config.js';
 
-import { L, getLang, setLang, fmtNum, fmtDate, fmtShort, localDigits } from '../i18n.js';
-import { liabParts } from './hub.js';
+import { L, getLang, setLang, fmtNum, fmtDate, localDigits } from '../i18n.js';
 import { esc, todayISO, secretIssue, validEmail } from '../util.js';
 import { $, acts, submits, changes, icon, LOGO, fld, kv, sheet, closeSheet, confirmSheet, toast } from '../ui.js';
 import { loadNotes, notesHtml, updatePending, checkServerBuild } from '../update.js';
 import { autoBakCard, shieldCard } from '../autobak.js';
 import { fyOf } from '../calc.js';
-import { closedRows, profile, activeRows, totals, alerts } from '../data.js';
+import { closedRows, profile, alerts } from '../data.js';
 import { card } from './accounts.js';
 import { rerender, applyLook, enterProfile, lockNow } from '../main.js';
 import { bioSupported, bioEnroll, bioAuth, bioOn } from './lock.js';
@@ -41,11 +40,8 @@ export const isDev = () => S.user?.id === 'sahahridoy95';
 const DEVTILE = ['dev', 'sliders', '#e03131', ['ডেভেলপার', 'Developer'], ['সংস্করণ, আকার, ডেমো ডেটা, সিঙ্ক', 'Version, size, demo data, sync']];
 export const Menu = { html() {
   const tiles = isDev() ? [...TILES, DEVTILE] : TILES;
-  const p = profile(), rows = activeRows(), tot = totals(rows).value, lb = liabParts().total || 0, nb = {}, nm = p?.name || '';
-  const av = `<span class="avatar" style="${p?.photo ? `background:url(${esc(p.photo)}) center/cover;color:transparent` : p?.color ? `background:${esc(p.color)};color:#fff` : ''}">${esc([...nm][0] || '?')}</span>`;
-  const st = (bn, en, v, cls = '') => `<div class="mstat ${cls}"><small>${esc(L(bn, en))}</small><b>${esc(fmtShort(Math.round(v)))}</b></div>`;
-  const head = `<section class="hero mh"><div class="mprof"><span class="ringav">${av}</span><div><b>${esc(nm || L('আমার হিসাব', 'My accounts'))}</b><small>${esc(L('ব্যক্তিগত হিসাব', 'Personal account'))}</small></div></div><div class="mstats">${st('সম্পদ', 'Assets', tot)}${st('দায়', 'Liabilities', lb)}${st('নেট', 'Net', tot - lb, 'pop')}</div></section>`;
-  return { title: '', body: `${head}<div class="menu">${tiles.map(([to, ic, col, t, s], i) => `<button class="mt${i === 0 ? ' wide' : ''}" style="--c:${col}" data-act="${to.startsWith('act:') ? to.slice(4) : 'go'}" data-to="${to}">${nb[to] ? `<span class="nb">${esc(fmtNum(nb[to]))}</span>` : ''}<span class="tic" style="--c:${col}">${icon(ic)}</span><span class="mtx"><b>${esc(L(...t))}</b><small>${esc(L(...s))}</small></span></button>`).join('')}</div>` };
+  const nb = {};
+  return { title: '', body: `<div class="menu">${tiles.map(([to, ic, col, t, s], i) => `<button class="mt${i === 0 ? ' wide' : ''}" style="--c:${col}" data-act="${to.startsWith('act:') ? to.slice(4) : 'go'}" data-to="${to}">${nb[to] ? `<span class="nb">${esc(fmtNum(nb[to]))}</span>` : ''}<span class="tic" style="--c:${col}">${icon(ic)}</span><span class="mtx"><b>${esc(L(...t))}</b><small>${esc(L(...s))}</small></span></button>`).join('')}</div>` };
 } };
 
 /* ---------------- Archive ---------------- */

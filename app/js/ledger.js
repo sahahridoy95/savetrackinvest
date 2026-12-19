@@ -3,9 +3,9 @@
 //  Tax and excise are charged when interest is actually paid/credited, so the tax-year report only counts
 //  events that fall inside the year: payouts, maturities, closures, half-yearly savings interest, excise.
 // ============================================================
-import { floatInterest } from './float.js';
+import { floatInterest, periodOf } from './float.js';
 import { fyRange } from './calc.js';
-import { isISO } from './util.js';
+import { isISO, diffDays } from './util.js';
 import './util.js';
 const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
 const num = v => Number(v) || 0;
@@ -32,9 +32,13 @@ export function eventsRealized({ a, r }, settings, today) {
   const p = r.prog;
   if (r.kind === 'open') {                          // savings: interest is credited half-yearly (30 Jun, 31 Dec)
     const bal = num(a.balance ?? a.principal), rate = num(r.rate), from = a.balDate || r.start, fl0 = (rate > 0 || (a.slabs || []).length) ? floatInterest(a, today, 0) : { end: '' };
-    if (rate > 0) for (let y = Number(from.slice(0, 4)); y <= Number(today.slice(0, 4)) + 2; y++) for (const md of ['06-30', '12-31']) {
-      const d = `${y}-${md}`; if (d <= from || (closedEarly && d > closedEarly)) continue;
-      const fi = d === fl0.end ? fl0.projected : null, interest = fi != null ? fi : r2(bal * rate / 200 * (a.cal?.n ? a.cal.r : 1)); push({ date: d, kind: 'credit', est: true, interest, tax: r2(interest * (r.taxRate || 0) / 100) });
+    const freq = a.freq || 'halfyearly', logs = (a.intLog || []).filter(q => isISO(q.d));
+    for (const q of logs) push({ date: q.d, kind: 'credit', interest: r2(num(q.gross)), tax: r2(num(q.tax)) });   // what the bank really paid, after its own tax
+    const covered = d => logs.some(q => periodOf(q.d, freq).end === d || Math.abs(diffDays(q.d, d)) <= 20);
+    if (rate > 0) for (let y = Number(from.slice(0, 4)); y <= Number(today.slice(0, 4)) + 2; y++) for (let mo = 1; mo <= 12; mo++) {
+      const d = periodOf(`${y}-${String(mo).padStart(2, '0')}-01`, freq).end; if (d.slice(0, 7) !== `${y}-${String(mo).padStart(2, '0')}`) continue;
+      if (d <= from || (closedEarly && d > closedEarly) || covered(d)) continue;
+      const fi = d === fl0.end ? fl0.projected : null, interest = fi != null ? fi : r2(bal * rate / 100 * ({ monthly: 1, quarterly: 3, halfyearly: 6, yearly: 12 }[freq] || 6) / 12 * (a.cal?.n ? a.cal.r : 1)); push({ date: d, kind: 'credit', est: true, interest, tax: r2(interest * (r.taxRate || 0) / 100) });
     }
     for (const y of r.exciseYears || []) { const d = `${y.year}-12-31`; if (d > from || y.year > Number(from.slice(0, 4))) push({ date: d, kind: 'excise', excise: r2(y.duty) }); }
     return ev.sort((x, y) => x.date.localeCompare(y.date));

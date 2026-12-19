@@ -32,8 +32,8 @@ function wealth() {
   const LN = [['#2f7df6', L('মোট সম্পদ', 'Assets'), pts.map(p => p.v)], ...(hasL ? [['#e8590c', L('মোট দায়', 'Liabilities'), dl], ['#12b76a', L('নেট (সম্পদ − দায়)', 'Net (assets − liabilities)'), net]] : [])];
   const dots = (c, vs) => vs.map((v, i) => i % Math.max(1, Math.round(vs.length / 12)) === 0 || i === n ? `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.4" fill="${c}"/>` : '').join('');
   const data = pts.map((p, i) => [p.d, Math.round(p.v), Math.round(dl[i]), Math.round(net[i]), X(i), Y(p.v), Y(dl[i]), Y(net[i])]);
-  const step = (() => { const raw = span / 3, m = 10 ** Math.floor(Math.log10(raw || 1)), f = raw / m; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * m; })(), ticks = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-6; v += step) ticks.push(v);
-  const grid = ticks.map(v => `<line x1="0" x2="${W}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--mut)" stroke-opacity=".28" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>`).join(''), glab = ticks.map(v => `<em style="top:${(Y(v) / H * 100).toFixed(1)}%">${esc(fmtShort(v))}</em>`).join('');
+  const step = (() => { const raw = span / 5, m = 10 ** Math.floor(Math.log10(raw || 1)), f = raw / m; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * m; })(), ticks = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-6; v += step) ticks.push(v);
+  const grid = ticks.map(v => `<line x1="0" x2="${W}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--mut)" stroke-width="1" stroke-dasharray="1 5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`).join(''), glab = ticks.map(v => `<em style="top:${(Y(v) / H * 100).toFixed(1)}%">${esc(fmtShort(v))}</em>`).join('');
   const legend = LN.map(([c, t]) => `<span><i style="background:${c}"></i>${esc(t)}</span>`).join('');
   const chips = [3, 6, 12, 24].map(k => `<button data-act="chTab" data-k="${k}" class="${months === k ? 'on' : ''}">${esc(k === 12 ? L('১ বছর', '1Y') : k === 24 ? L('২ বছর', '2Y') : L(fmtNum(k) + ' মাস', k + 'M'))}</button>`).join('');
   const flag = i => `<span>${esc(fmtDate(pts[i].d))}</span>`, md = Math.round(n / 2);
@@ -46,7 +46,7 @@ function wealth() {
   <div class="db"><div class="gw"><div class="gl">${glab}</div><svg class="bigspark tl" id="bigspark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" data-hasl="${hasL ? 1 : 0}" data-pts='${esc(JSON.stringify(data))}'>${grid}${zero}${LN.map(([c, , vs]) => `<path d="${path(vs)}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`).join('')}${LN.map(([c, , vs]) => dots(c, vs)).join('')}<line id="cvX" x1="0" x2="0" y1="4" y2="${H - 8}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2 4" stroke-linecap="round" style="opacity:0"/><g id="cvM" style="opacity:0">${mk}</g></svg></div>
   <div class="flg">${flag(0)}${flag(md)}${flag(n)}</div>
   <div class="tl3" id="cvL">${legend}</div><p class="mut sm tcrow">${esc(L('আঙুল টেনে যেকোনো মাসের মান দেখুন', 'Drag along the lines to see any month'))}</p></div></div>
-  ${parts}${soonBand()}${hasL ? splitChart(pts, dl) : ''}${(() => { const lb = liabParts(); return lb.total ? netCard(pts[n].v, lb.total) : ''; })()}`,
+  ${parts}${soonBand()}${(() => { const lb = liabParts(); return lb.total ? netCard(pts[n].v, lb.total) : ''; })()}`,
   after: root => { const sv = root.querySelector('#bigspark'); if (!sv) return; const P = JSON.parse(sv.dataset.pts), hl = sv.dataset.hasl === '1';
     const mv = e => { const r = sv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 320; let k = 0, best = 1e9; P.forEach((p, i) => { const dd = Math.abs(p[4] - x); if (dd < best) { best = dd; k = i; } });
       const c = sv.querySelector('#cvX'); c.setAttribute('x1', P[k][4]); c.setAttribute('x2', P[k][4]); c.style.opacity = 1; const g = sv.querySelector('#cvM'); g.style.opacity = 1; [...g.children].forEach((m, j) => { m.setAttribute('cx', P[k][4]); m.setAttribute('cy', P[k][5 + (j === 1 ? 1 : j === 2 ? 2 : 0)]); });
@@ -58,13 +58,6 @@ function wealth() {
     sv.addEventListener('pointerdown', mv); sv.addEventListener('pointermove', mv); sv.addEventListener('click', mv); sv.style.touchAction = 'pan-y'; } };
 }
 
-
-/* assets stand above the line, what is owed hangs below it */
-function splitChart(pts, dl) {
-  const W = 320, H = 150, mid = 84, mxA = Math.max(1, ...pts.map(p => p.v)), mxD = Math.max(1, ...dl), n = pts.length, bw = Math.max(4, Math.min(20, (W - 20) / n - 4)), gap = (W - 20 - bw * n) / Math.max(1, n - 1);
-  const bars = pts.map((p, i) => { const x = 10 + i * (bw + gap), ha = p.v / mxA * (mid - 14), hd = dl[i] / mxD * (H - mid - 10); return `<rect x="${x.toFixed(1)}" y="${(mid - ha).toFixed(1)}" width="${bw.toFixed(1)}" height="${ha.toFixed(1)}" rx="2" fill="var(--ac)"/><rect x="${x.toFixed(1)}" y="${mid}" width="${bw.toFixed(1)}" height="${hd.toFixed(1)}" rx="2" fill="var(--bad)" opacity=".85"/>`; }).join('');
-  return `<div class="sec"><h3>${esc(L('সম্পদ উপরে, দায় নিচে', 'Assets above, debts below'))}</h3></div><div class="card"><svg viewBox="0 0 ${W} ${H}" class="splitc" role="img" aria-label="${esc(L('সম্পদ ও দায়ের মাসভিত্তিক বার', 'Monthly assets and debts'))}"><line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="var(--mut)" stroke-opacity=".5"/>${bars}</svg><div class="lgd"><span><i class="pr" style="background:var(--ac)"></i>${esc(L("সম্পদ", "Assets"))} ${esc(fmtShort(pts[n - 1].v))}</span><span><i class="in" style="background:var(--bad)"></i>${esc(L('দায়', 'Debts'))} ${esc(fmtShort(dl[n - 1]))}</span></div></div>`;
-}
 
 /* top 3 interest rates among the user's own live accounts */
 function bestRates() {

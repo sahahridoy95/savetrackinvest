@@ -57,7 +57,7 @@ export function stmtPaper(row) {
 
 export function taxPaper(rep, label) {
   const p = profile(), { D, T } = taxData(rep);
-  const rows = D.map(x => `<tr><td><b>${esc(x.a.bank || '')}</b>${x.a.branch ? `<small> · ${esc(x.a.branch)}</small>` : ''}<small>${esc(typeName(x.a.type))}${x.a.accNo ? ' · ' + esc(x.a.accNo) : ''}</small></td><td class="n">${esc(m2(x.i))}</td><td class="n">${esc(m2(x.t))}</td><td class="n">${esc(m2(x.x))}</td><td class="n">${esc(m2(x.net))}</td><td class="n">${esc(m2(x.end))}</td></tr>`).join('') || `<tr><td colspan="6" class="mut">${esc(L('এই বছরে কিছু নেই', 'Nothing in this year'))}</td></tr>`;
+  const rows = D.map(x => `<tr><td><b>${esc(x.a.bank || '')}</b>${x.a.branch ? `<small>${esc(x.a.branch)}</small>` : ''}<small>${esc(typeName(x.a.type))}${x.a.accNo ? ' · ' + esc(x.a.accNo) : ''}</small></td><td class="n">${esc(m2(x.i))}</td><td class="n">${esc(m2(x.t))}</td><td class="n">${esc(m2(x.x))}</td><td class="n">${esc(m2(x.net))}</td><td class="n">${esc(m2(x.end))}</td></tr>`).join('') || `<tr><td colspan="6" class="mut">${esc(L('এই বছরে কিছু নেই', 'Nothing in this year'))}</td></tr>`;
   return `<article class="paper">${lh(L('আয়কর তথ্য', 'Income-tax information'))}
     <h2>${esc(L('অর্থবছর ', 'Financial year '))}${esc(label)}${esc(L(' · সুদ ও কর-শুল্কের সারাংশ', ' · interest, tax and duty summary'))}</h2><div class="meta">${esc(L('করদাতা: ', 'Taxpayer: '))}<b>${esc(p?.name || '')}</b></div>
     <div class="sumr"><div><small>${esc(L('মোট সুদ (গ্রস)', 'Gross interest'))}</small><b>${esc(m2(T.i))}</b></div><div><small>TDS</small><b>${esc(m2(T.t))}</b></div><div><small>${esc(L('আবগারি শুল্ক', 'Excise duty'))}</small><b>${esc(m2(T.x))}</b></div></div>

@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.7.1
+- Savings: interest the bank really paid (entered with "Bank paid interest") replaces the estimate in statements and the tax-year report; estimates now follow the account's own monthly/quarterly/half-yearly/yearly cycle. Test added.
+- Interest & hold rules: one compact switch card on the page instead of a sheet.
+- Deposit page: payouts are listed once ("Interest payouts"); the separate history only keeps maturity/closing receipts.
+- Removed: partial withdraw, the assets-vs-debts bar chart, the profile block at the top of Menu.
+- Switch control drawn properly (track and knob); charts show more dotted range lines; statement table cells, tier tiles and price units no longer run together.
+
 ## 3.7.0
 - Home: the Calendar / Records / Charts buttons became one Insights card (with the alert count); the three tabs live inside it.
 - List rows carry a 4px edge in the account type colour; removed the unused quick-button styles.
