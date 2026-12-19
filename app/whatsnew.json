@@ -1,1 +1,1 @@
-{"bn": ["সময়সূচির কাজগুলো এখন এক কার্ডে সরু দাগ দিয়ে ভাগ করা, আলাদা আলাদা কার্ড নয়"], "en": ["Schedule items sit in one card divided by hairlines instead of a card each"], "v": "3.7.4"}
+{"bn": ["স্ক্রিন-রিডারের জন্য বোতামের নাম বাংলায় ঠিক করা, ফর্মের ঘরে নাম যোগ", "ছোট বোতামগুলো এখন আঙুলে চাপার মতো বড় (৪৪px)"], "en": ["Screen-reader names for buttons fixed (no more raw code names), unlabeled fields now named", "Small buttons are now 44px tall for easier tapping"], "v": "3.7.5"}

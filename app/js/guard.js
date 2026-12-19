@@ -23,8 +23,9 @@ function lumOf(src) {
 }
 async function logoBack() { for (const i of document.querySelectorAll('.bk > img:not([data-lum])')) { i.dataset.lum = '1'; const l = await lumOf(i.src); if (l < 0.35) i.parentElement.style.background = '#fff'; } }
 /* icon-only buttons get a spoken name (screen readers) from their title / tooltip / action name */
-const ACT = { closeSheet: ['বন্ধ', 'Close'], back: ['পিছনে', 'Back'], go: ['খুলুন', 'Open'], eye: ['টাকা দেখান/লুকান', 'Show or hide amounts'], toggleHide: ['টাকা দেখান/লুকান', 'Show or hide amounts'] };
-function aria() { document.querySelectorAll('.hero .big:not([aria-live]),.today .big:not([aria-live])').forEach(e => e.setAttribute('aria-live', 'polite'));
+const ACT = { wOk: ['নিশ্চিত করুন', 'Confirm'], wNo: ['বাদ দিন', 'Skip'], pinChange: ['পিন বদলান', 'Change PIN'], deleteAll: ['সব মুছুন', 'Delete all'], boEdit: ['সম্পাদনা', 'Edit'], calNav: ['আগের / পরের মাস', 'Previous / next month'], fyNext: ['পরের বছর', 'Next year'], fyPrev: ['আগের বছর', 'Previous year'], closeSheet: ['বন্ধ', 'Close'], back: ['পিছনে', 'Back'], go: ['খুলুন', 'Open'], eye: ['টাকা দেখান/লুকান', 'Show or hide amounts'], toggleHide: ['টাকা দেখান/লুকান', 'Show or hide amounts'] };
+function aria() { for (const e of document.querySelectorAll('select:not([aria-label]),input:not([aria-label]):not([type=hidden]):not([type=checkbox])')) { if (e.id && document.querySelector(`label[for="${e.id}"]`) || e.closest('label')) continue; const t = (e.closest('.set')?.querySelector('b') || e.closest('.fyrow')?.querySelector('span') || e.closest('.fld')?.querySelector('label,span'))?.textContent.trim(); if (t) e.setAttribute('aria-label', t); }
+  document.querySelectorAll('.hero .big:not([aria-live]),.today .big:not([aria-live])').forEach(e => e.setAttribute('aria-live', 'polite'));
   const bn = document.documentElement.lang !== 'en'; for (const b of document.querySelectorAll('button:not([aria-label]),a[data-act]:not([aria-label])')) { if (b.textContent.trim() || !b.querySelector('svg,img,i')) continue; const t = b.getAttribute('title') || (ACT[b.dataset.act] || [])[bn ? 0 : 1] || (b.dataset.act || '').replace(/([A-Z])/g, ' $1').toLowerCase(); if (t) b.setAttribute('aria-label', t); } }
 
 /* ---------- scroller (wheel) date picker: replaces the calendar everywhere ---------- */

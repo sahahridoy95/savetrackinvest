@@ -147,7 +147,7 @@ i.sh-grab::before{content:"";position:absolute;inset:-16px -40px}
 .btn.block{display:flex;width:100%}
 .btn.soft{background:var(--ac-l);color:var(--ac-d);box-shadow:none}html[data-scheme=dark] .btn.soft{color:var(--ac)}
 .btn.bad{background:var(--bad);color:var(--on-bad)}.btn.soft.bad{background:var(--bad-l);color:var(--bad)}
-.btn.xs{min-height:36px;padding:var(--s1) var(--s3);font-size:var(--fs-sm);border-radius:var(--r3)}
+.btn.xs{min-height:44px;padding:var(--s1) var(--s3);font-size:var(--fs-sm);border-radius:var(--r3)}
 .btn .ic{width:20px;height:20px}
 .link{color:var(--ac);font-weight:700;min-height:36px;display:inline-flex;align-items:center;gap:var(--s1)}
 .link.bad{color:var(--bad)}

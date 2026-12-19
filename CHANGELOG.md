@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.7.5
+- Accessibility pass (scanned 18 pages): spoken names for icon buttons were raw action names ("w ok", "pin change"), now proper Bangla/English; prev/next labels localised; unlabeled selects and inputs get their label; small buttons raised from 36px to 44px.
+
 ## 3.7.4
 - Home Schedule: the to-do rows are one card with hairline dividers (was one card per row).
 
