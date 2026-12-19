@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.6.5
+- Person page: if the same person appears both as someone you lent to and someone you borrowed from, a small card shows what they owe, what you owe, and the net.
+
 ## 3.6.4
 - Calendar, Records and Charts share one tab bar, so they work as one analysis place.
 - New test file tests/vault.test.mjs: an old backup opens without losing records, and merging two devices keeps both.

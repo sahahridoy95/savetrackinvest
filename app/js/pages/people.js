@@ -31,6 +31,13 @@ const listPage = dir => { const t = T(dir), xs = mineP(dir), tot = xs.reduce((s,
 export const Lends = { html: () => listPage('lend') };
 export const Borrows = { html: () => listPage('borrow') };
 
+/* one person can be both lent to and borrowed from: show what is left after setting one against the other */
+function netCard(l) {
+  const all = [...mineP('lend'), ...mineP('borrow')].filter(x => x.person === l.person && x.status !== 'closed');
+  if (all.length < 2 || !all.some(x => x.dir === 'lend') || !all.some(x => x.dir === 'borrow')) return '';
+  const sum = d => all.filter(x => x.dir === d).reduce((q, x) => q + Math.max(0, balance(x)), 0), get = sum('lend'), owe = sum('borrow'), net = get - owe;
+  return `<section class="card">${kv(L('তিনি আপনাকে দেবেন', 'They owe you'), esc(fmtMoney(Math.round(get))))}${kv(L('আপনি তাঁকে দেবেন', 'You owe them'), esc(fmtMoney(Math.round(owe))))}${kv(net >= 0 ? L('নিট: তিনি দেবেন', 'Net: they owe you') : L('নিট: আপনি দেবেন', 'Net: you owe'), esc(fmtMoney(Math.round(Math.abs(net)))), 'tot')}</section>`;
+}
 export const Person = { html(id) {
   const l = getP(id); if (!l) return { title: '', body: `<div class="card empty"><p class="mut">${esc(L('এন্ট্রি পাওয়া যায়নি', 'Not found'))}</p></div>` };
   const t = T(l.dir), td = today(), b = balance(l), it = interest(l, td), cl = l.status === 'closed';
@@ -41,6 +48,7 @@ export const Person = { html(id) {
   const hkBook = `<div class="hk"><div class="hkt">${esc(L('হালখাতা', 'Ledger'))} · ${esc(l.person)}</div><div class="hkh"><span>${esc(L('তারিখ · বিবরণ', 'Date · detail'))}</span><span>${esc(L('লেনদেন', 'Amount'))}</span><span>${esc(L('বাকি', 'Balance'))}</span></div>${hist}<div class="hkf"><span>${esc(L('মোট বাকি', 'Balance due'))}</span><b>${esc(fmtMoney(Math.round(b)))}</b></div></div>`;
   const tot0 = given(l) || 1, rp = Math.min(1, (back(l) + off(l)) / tot0);
   return { title: l.person, body: `<section class="hero" data-mini-t="${esc(l.person)}" data-mini-v="${esc(fmtMoney(Math.round(b)))}"><div class="pph">${logoOfName(l.person) ? `<span class="itl pimg"><img src="${logoOfName(l.person)}" alt=""></span>` : itile(l.person, t.col)}<div class="lab" style="margin:0">${esc(l.dir === 'lend' ? L('এখনো পাওনা', 'STILL OWED TO YOU') : L('এখনো দেনা', 'STILL YOU OWE'))}</div></div><div class="big ser">${esc(fmtMoney(Math.round(b)))}${cl ? ' ' + stampMark('paid') : ''}</div><div class="rbar">${stripeBar(rp, { done: cl })}<small>${esc(L(`${fmtNum(Math.round(rp * 100))}% ${l.dir === 'lend' ? 'ফেরত' : 'শোধ'}`, `${fmtNum(Math.round(rp * 100))}% ${l.dir === 'lend' ? 'back' : 'repaid'}`))}</small></div><div class="cmeta"><span>${esc(t.one)}: ${esc(fmtMoney(given(l)))}</span><span>${esc(l.dir === 'lend' ? L('ফেরত', 'Back') : L('শোধ', 'Paid'))}: ${esc(fmtMoney(back(l)))}</span>${off(l) ? `<span>${esc(L('ছাড়', 'Written off'))}: ${esc(fmtMoney(off(l)))}</span>` : ''}</div></section>
+${netCard(l)}
   <div class="card">${kv(L('ব্যক্তি', 'Person'), esc(l.person))}${l.guarantor ? kv(L('গ্যারান্টর', 'Guarantor'), esc(l.guarantor)) : ''}${l.collateral ? kv(L('জামানত', 'Collateral'), esc(l.collateral)) : ''}${kv(L('তারিখ', 'Date'), esc(fmtDate(l.date)))}${l.due ? kv(L('ফেরতের তারিখ', 'Due date'), esc(fmtDate(l.due)) + (overdue(l, td) ? ' ⚠' : '')) : ''}${Number(l.rate) > 0 ? kv(L('সুদ (সরল, বার্ষিক)', 'Interest (simple, p.a.)'), esc(fmtNum(l.rate) + '%') + ' · ' + esc(L('জমেছে ', 'accrued ') + fmtMoney(it))) : ''}${l.note ? kv(L('নোট', 'Note'), esc(l.note)) : ''}</div>
   ${cl ? '' : `<div class="acts3"><button class="act" data-act="pTx" data-id="${esc(l.id)}" data-k="back">${icon('down')}${esc(t.dirTx)}</button><button class="act" data-act="pTx" data-id="${esc(l.id)}" data-k="more">${icon('plus')}${esc(t.more)}</button><button class="act" data-act="pTx" data-id="${esc(l.id)}" data-k="off">${icon('x')}${esc(t.off)}</button></div>`}
   <div class="sec"><h3>${esc(L('লেনদেনের ইতিহাস', 'History'))}</h3></div>${hkBook}
