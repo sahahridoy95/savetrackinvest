@@ -4,7 +4,9 @@ import { settings, saveSettings, put } from '../store.js';
 import { L, fmtMoney, fmtShort, fmtNum, fmtDate } from '../i18n.js';
 import { esc, todayISO, addMonths } from '../util.js';
 import { acts, icon, confirmSheet, toast } from '../ui.js';
-import { accRows, find, nowOf, history, bankShort, accTitle, typeUI, activeRows, alerts } from '../data.js';
+import { accRows, find, nowOf, history, bankShort, accTitle, typeUI, activeRows, alerts, rows } from '../data.js';
+import { fyOf } from '../calc.js';
+import { fyReport } from '../ledger.js';
 import { isWallet } from '../flow.js';
 import { emo } from '../faces.js';
 import { unitNum, dayTag, secHead, statusIcon } from '../kit.js';
@@ -59,6 +61,14 @@ export function concNote() {
 }
 acts.concOk = () => { saveSettings({ concDone: true }); rerender(); };
 /** Dec 20 – Jan 10: how the year went, with a greeting (once a year) */
+/* first two weeks after a tax year ends: what the year paid, taxed and left you. Same numbers as the tax page, so nothing is worked out twice. */
+export function fyRecap() {
+  const st = settings(), sm = st.fyStartMonth || 7, today = todayISO(), t = new Date(today + 'T00:00:00Z');
+  if (!(t.getUTCMonth() + 1 === sm && t.getUTCDate() <= 14)) return '';
+  const fy = fyOf(today, sm) - 1, rep = fyReport(rows(), fy, st, today), d = rep.done; if (!(d.interest > 0)) return '';
+  return `<button class="card tapcard" data-act="go" data-to="records"><span class="tic" style="--c:var(--ac)">${icon('receipt')}</span><div style="flex:1;min-width:0"><b>${esc(L('গত কর-বছরের সারাংশ', 'Last tax year in short'))}</b><small class="mut" style="display:block">${esc(L(`সুদ ${fmtShort(d.interest)} · কর ${fmtShort(d.tax + d.excise)} · হাতে ${fmtShort(d.net)}`, `Interest ${fmtShort(d.interest)} · tax ${fmtShort(d.tax + d.excise)} · kept ${fmtShort(d.net)}`))}</small></div><span class="gnx">${icon('next')}</span></button>`;
+}
+
 export function yearEnd() {
   const t = new Date(todayISO() + 'T00:00:00Z'), m = t.getUTCMonth() + 1, d = t.getUTCDate(); if (!((m === 12 && d >= 20) || (m === 1 && d <= 10))) return '';
   const yr = m === 12 ? t.getUTCFullYear() : t.getUTCFullYear() - 1; if (settings().yeDone === yr) return '';

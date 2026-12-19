@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.7.2
+- Linked accounts: confirming a maturity credit into a savings/current account now closes the deposit (unless only the interest is taken), so the same money is not counted in the deposit and the wallet.
+- New tests (tests/flow.test.mjs): wallet credit equals the deposit's net, instalments add up to the deposit, confirming moves the balance once, payouts plus final credit equal principal plus net interest.
+- Home: last tax-year summary card for the first 14 days of a new tax year (same numbers as the tax page).
+- Security: Content-Security-Policy connect-src lists the six hosts the app uses instead of every https site.
+
 ## 3.7.1
 - Savings: interest the bank really paid (entered with "Bank paid interest") replaces the estimate in statements and the tax-year report; estimates now follow the account's own monthly/quarterly/half-yearly/yearly cycle. Test added.
 - Interest & hold rules: one compact switch card on the page instead of a sheet.

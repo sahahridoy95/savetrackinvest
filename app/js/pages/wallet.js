@@ -23,6 +23,7 @@ export function applyFlow(wa, e, ok) {
   const src = find(e.srcId)?.a; if (!src) return;
   let s = { ...src };
   if (ok && e.gross != null) s.payHist = { ...(s.payHist || {}), [e.key]: { d: e.date, kind: e.kind, gross: e.gross, tax: e.tax || 0, net: Math.abs(e.amt) } };
+  if (ok && e.kind === 'mat' && (s.matPay || 'both') !== 'interest' && s.status !== 'closed') { s.status = 'closed'; s.closedAt = e.date; }   // the money has reached the wallet: keeping the deposit open would count it twice in net worth
   if (e.kind === 'inst') { const no = Number(e.key.split(':i')[1]); if (no) s.pd = { ...(s.pd || {}), [no]: !!ok }; }
   put('accounts', s);
 }

@@ -120,7 +120,7 @@ import { liabHistory } from './hub.js';
 import { receipt, starterCard, slider, anomalyRows } from '../boost.js';
 import { noOfKey } from '../inst.js';
 import { goalCard, reminderRows } from '../tools2.js';
-import { inflowCard, concNote, yearEnd, renewMany, milestone, ladder, liquidCard, debtMeter } from './homex.js';
+import { inflowCard, concNote, yearEnd, renewMany, fyRecap, milestone, ladder, liquidCard, debtMeter } from './homex.js';
 export function html() {
   const p = profile(), list = activeRows(), t = totals(list), al = alerts().filter(i => !snoozed(i)), sd = sipDue(), pf0 = pendingFlow(), sf = shortfalls();
   // an instalment that already has its own card (with a Done button) is not listed a second time as a wallet transfer
@@ -133,7 +133,7 @@ export function html() {
   const isT = x => x && x.days === 0, tdl = [...sf.filter(isT).map(shortTodo), ...pf.filter(isT).map(flowTodo), ...sd.filter(isT).map(sipTodo), ...al.filter(isT).map(todo)];
   const sf2 = sf.filter(x => !isT(x)), pf2 = pf.filter(x => !isT(x)), sd2 = sd.filter(x => !isT(x)), al2 = al.filter(x => !isT(x)), n2 = sf2.length + pf2.length + sd2.length + al2.length;
   const pts = history(12), many = pts.some(x => x.v > 0), n = al.length + sd.length + pf.length + sf.length;
-  const infos = [milestone(t.value), yearEnd(), concNote(), weekCard()].filter(Boolean);
+  const infos = [milestone(t.value), fyRecap(), yearEnd(), concNote(), weekCard()].filter(Boolean);
   const wave = many || earnLine() ? `<div class="card wavec"><div class="wavh"><b>${esc(L('সম্পদের ধারা', 'Wealth trend'))}</b><button class="chip" data-act="go" data-to="chart/wealth">${esc(L('বিস্তারিত', 'Details'))}</button></div>${many ? `<button class="sparkbtn" data-act="go" data-to="chart/wealth">${tri(pts)}${sparkNote(pts)}</button>` : ''}${earnLine()}${todayPrices(t.value)}</div>` : '';
   const liab = liabHistory([todayISO()])[0] || 0, net = t.value - liab, netL = liab > 0 ? L('নিট সম্পদ', 'net worth') : L('মোট সম্পদ', 'total wealth');
   const nxt = al.filter(i => i.days > 0).sort((x, y) => x.days - y.days)[0];
