@@ -18,8 +18,8 @@ export function milestones(x) {
     marks.push({ at: 1, label: fmtNum(N), done: d >= N, n: N });
     fill = d / N; hit = marks.filter(m => m.done).length;
     const nx = marks.find(m => !m.done);
-    if (nx) next = L(`পরের মাইলস্টোন: ${fmtNum(nx.n)}তম ${unit} — আর ${fmtNum(nx.n - d)}টি`, `Next milestone: ${unit} ${fmtNum(nx.n)} — ${fmtNum(nx.n - d)} to go`);
-    else next = L('সব শেষ — অভিনন্দন! 🎉', 'All done — well done! 🎉');
+    if (nx) next = L(`পরের মাইলস্টোন: ${fmtNum(nx.n)}তম ${unit} · আর ${fmtNum(nx.n - d)}টি`, `Next milestone: ${unit} ${fmtNum(nx.n)} · ${fmtNum(nx.n - d)} to go`);
+    else next = L('সব শেষ · অভিনন্দন! 🎉', 'All done · well done! 🎉');
   } else if (r.start && r.maturity) {
     const D = diffDays(r.start, r.maturity), e = Math.max(0, Math.min(D, diffDays(r.start, todayISO()))); if (!(D > 0)) return null;
     const step = pick(D, [15, 30, 60, 90, 180, 365], 6);
@@ -28,7 +28,7 @@ export function milestones(x) {
     marks.push({ at: 1, label: dayLbl(D), done: e >= D, n: D });
     fill = e / D; hit = marks.filter(m => m.done).length;
     const nx = marks.find(m => !m.done);
-    next = nx ? L(`পরের মাইলস্টোন: ${nx.label} — আর ${fmtNum(nx.n - e)} দিন`, `Next milestone: ${nx.label} — ${fmtNum(nx.n - e)} days to go`) : L('মেয়াদ পূর্ণ — অভিনন্দন! 🎉', 'Term complete — well done! 🎉');
+    next = nx ? L(`পরের মাইলস্টোন: ${nx.label} · আর ${fmtNum(nx.n - e)} দিন`, `Next milestone: ${nx.label} · ${fmtNum(nx.n - e)} days to go`) : L('মেয়াদ পূর্ণ · অভিনন্দন! 🎉', 'Term complete · well done! 🎉');
   } else return null;
   return { fill: Math.max(0.01, Math.min(1, fill)), marks, hit, next };
 }

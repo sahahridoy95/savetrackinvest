@@ -55,7 +55,7 @@ export function navArrows(a) {
 /* ---------- receipt shown right after a payment is confirmed ---------- */
 export function receipt(e, from) {
   const l = (a, b, c = '') => `<div class="rcl ${c}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`;
-  sheet(`<div style="text-align:center"><div class="tic" style="--c:#2ec4a0;width:56px;height:56px;margin:0 auto 8px">${icon('check')}</div><h3>${esc(L('নিশ্চিত হয়েছে', 'Confirmed'))}</h3></div><div class="tape">${l(L('বিষয়', 'For'), e.name || '')}${from ? l(L('হিসাব', 'Account'), from) : ''}${l(L('তারিখ', 'Date'), fmtDate(e.date || todayISO()))}${l(L('অঙ্ক', 'Amount'), fmtMoney(Math.abs(e.amt)), 't')}</div><button class="btn soft block" style="margin-top:10px" data-act="flUndo">${esc(L('ভুল হয়েছে — ফিরিয়ে নিন', 'Mistake — undo'))}</button>`);
+  sheet(`<div style="text-align:center"><div class="tic" style="--c:#2ec4a0;width:56px;height:56px;margin:0 auto 8px">${icon('check')}</div><h3>${esc(L('নিশ্চিত হয়েছে', 'Confirmed'))}</h3></div><div class="tape">${l(L('বিষয়', 'For'), e.name || '')}${from ? l(L('হিসাব', 'Account'), from) : ''}${l(L('তারিখ', 'Date'), fmtDate(e.date || todayISO()))}${l(L('অঙ্ক', 'Amount'), fmtMoney(Math.abs(e.amt)), 't')}</div><button class="btn soft block" style="margin-top:10px" data-act="flUndo">${esc(L('ভুল হয়েছে · ফিরিয়ে নিন', 'Mistake · undo'))}</button>`);
 }
 
 /* ---------- safe to spend: cash at hand minus what leaves in the next 30 days ---------- */
@@ -89,7 +89,7 @@ export function rateStep(a) {
 export function anomalies() {
   const today = todayISO(), out = [], days = d => Math.round((Date.parse(today) - Date.parse(d)) / 864e5);
   for (const x of fundRows()) {
-    const a = x.a, lots = a.lots || [], t = accTitle(a), add = (bn, en) => out.push({ id: a.id, t: `${t} — ${L(bn, en)}` });
+    const a = x.a, lots = a.lots || [], t = accTitle(a), add = (bn, en) => out.push({ id: a.id, t: `${t} · ${L(bn, en)}` });
     if (a.priceDate && days(a.priceDate) > 20 && lots.length) add(`দাম ${fmtNum(days(a.priceDate))} দিন আগের`, `price is ${fmtNum(days(a.priceDate))} days old`);
     if (lots.some(l => l.d > today)) add('ভবিষ্যতের তারিখে কেনা/বেচা আছে', 'has an entry dated in the future');
     if (lots.some(l => !l.sell && Number(l.amt) > 0 && !(Number(l.units) > 0) && !(Number(l.price) > 0)) && !(Number(a.unitsOver) > 0)) add('কেনার ইউনিট লেখা নেই', 'a purchase has no units');
@@ -98,4 +98,4 @@ export function anomalies() {
   }
   return out;
 }
-export const anomalyRows = () => { const l = anomalies(); if (!l.length) return ''; return l.slice(0, 3).map(i => `<button class="nrow" data-act="go" data-to="a/${esc(i.id)}">${icon('warn')}<span style="flex:1;min-width:0;text-align:left">${esc(i.t)}</span>${icon('next')}</button>`).join('') + (l.length > 3 ? `<small class="mut">${esc(L(`আরও ${fmtNum(l.length - 3)}টি — হিসাবগুলো খুলে দেখুন`, `${fmtNum(l.length - 3)} more — open the accounts`))}</small>` : ''); };
+export const anomalyRows = () => { const l = anomalies(); if (!l.length) return ''; return l.slice(0, 3).map(i => `<button class="nrow" data-act="go" data-to="a/${esc(i.id)}">${icon('warn')}<span style="flex:1;min-width:0;text-align:left">${esc(i.t)}</span>${icon('next')}</button>`).join('') + (l.length > 3 ? `<small class="mut">${esc(L(`আরও ${fmtNum(l.length - 3)}টি · হিসাবগুলো খুলে দেখুন`, `${fmtNum(l.length - 3)} more · open the accounts`))}</small>` : ''); };

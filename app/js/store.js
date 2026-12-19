@@ -1,5 +1,5 @@
 // ============================================================
-//  store.js — users, encrypted vault, profiles, accounts, merge.
+//  store.js · users, encrypted vault, profiles, accounts, merge.
 //  Vault layout (encrypted as ONE blob):
 //    { v, profiles:{id:rec}, accounts:{id:rec}, sugg:{id:rec}, meta:{settings} }
 //  Every record has `u` (updated-at ms). Deleting = tombstone {id,del:true,u}.
@@ -117,7 +117,7 @@ export const flushUi = () => writeUi.flush();
 
 /* ---------- records ---------- */
 export const live = coll => Object.values(S.vault[coll]).filter(r => !r.del);
-/* A change must always beat everything this device has already seen (also what came from the other device), even if this phone's or computer's clock is a few minutes behind — otherwise the other device's older-looking edit silently loses the merge and has to be typed again. */
+/* A change must always beat everything this device has already seen (also what came from the other device), even if this phone's or computer's clock is a few minutes behind · otherwise the other device's older-looking edit silently loses the merge and has to be typed again. */
 let hlcVault = null, hlcMax = 0;
 function nextU(prev) {
   if (hlcVault !== S.vault) { hlcVault = S.vault; hlcMax = 0; }

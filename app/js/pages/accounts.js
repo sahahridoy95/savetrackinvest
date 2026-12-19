@@ -37,7 +37,7 @@ export function body() {
     ${nAct ? `<div class="chips">${chips.map(([k, t]) => `<button class="chip on" data-act="fClear" data-k="${k}">${esc(t)} ✕</button>`).join('')}<button class="link sm" data-act="fClear" data-k="all">${esc(L('সব মুছুন', 'Clear all'))}</button></div>` : ''}
     <div id="accList">${listHTML(list, all.length)}</div>${nAct || f.q ? '' : insureCard(all)}`;
 }
-/** bank deposits are insured only up to a limit per depositor per bank — show where the money is above it (information only) */
+/** bank deposits are insured only up to a limit per depositor per bank · show where the money is above it (information only) */
 const INSURED = 200000, DEP = ['savings', 'current', 'fdr', 'dps', 'mis', 'double', 'triple', 'lumpsum', 'sip'];
 function insureCard(all) {
   const by = new Map();

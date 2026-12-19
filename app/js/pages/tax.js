@@ -33,7 +33,7 @@ acts.fyNext = () => { fy++; rerender(); };
 
 acts.fyCopy = async () => {
   const st = settings(), rep = fyReport(rows(), fy, st, todayISO()), sm = st.fyStartMonth || 7, d = rep.done;
-  const lines = [`${profile()?.name || ''} — ${label(fy, sm)}`, `${L('সুদ', 'Interest')}: ${Math.round(d.interest)}`, `${L('কর', 'Tax')}: ${Math.round(d.tax)}`, `${L('সরকারি চার্জ (আবগারি)', 'Excise duty')}: ${Math.round(d.excise)}`, `${L('নিট', 'Net')}: ${Math.round(d.net)}`, ''];
+  const lines = [`${profile()?.name || ''} · ${label(fy, sm)}`, `${L('সুদ', 'Interest')}: ${Math.round(d.interest)}`, `${L('কর', 'Tax')}: ${Math.round(d.tax)}`, `${L('সরকারি চার্জ (আবগারি)', 'Excise duty')}: ${Math.round(d.excise)}`, `${L('নিট', 'Net')}: ${Math.round(d.net)}`, ''];
   for (const x of rep.list) { const dn = x.events.filter(e => e.status === 'done'); if (dn.length) lines.push(`${accTitle(x.a)}${x.a.accNo ? ' (' + x.a.accNo + ')' : ''}: ${L('সুদ', 'int.')} ${Math.round(dn.reduce((o, e) => o + e.interest, 0))}, ${L('কর', 'tax')} ${Math.round(dn.reduce((o, e) => o + e.tax, 0))}`); }
   try { await navigator.clipboard.writeText(lines.join('\n')); toast(L('কপি হয়েছে ✓', 'Copied ✓')); } catch { toast(L('কপি করা গেল না', 'Could not copy')); }
 };

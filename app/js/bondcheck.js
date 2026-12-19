@@ -15,7 +15,7 @@ const bondAccs = () => live('accounts').filter(a => a.type === 'prizebond' && !a
 async function notify(title, body) {
   try { if (typeof Notification !== 'undefined' && Notification.permission === 'granted') { const reg = await navigator.serviceWorker?.ready; if (reg) return reg.showNotification(title, { body, icon: 'icons/icon-192.png', tag: 'bond-win' }); } } catch { /* ignore */ }
 }
-/** returns { found, error } — found = number of new candidate wins */
+/** returns { found, error } · found = number of new candidate wins */
 export async function checkPrizeBonds() {
   const accs = bondAccs(), set = new Set();
   for (const a of accs) for (const b of parseBonds(a.bondNos)) set.add(b.no);
@@ -43,7 +43,7 @@ export async function checkPrizeBonds() {
     }
     if (add1.length) { put('accounts', { ...a, prizes: [...(a.prizes || []), ...add1] }); found += add1.length; }
   }
-  if (found) { const t = L(`🎉 ${found}টি প্রাইজবন্ডের নম্বর মিলেছে`, `🎉 ${found} prize bond number(s) matched`), s = L('সিরিজ মিলিয়ে নিন — প্রাইজবন্ডের পাতায় দেখুন', 'Confirm the series on the prize bond page'); toast(t); notify(t, s); }
+  if (found) { const t = L(`${found}টি প্রাইজবন্ডের নম্বর মিলেছে`, `${found} prize bond number(s) matched`), s = L('সিরিজ মিলিয়ে নিন · প্রাইজবন্ডের পাতায় দেখুন', 'Confirm the series on the prize bond page'); toast(t); notify(t, s); }
   return { found };
 }
 /** once every ~20 hours while online; the first run after a draw date finds the new results */

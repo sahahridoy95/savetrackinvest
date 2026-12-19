@@ -13,7 +13,7 @@ export function periodOf(d, freq = 'halfyearly') {
   return { start, end };
 }
 
-/** slabs: [{min, rate}] — the whole balance earns the rate of the highest slab it reaches. minBal: below it nothing is paid. */
+/** slabs: [{min, rate}] · the whole balance earns the rate of the highest slab it reaches. minBal: below it nothing is paid. */
 export function rateAt(a, bal) {
   if (Number(a.minBal) > 0 && bal < Number(a.minBal)) return 0;
   const sl = (a.slabs || []).filter(s => Number.isFinite(Number(s.min)) && Number.isFinite(Number(s.rate))).sort((p, q) => p.min - q.min);

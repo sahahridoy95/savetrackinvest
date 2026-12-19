@@ -47,15 +47,15 @@ export function ladder(v) {
   const k = st.filter(x => v >= x).length - 1;
   const pos = k < 0 ? 8 * v / st[0] : k >= 3 ? 92 : at[k] + (at[k + 1] - at[k]) * (v - st[k]) / (st[k + 1] - st[k]);
   const nx = st.find(x => x > v);
-  return `<div class="card lad"><div class="ladt"><i style="width:${pos.toFixed(1)}%"></i>${st.map((m, i) => `<u class="${v >= m ? 'on' : ''}" style="left:${at[i]}%"><s>${v >= m ? icon('check') : ''}</s><b>${esc(fmtShort(m))}</b></u>`).join('')}<em style="left:${pos.toFixed(1)}%">${esc(L('আপনি', 'You'))}</em></div><p class="ladn">${esc(nx ? L(`পরের ধাপ ${fmtShort(nx)} — আর ${fmtShort(nx - v)} বাকি`, `Next step ${fmtShort(nx)} — ${fmtShort(nx - v)} to go`) : L('সব ধাপ পেরিয়েছেন — অভিনন্দন!', 'Every step cleared — congratulations!'))}</p></div>`;
+  return `<div class="card lad"><div class="ladt"><i style="width:${pos.toFixed(1)}%"></i>${st.map((m, i) => `<u class="${v >= m ? 'on' : ''}" style="left:${at[i]}%"><s>${v >= m ? icon('check') : ''}</s><b>${esc(fmtShort(m))}</b></u>`).join('')}<em style="left:${pos.toFixed(1)}%">${esc(L('আপনি', 'You'))}</em></div><p class="ladn">${esc(nx ? L(`পরের ধাপ ${fmtShort(nx)} · আর ${fmtShort(nx - v)} বাকি`, `Next step ${fmtShort(nx)} · ${fmtShort(nx - v)} to go`) : L('সব ধাপ পেরিয়েছেন · অভিনন্দন!', 'Every step cleared · congratulations!'))}</p></div>`;
 }
-/** one-time, gentle: most money sits in one bank — information only */
+/** one-time, gentle: most money sits in one bank · information only */
 export function concNote() {
   if (settings().concDone) return '';
   const by = {}; let tot = 0; for (const x of accRows()) { const v = nowOf(x).value || 0; tot += v; const b = x.a.bank || ''; if (b) by[b] = (by[b] || 0) + v; }
   const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0]; if (!top || tot < 100000 || top[1] / tot < .6) return '';
   const pc = Math.round(top[1] / tot * 100);
-  return `<div class="card wish">${emo('think', 56)}<div style="flex:1"><b>${esc(L(`আপনার প্রায় ${fmtNum(pc)}% টাকা ${bankShort(top[0])}-এ`, `About ${fmtNum(pc)}% of your money sits in ${bankShort(top[0])}`))}</b><small class="mut" style="display:block">${esc(L('এটা আপনার সিদ্ধান্ত — শুধু জানিয়ে রাখলাম, আর বলব না।', 'Your call — just letting you know, once.'))}</small><button class="btn xs soft" style="margin-top:8px" data-act="concOk">${esc(L('ঠিক আছে', 'Got it'))}</button></div></div>`;
+  return `<div class="card wish">${emo('think', 56)}<div style="flex:1"><b>${esc(L(`আপনার প্রায় ${fmtNum(pc)}% টাকা ${bankShort(top[0])}-এ`, `About ${fmtNum(pc)}% of your money sits in ${bankShort(top[0])}`))}</b><small class="mut" style="display:block">${esc(L('এটা আপনার সিদ্ধান্ত · শুধু জানিয়ে রাখলাম, আর বলব না।', 'Your call · just letting you know, once.'))}</small><button class="btn xs soft" style="margin-top:8px" data-act="concOk">${esc(L('ঠিক আছে', 'Got it'))}</button></div></div>`;
 }
 acts.concOk = () => { saveSettings({ concDone: true }); rerender(); };
 /** Dec 20 – Jan 10: how the year went, with a greeting (once a year) */
@@ -64,7 +64,7 @@ export function yearEnd() {
   const yr = m === 12 ? t.getUTCFullYear() : t.getUTCFullYear() - 1; if (settings().yeDone === yr) return '';
   const pts = history(12), a = pts[0]?.v || 0, b = pts[pts.length - 1]?.v || 0; if (!(b > 0)) return '';
   const g = b - a;
-  return `<div class="card wish">${emo('dance', 72)}<div style="flex:1"><b>${esc(L(`${fmtNum(yr, 0).replace(/,/g, '')} সালটা কেমন গেল`, `How ${yr} went`))}</b><small class="mut" style="display:block">${esc(L(`১২ মাসে সম্পদ ${fmtShort(a)} থেকে ${fmtShort(b)} — ${g >= 0 ? 'বেড়েছে' : 'কমেছে'} ${fmtShort(Math.abs(g))}। নতুন বছর শুভ হোক!`, `In 12 months: ${fmtShort(a)} → ${fmtShort(b)} (${g >= 0 ? '+' : '−'}${fmtShort(Math.abs(g))}). Happy new year!`))}</small><button class="btn xs soft" style="margin-top:8px" data-act="yeOk" data-y="${yr}">${esc(L('ধন্যবাদ', 'Thanks'))}</button></div></div>`;
+  return `<div class="card wish">${emo('dance', 72)}<div style="flex:1"><b>${esc(L(`${fmtNum(yr, 0).replace(/,/g, '')} সালটা কেমন গেল`, `How ${yr} went`))}</b><small class="mut" style="display:block">${esc(L(`১২ মাসে সম্পদ ${fmtShort(a)} থেকে ${fmtShort(b)} · ${g >= 0 ? 'বেড়েছে' : 'কমেছে'} ${fmtShort(Math.abs(g))}। নতুন বছর শুভ হোক!`, `In 12 months: ${fmtShort(a)} → ${fmtShort(b)} (${g >= 0 ? '+' : '−'}${fmtShort(Math.abs(g))}). Happy new year!`))}</small><button class="btn xs soft" style="margin-top:8px" data-act="yeOk" data-y="${yr}">${esc(L('ধন্যবাদ', 'Thanks'))}</button></div></div>`;
 }
 acts.yeOk = el => { saveSettings({ yeDone: Number(el.dataset.y) }); rerender(); };
 /** several terms that ended on the same day → one button */
@@ -86,7 +86,7 @@ const MILES = [100000, 500000, 1000000, 2500000, 5000000, 10000000, 25000000, 50
 export function milestone(total) {
   const done = Number(settings().mile) || 0, m = [...MILES].reverse().find(x => total >= x);
   if (!m || m <= done) return '';
-  return `<div class="card wish">${emo('cheer', 64)}<div style="flex:1"><b>${esc(L(`মাইলফলক! সম্পদ ${fmtShort(m)} ছাড়িয়েছে`, `Milestone! Your wealth passed ${fmtShort(m)}`))}</b><small class="mut" style="display:block">${esc(L('নিয়মিত জমানোর ফল — চালিয়ে যান', 'The result of steady saving — keep going'))}</small></div><button class="btn xs soft" data-act="mileOk" data-m="${m}">${esc(L('ঠিক আছে', 'OK'))}</button></div>`;
+  return `<div class="card wish">${emo('cheer', 64)}<div style="flex:1"><b>${esc(L(`মাইলফলক! সম্পদ ${fmtShort(m)} ছাড়িয়েছে`, `Milestone! Your wealth passed ${fmtShort(m)}`))}</b><small class="mut" style="display:block">${esc(L('নিয়মিত জমানোর ফল · চালিয়ে যান', 'The result of steady saving · keep going'))}</small></div><button class="btn xs soft" data-act="mileOk" data-m="${m}">${esc(L('ঠিক আছে', 'OK'))}</button></div>`;
 }
 acts.mileOk = el => { saveSettings({ mile: Number(el.dataset.m) }); rerender(); };
 
@@ -107,6 +107,6 @@ export function debtMeter(assets, owed) {
   if (!(owed > 0) || !(assets > 0)) return '';
   const r = owed / assets, pct = Math.min(100, Math.round(r * 100)), z = r < 0.3 ? 0 : r < 0.6 ? 1 : 2;
   const nm = [L('আরামদায়ক', 'Comfortable'), L('সতর্ক থাকুন', 'Keep watch'), L('চাপ বেশি', 'Heavy')][z], ic = ['done', 'soon', 'late'][z];
-  const msg = [L('দেনা আপনার সম্পদের তুলনায় অনেক কম।', 'Your debt is small next to what you own.'), L('দেনা সম্পদের প্রায় এক-তৃতীয়াংশের বেশি — নতুন ঋণ নেওয়ার আগে ভাবুন।', 'Debt is over a third of what you own — think before new loans.'), L('দেনা সম্পদের অর্ধেকের কাছাকাছি বা বেশি — আগে দেনা কমানো ভালো।', 'Debt is around half or more of what you own — reduce it first.')][z];
+  const msg = [L('দেনা আপনার সম্পদের তুলনায় অনেক কম।', 'Your debt is small next to what you own.'), L('দেনা সম্পদের প্রায় এক-তৃতীয়াংশের বেশি · নতুন ঋণ নেওয়ার আগে ভাবুন।', 'Debt is over a third of what you own · think before new loans.'), L('দেনা সম্পদের অর্ধেকের কাছাকাছি বা বেশি · আগে দেনা কমানো ভালো।', 'Debt is around half or more of what you own · reduce it first.')][z];
   return `${secHead({ ic: 'coin', title: L('দেনার চাপ', 'Debt pressure'), to: 'liabs' })}<button class="card tapcard dmeter z${z}" data-act="go" data-to="liabs"><div class="dmh">${statusIcon(ic)}<b>${esc(nm)}</b><em>${esc(fmtNum(pct))}%</em></div><div class="dmb"><i class="a"></i><i class="b"></i><i class="c"></i><u style="left:${Math.min(97, Math.max(3, pct))}%"></u></div><div class="dml"><span>${esc(L('০–৩০%', '0–30%'))}</span><span>${esc(L('৩০–৬০%', '30–60%'))}</span><span>${esc(L('৬০%+', '60%+'))}</span></div><p class="mut sm">${esc(msg)}</p>${(() => { const w = list => { let v = 0, t = 0; for (const x of list) { const r = Number(x.a.rate) || 0, m = Math.max(0, nowOf(x).value || Number(x.a.principal) || 0); if (r > 0 && m > 0) { v += m; t += m * r; } } return v ? t / v : 0; }, all = activeRows(), dep = w(all.filter(x => x.a.type !== 'loan' && !isWallet(x.a))), loan = w(all.filter(x => x.a.type === 'loan')); return dep > 0 && loan > 0 ? `<p class="mut sm" style="margin-top:6px">${esc(L('জমার গড় হার ', 'Savings avg rate '))}<b>${esc(fmtNum(dep, 1))}%</b> · ${esc(L('ঋণের গড় হার ', 'Loan avg rate '))}<b>${esc(fmtNum(loan, 1))}%</b> · ${esc(L('ফারাক ', 'gap '))}<b>${esc((loan - dep >= 0 ? '+' : '−') + fmtNum(Math.abs(loan - dep), 1))}%</b></p>` : ''; })()}</button>`;
 }

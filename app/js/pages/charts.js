@@ -69,7 +69,7 @@ function splitChart(pts, dl) {
 /* top 3 interest rates among the user's own live accounts */
 function bestRates() {
   const rows = activeRows().filter(x => x.r && x.r.rate > 0).sort((a, b) => b.r.rate - a.r.rate).slice(0, 3); if (rows.length < 2) return '';
-  return `<div class="sec"><h3>${esc(L('সেরা সুদের হার — শীর্ষ ৩', 'Best rates — top 3'))}</h3></div><div class="card">${rows.map((x, i) => `<div class="ldrw"><span class="medal">${['🥇', '🥈', '🥉'][i]}</span><span class="ln">${esc(accTitle(x.a))}</span><b>${esc(fmtNum(Number(x.r.rate.toFixed(2))))}%</b></div>`).join('')}</div>`;
+  return `<div class="sec"><h3>${esc(L('সেরা সুদের হার · শীর্ষ ৩', 'Best rates · top 3'))}</h3></div><div class="card">${rows.map((x, i) => `<div class="ldrw"><span class="medal">${['🥇', '🥈', '🥉'][i]}</span><span class="ln">${esc(accTitle(x.a))}</span><b>${esc(fmtNum(Number(x.r.rate.toFixed(2))))}%</b></div>`).join('')}</div>`;
 }
 
 /* ----- money coming: bars split into interest / principal, tap a month ----- */
@@ -97,7 +97,7 @@ const netCard = (a, d) => `<div class="card"><div class="kv"><span>${esc(L('ম�
 function alloc() {
   const t = totals(activeRows()), items = Object.entries(t.byType).sort((a, b) => b[1].value - a[1].value);
   if (!selT || !t.byType[selT]) selT = items[0]?.[0] || null;
-  const tot = t.value || 1, lb = liabParts(), lcard = lb.total ? `<div class="sec"><h3>${esc(L('দায় — কোথায় বকেয়া', 'Liabilities — what is owed'))}</h3></div><div class="card">${lb.parts.map(x => `<div class="arow"><span class="tn"><i style="--c:${x.col}"></i>${esc(L(x.bn, x.en))}</span><span class="bar"><i style="width:${Math.max(2, Math.round(x.v / lb.total * 100))}%;background:${x.col}"></i></span><b>${esc(fmtMoney(Math.round(x.v)))}</b></div>`).join('')}</div>` : '';
+  const tot = t.value || 1, lb = liabParts(), lcard = lb.total ? `<div class="sec"><h3>${esc(L('দায় · কোথায় বকেয়া', 'Liabilities · what is owed'))}</h3></div><div class="card">${lb.parts.map(x => `<div class="arow"><span class="tn"><i style="--c:${x.col}"></i>${esc(L(x.bn, x.en))}</span><span class="bar"><i style="width:${Math.max(2, Math.round(x.v / lb.total * 100))}%;background:${x.col}"></i></span><b>${esc(fmtMoney(Math.round(x.v)))}</b></div>`).join('')}</div>` : '';
   return { title: L('কোথায় রাখা আছে', 'Where it sits'), body: donut(t, true, false) + bestRates() + `<div class="card">${items.map(([k, v]) => { const [, col] = typeUI(k); return `<button class="arow ${k === selT ? 'sel' : ''}" data-act="homeType" data-t="${esc(k)}"><span class="tn"><i style="--c:${col}"></i>${esc(typeName(k))}</span><span class="bar"><i style="width:${Math.max(2, Math.round(v.value / tot * 100))}%;background:${col}"></i></span><b>${esc(fmtNum(Math.round(v.value / tot * 100)))}%</b></button>`; }).join('')}</div>` + lcard,
     after: () => { if (selT) acts.homeType({ dataset: { t: selT } }); } };
 }

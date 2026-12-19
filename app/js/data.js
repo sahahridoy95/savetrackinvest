@@ -129,7 +129,7 @@ export function sipDue() {
   const t = todayISO(), ym = t.slice(0, 7), day = Number(t.slice(8));
   return fundRows().filter(x => x.a.fundMode === 'sip' && Number(x.a.sipAmt) > 0 && Number(x.a.sipDay) >= 1 && day >= Number(x.a.sipDay) && !(x.a.lots || []).some(l => !l.sell && String(l.d).slice(0, 7) === ym));
 }
-/** Savings value at the end of each of the last N months (really computed from the accounts — no guessing ahead). */
+/** Savings value at the end of each of the last N months (really computed from the accounts · no guessing ahead). */
 export function history(n = 12) {
   const today = todayISO(), key = rows().length + today + (rows().map(x => x.a.u || 0).join()).length + n;
   if (hcache && hcache.key === key) return hcache.pts;
@@ -188,7 +188,7 @@ export async function moveLegacyFunds() {
   cache = null; return old.length;
 }
 
-/** estimated total value of the given accounts on any date (past or future) — maturities are paid out, nothing is re-invested */
+/** estimated total value of the given accounts on any date (past or future) · maturities are paid out, nothing is re-invested */
 
 /** one account as it stands on a given date: nowOf() computed for that day */
 export function nowAt(x, e) { const st = settings(), accs = activeRows().map(y => y.a), sRates = assignSanchayaRates(accs, st); return nowOf({ a: x.a, r: analyze(x.a, { settings: st, today: e, sRates, sAccs: accs }) }); }

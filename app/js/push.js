@@ -22,8 +22,8 @@ export function buildJobs() {
   const jobs = [], now = Date.now();
   for (const [d, o] of [...byDay].sort()) {
     const when = at(d, 9); if (when.getTime() <= now) continue;
-    if (o.today) jobs.push({ at: when.toISOString(), title: L('আজ আপনার আর্থিক তারিখ আছে', 'You have money dates today'), body: L(`${o.today}টি হিসাবের তারিখ আজ — অ্যাপ খুলে দেখুন`, `${o.today} account date(s) today — open the app`) });
-    else if (o.before) jobs.push({ at: when.toISOString(), title: L('৩ দিন পরে মেয়াদ', 'Maturity in 3 days'), body: L(`${o.before}টি হিসাবের মেয়াদ ৩ দিনের মধ্যে — দেখে নিন`, `${o.before} account(s) mature within 3 days`) });
+    if (o.today) jobs.push({ at: when.toISOString(), title: L('আজ আপনার আর্থিক তারিখ আছে', 'You have money dates today'), body: L(`${o.today}টি হিসাবের তারিখ আজ · অ্যাপ খুলে দেখুন`, `${o.today} account date(s) today · open the app`) });
+    else if (o.before) jobs.push({ at: when.toISOString(), title: L('৩ দিন পরে মেয়াদ', 'Maturity in 3 days'), body: L(`${o.before}টি হিসাবের মেয়াদ ৩ দিনের মধ্যে · দেখে নিন`, `${o.before} account(s) mature within 3 days`) });
   }
   return jobs.slice(0, 100);
 }
@@ -50,9 +50,9 @@ export function offerPush() {
   const launches = Number(lsGet('launches') || 0) + 1; lsSet('launches', String(launches)); if (launches < 2) return;
   lsSet('pushAsk', String(Date.now()));
   sheet(`<div style="text-align:center"><div class="tic" style="--c:#2ec4a0;width:60px;height:60px;margin:0 auto 10px">${icon('bell')}</div><h3>${esc2(L('মেয়াদ ও কিস্তির রিমাইন্ডার চান?', 'Get reminders for maturities and instalments?'))}</h3></div>
-    <p class="mut sm">${esc2(L('অ্যাপ বন্ধ থাকলেও সকাল ৯টায় নোটিফিকেশন আসবে। বার্তায় শুধু "আজ ২টি তারিখ আছে" লেখা থাকে — কোনো ব্যাংকের নাম বা টাকার অঙ্ক সার্ভারে যায় না।', 'You get a notification at 9 am even when the app is closed. It only says "2 dates today" — no bank names or amounts ever leave your phone.'))}</p>${GUIDE()}
+    <p class="mut sm">${esc2(L('অ্যাপ বন্ধ থাকলেও সকাল ৯টায় নোটিফিকেশন আসবে। বার্তায় শুধু "আজ ২টি তারিখ আছে" লেখা থাকে · কোনো ব্যাংকের নাম বা টাকার অঙ্ক সার্ভারে যায় না।', 'You get a notification at 9 am even when the app is closed. It only says "2 dates today" · no bank names or amounts ever leave your phone.'))}</p>${GUIDE()}
     <button class="btn block" data-act="pushOn">${esc2(L('চালু করুন', 'Turn on'))}</button><button class="btn soft block" data-act="closeSheet" style="margin-top:8px">${esc2(L('এখন না', 'Not now'))}</button>`);
 }
 acts.pushOn = async () => {
-  try { const p = await Notification.requestPermission(); closeSheet(); if (p !== 'granted') return toast(L('অনুমতি দেওয়া হয়নি — ফোনের সেটিংস থেকে পরে চালু করা যাবে', 'Permission not given — you can allow it later in phone settings')); await syncPush(true); toast(L('রিমাইন্ডার চালু হয়েছে ✓', 'Reminders on ✓')); } catch { toast(L('এই ডিভাইসে নোটিফিকেশন চালু করা গেল না', 'Could not enable notifications here')); }
+  try { const p = await Notification.requestPermission(); closeSheet(); if (p !== 'granted') return toast(L('অনুমতি দেওয়া হয়নি · ফোনের সেটিংস থেকে পরে চালু করা যাবে', 'Permission not given · you can allow it later in phone settings')); await syncPush(true); toast(L('রিমাইন্ডার চালু হয়েছে ✓', 'Reminders on ✓')); } catch { toast(L('এই ডিভাইসে নোটিফিকেশন চালু করা গেল না', 'Could not enable notifications here')); }
 };

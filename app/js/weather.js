@@ -53,7 +53,7 @@ export async function refreshWeather(force = false) {
     cur = { t: Date.now(), code: j.weather_code, temp: j.temperature_2m, day: !!j.is_day, wind: j.wind_speed_10m || 0, hum: j.relative_humidity_2m, feel: j.apparent_temperature };
     try { localStorage.setItem(KEY, JSON.stringify(cur)); } catch { /* storage blocked */ }
     window.dispatchEvent(new Event('stiwx'));
-  } catch { /* offline or blocked — last reading stays */ }
+  } catch { /* offline or blocked · last reading stays */ }
 }
 
 /** district + country of the phone's rounded position (free OpenStreetMap lookup, cached per ~1 km cell) */

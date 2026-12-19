@@ -23,7 +23,7 @@ const DEF = {
   bank: [{ k: 'fee', t: ['বার্ষিক চার্জ কাটে', 'Yearly maintenance fee'], s: [['amt', ['চার্জ (টাকা)', 'Fee (৳)'], N]] }],
 };
 const group = t => FIX.includes(t) ? 'fix' : ['dps', 'sip'].includes(t) ? 'dps' : t === 'pf' ? 'pf' : t === 'loan' ? 'loan' : ['share', 'mfund'].includes(t) ? 'mkt' : t === 'insurance' ? 'ins' : ['tbill', 'tbond', 'sukuk', 'cbond'].includes(t) ? 'bond' : ['savings', 'current'].includes(t) ? 'bank' : '';
-const OWN = { k: 'own', t: ['যৌথ হিসাব — আমার অংশ', 'Joint account — my share'], s: [['pct', ['আমার অংশ (%)', 'My share (%)'], N]] };
+const OWN = { k: 'own', t: ['যৌথ হিসাব · আমার অংশ', 'Joint account · my share'], s: [['pct', ['আমার অংশ (%)', 'My share (%)'], N]] };
 const defs = t => [...(DEF[group(t)] || []), ...(t === 'loan' ? [] : [OWN])];
 
 export function xFields(type, a) {
@@ -61,7 +61,7 @@ export function xCard(a, r) {
     rows.push([L(...d.t), d.s.map(([s, t]) => { const lb = L(...t), pc = /\(%\)/.test(lb); return v[s] != null ? (pc ? `${lb.replace(/\s*\(%\)/, '')} ${fmtNum(v[s], 2)}%` : `${lb}: ${typeof v[s] === 'number' ? fmtNum(v[s], 2) : v[s]}`) : ''; }).filter(Boolean).join(' · ') || '✔']);
   }
   const inv = Number(a.principal) || 0, x2 = x;
-  if (x2.grace?.days > 0 && r?.prog?.items) { const od = r.prog.items.filter(i => i.overdue && !i.paid).sort((p, q) => p.date.localeCompare(q.date))[0]; if (od) { const d = new Date(Date.parse(od.date) + x2.grace.days * 864e5).toISOString().slice(0, 10), left = Math.ceil((Date.parse(d) - Date.parse(todayISO())) / 864e5); rows.push([L('পলিসি বাতিলের ঝুঁকি', 'Policy may lapse'), left >= 0 ? L(`${fmtNum(left)} দিন পর (${d})`, `in ${left} day(s) (${d})`) : L('গ্রেস শেষ — এখনই প্রিমিয়াম দিন', 'Grace over — pay now')]); } }
+  if (x2.grace?.days > 0 && r?.prog?.items) { const od = r.prog.items.filter(i => i.overdue && !i.paid).sort((p, q) => p.date.localeCompare(q.date))[0]; if (od) { const d = new Date(Date.parse(od.date) + x2.grace.days * 864e5).toISOString().slice(0, 10), left = Math.ceil((Date.parse(d) - Date.parse(todayISO())) / 864e5); rows.push([L('পলিসি বাতিলের ঝুঁকি', 'Policy may lapse'), left >= 0 ? L(`${fmtNum(left)} দিন পর (${d})`, `in ${left} day(s) (${d})`) : L('গ্রেস শেষ · এখনই প্রিমিয়াম দিন', 'Grace over · pay now')]); } }
   if (a.type === 'loan' && x2.upfront?.amt && r?.emi && r.prog?.items?.length) { const c = trueCost(inv, r.emi, r.prog.items.length, x2.upfront.amt); if (c != null) rows.push([L('আসল বার্ষিক খরচ (ফিসহ)', 'True yearly cost (with fees)'), fmtNum(c, 1) + '%']); }
   if (x2.fee?.pct && inv) rows.push([L('আনুমানিক বার্ষিক ফি', 'Approx. yearly fee'), fmtMoney(Math.round(inv * x2.fee.pct / 100))]);
   if (x2.div?.pct && inv) rows.push([L('প্রত্যাশিত বার্ষিক লভ্যাংশ', 'Expected yearly dividend'), fmtMoney(Math.round(inv * x2.div.pct / 100))]);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.6.6
+- Money amounts: the taka sign is small and raised, paisa are small and light (one shared helper, applied after every render and inside the count-up).
+- Copy: spaced em-dashes in interface text became "·"; celebratory emoji removed from toasts.
+
 ## 3.6.5
 - Person page: if the same person appears both as someone you lent to and someone you borrowed from, a small card shows what they owe, what you owe, and the net.
 

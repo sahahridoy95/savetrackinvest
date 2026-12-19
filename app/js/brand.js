@@ -1,5 +1,5 @@
 // ============================================================
-//  brand.js — a stable "identity" for each bank / institution: colour pair + monogram + subtle pattern.
+//  brand.js · a stable "identity" for each bank / institution: colour pair + monogram + subtle pattern.
 //  Worked out from the NAME ONLY, so it is identical on every device, needs no internet, and can never be
 //  "wrong". It is the app's own visual coding, not the institution's official logo or colours. The user may
 //  add their own logo picture per institution (settings.bankLogos).

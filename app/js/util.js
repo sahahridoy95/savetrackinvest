@@ -1,4 +1,4 @@
-// Small pure helpers (no DOM, no storage) — safe to unit-test in Node.
+// Small pure helpers (no DOM, no storage) · safe to unit-test in Node.
 
 const BN_DIGITS = '০১২৩৪৫৬৭৮৯';
 export const pad = n => String(n).padStart(2, '0');

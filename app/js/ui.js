@@ -80,7 +80,7 @@ const P = {
 };
 export const icon = (n, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || P.dots}</svg>`;
 
-/** one compact coloured row (icon tile, title + small lines, amount, optional progress ring) — used by lists everywhere */
+/** one compact coloured row (icon tile, title + small lines, amount, optional progress ring) · used by lists everywhere */
 export const crow = ({ ic = 'dots', logo = '', col = '#12b886', title = '', sub = '', note = '', amt = '', pct = null, to = '', act = 'go', late = false, initial = '', tag = '', stamp = '' }) => `<button class="acc crw" style="--tc:${col}" data-act="${act}" data-to="${esc(to)}"><span class="lgr">${pct != null ? ring(pct, { size: 52, color: col, late }) : ''}<span class="tic" style="--c:${col}">${logo ? `<img src="${logo}" alt="">` : initial ? `<b class="ini">${esc([...String(initial).trim()][0] || '?')}</b>` : icon(ic)}</span></span><span class="nm"><span class="tl"><b>${esc(title)}</b>${stamp}</span>${sub || tag ? `<small>${esc(sub)}${tag}</small>` : ''}${note ? `<small class="stt">${esc(note)}</small>` : ''}</span><span class="am"><b>${esc(amt)}</b></span><span class="gnx">${icon('next')}</span></button>`;
 
 /** ▲▼ change chip: green when it is good news (assets up, liabilities down) */
@@ -128,7 +128,7 @@ acts.closeSheet = closeSheet;
 export function confirmSheet({ title, text, ok, danger = false, item = '', amt = '', days = 0 }) {
   return new Promise(res => {
     let done = false; const fin = v => { if (done) return; done = true; res(v); };
-    sheet(`<h3>${esc(title)}</h3>${item ? `<div class="cfitem"><b>${esc(item)}</b>${amt ? `<span>${esc(amt)}</span>` : ''}</div>` : ''}${text ? `<p class="mut">${esc(text)}</p>` : ''}${days ? `<div class="cfdays"><span class="ring3"><b>${esc(fmtNum(days))}</b></span><small>${esc(L(`দিন রিসাইকেল বিনে থাকবে — চাইলে ফিরিয়ে আনতে পারবেন`, `days in the recycle bin — you can restore it`))}</small></div>` : ''}<div class="row2"><button class="btn soft" data-act="cfNo">${esc('×')}</button><button class="btn ${danger ? 'bad' : ''}" data-act="cfYes">${esc(ok)}</button></div>`, { onClose: () => fin(false) });
+    sheet(`<h3>${esc(title)}</h3>${item ? `<div class="cfitem"><b>${esc(item)}</b>${amt ? `<span>${esc(amt)}</span>` : ''}</div>` : ''}${text ? `<p class="mut">${esc(text)}</p>` : ''}${days ? `<div class="cfdays"><span class="ring3"><b>${esc(fmtNum(days))}</b></span><small>${esc(L(`দিন রিসাইকেল বিনে থাকবে · চাইলে ফিরিয়ে আনতে পারবেন`, `days in the recycle bin · you can restore it`))}</small></div>` : ''}<div class="row2"><button class="btn soft" data-act="cfNo">${esc('×')}</button><button class="btn ${danger ? 'bad' : ''}" data-act="cfYes">${esc(ok)}</button></div>`, { onClose: () => fin(false) });
     acts.cfYes = () => { fin(true); closeSheet(); }; acts.cfNo = () => closeSheet();
   });
 }
@@ -139,11 +139,17 @@ export const kv = (k, v, cls = '') => `<div class="kv ${cls}"><span>${esc(k)}</s
 export const bar = (pct, late) => `<div class="bar${late ? ' late' : ''}"><i style="width:${Math.max(2, Math.min(100, Math.round(pct * 100)))}%"></i></div>`;
 
 /* ---------- count-up numbers: <b data-count="123456">…</b> ---------- */
+/* a money string drawn the banking way: small raised ৳, paisa small and light */
+const MONEY = /^(−?)৳([০-৯\d,]+)(\.[০-৯\d]{1,2})?$/;
+export function moneyHTML(t) { const m = MONEY.exec(t); return m ? `${m[1]}<span class="cur">৳</span>${m[2]}${m[3] ? `<span class="ps">${m[3]}</span>` : ''}` : esc(t); }
+export function finishMoney(root) {
+  for (const el of $$('main b, main .big, main .gm, main .am', root)) { if (el.firstElementChild) continue; const t = el.textContent.trim(); if (MONEY.test(t)) el.innerHTML = moneyHTML(t); }
+}
 export function countUp(root, fmt) {
   if (document.documentElement.dataset.motion !== 'on') return;
   for (const el of $$('[data-count]', root)) {
     const to = Number(el.dataset.count) || 0, t0 = performance.now(), dur = 700;
-    const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(step); };
+    const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.innerHTML = moneyHTML(fmt(to * e)); if (k < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
 }

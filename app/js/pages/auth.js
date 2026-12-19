@@ -20,7 +20,7 @@ const errText = e => ({
 export const secretMsg = c => ({ pin6: L('পিন কমপক্ষে ৬ সংখ্যার হতে হবে', 'A PIN needs at least 6 digits'), pw8: L('পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে', 'A password needs at least 8 characters'), pwmix: L('পাসওয়ার্ডে অক্ষর, সংখ্যা ও একটি বিশেষ চিহ্ন (যেমন @ # !) থাকতে হবে', 'A password needs a letter, a number and a special character (like @ # !)') }[c] || '');
 let authKey = '', introStep = 0;
 const seen = () => { try { return localStorage.getItem('sti_intro') === '1'; } catch { return true; } };
-const INTRO = () => [['wallet', L('সব সঞ্চয় এক জায়গায়', 'All your savings in one place'), L('FDR, DPS, সঞ্চয়পত্র, শেয়ার, ঋণ — সব হিসাব সাজানো থাকবে।', 'FDR, DPS, savings certificates, shares, loans — all organised.')], ['bell', L('কিস্তি ও মেয়াদ ভুলবেন না', 'Never miss a due date'), L('সময় হলে অ্যাপ নিজেই মনে করিয়ে দেবে।', 'The app reminds you on time.')], ['lock', L('আপনার তথ্য আপনারই', 'Your data stays yours'), L('এনক্রিপ্ট করা, ইন্টারনেট ছাড়াও চলে।', 'Encrypted, and works offline.')]];
+const INTRO = () => [['wallet', L('সব সঞ্চয় এক জায়গায়', 'All your savings in one place'), L('FDR, DPS, সঞ্চয়পত্র, শেয়ার, ঋণ · সব হিসাব সাজানো থাকবে।', 'FDR, DPS, savings certificates, shares, loans · all organised.')], ['bell', L('কিস্তি ও মেয়াদ ভুলবেন না', 'Never miss a due date'), L('সময় হলে অ্যাপ নিজেই মনে করিয়ে দেবে।', 'The app reminds you on time.')], ['lock', L('আপনার তথ্য আপনারই', 'Your data stays yours'), L('এনক্রিপ্ট করা, ইন্টারনেট ছাড়াও চলে।', 'Encrypted, and works offline.')]];
 acts.introNext = () => { introStep++; if (introStep >= 3) { try { localStorage.setItem('sti_intro', '1'); } catch {} introStep = 0; } show(); };
 acts.introSkip = () => { try { localStorage.setItem('sti_intro', '1'); } catch {} introStep = 0; show(); };
 /* three two-colour line drawings for the intro: ink + gold, no fills except to hide what is behind */
@@ -72,7 +72,7 @@ submits.auth = async f => {
       if (!validEmail(f.e.value)) { err(L('সঠিক ই-মেইল দিন', 'Enter a valid email')); return; }
       const bad = secretIssue(p); if (bad) { err(secretMsg(bad)); return; }
       if (p !== f.p2.value) { err(L('দুটি পিন মেলেনি', 'The two PINs differ')); return; }
-      if ((await claimName(u, p)) === 'taken') { err(L('এই ইউজারনেম আগেই কেউ নিয়েছে — অন্য একটি বেছে নিন', 'This username is already taken — choose another')); return; }
+      if ((await claimName(u, p)) === 'taken') { err(L('এই ইউজারনেম আগেই কেউ নিয়েছে · অন্য একটি বেছে নিন', 'This username is already taken · choose another')); return; }
       const code = await signup(u, p), em = f.e.value.trim().toLowerCase(); saveSettings({ email: em }); import('../cloud.js').then(m => m.escrowCode(p, em, code)); setTimeout(() => showCode(code), 500);
     } else { try { await login(u, p); } catch (e) { if (e.message !== 'nouser') throw e; await cloudLogin(u, p); } }
   } catch (e) { if (e.message === 'badpin' && ++fails >= 5) { blockUntil = Date.now() + 30000; fails = 0; } err(errText(e)); }
@@ -116,7 +116,7 @@ export function pickProfile() {
   $('#app').innerHTML = '';
   const list = profiles();
   $('#authRoot').innerHTML = `<div class="auth page stg"><div class="hero2">${LOGO(72)}<h1>${esc(list.length ? L('কার হিসাব দেখবেন?', 'Whose accounts?') : L('স্বাগতম! আপনার নাম কী?', 'Welcome! What is your name?'))}</h1>
-    <p class="tag">${esc(list.length ? '' : L('হিসাবের মালিকের নাম লিখুন — পরে আরেকজনের (যেমন স্ত্রী) আলাদা প্রোফাইল যোগ করা যাবে।', 'Add the account holder. You can add more people later.'))}</p></div>
+    <p class="tag">${esc(list.length ? '' : L('হিসাবের মালিকের নাম লিখুন · পরে আরেকজনের (যেমন স্ত্রী) আলাদা প্রোফাইল যোগ করা যাবে।', 'Add the account holder. You can add more people later.'))}</p></div>
     ${list.length ? `<div class="stg ucards">${list.map(p => `<button class="acc" data-act="enterProf" data-id="${esc(p.id)}" style="--tc:var(--ac)"><div class="hd">${avatarHtml(p, 'avatar', 'box-shadow:none')}<div class="nm"><b>${esc(p.name)}</b><small>${esc(L(`${live('accounts').filter(a => a.profileId === p.id && a.status !== 'closed').length}টি হিসাব`, `${live('accounts').filter(a => a.profileId === p.id && a.status !== 'closed').length} accounts`))}</small></div></div></button>`).join('')}</div>` : ''}
     <form class="card" data-submit="firstProf" novalidate>${fld(list.length ? L('নতুন প্রোফাইল', 'New profile') : L('নাম', 'Name'), `<input name="n" value="${esc(list.length ? '' : S.user.name)}" required autocomplete="off">`)}${profFields()}<p class="err" id="pfErr"></p>
       <button class="btn block" type="submit">${esc(L('এগিয়ে যান', 'Continue'))}</button></form></div>`;
@@ -126,7 +126,7 @@ submits.firstProf = f => { const n = f.n.value.trim(); if (!n) return; const x =
 
 
 /* ----- forgot password: a one-time code goes to the email given at sign-up; then a new password is set ----- */
-const mailErr = e => ({ mail_not_configured: L('ই-মেইল পাঠানোর সেবা এখনো চালু হয়নি।', 'Email sending is not switched on yet.'), too_many: L('অনেকবার চেষ্টা হয়েছে, এক ঘণ্টা পরে আবার দিন।', 'Too many tries — wait an hour.'), bad_code: L('কোড ঠিক নয় বা সময় শেষ।', 'Wrong or expired code.') }[e] || L('এখন করা গেল না — ইন্টারনেট দেখে আবার চেষ্টা করুন।', 'Could not do it now — check the internet and retry.'));
+const mailErr = e => ({ mail_not_configured: L('ই-মেইল পাঠানোর সেবা এখনো চালু হয়নি।', 'Email sending is not switched on yet.'), too_many: L('অনেকবার চেষ্টা হয়েছে, এক ঘণ্টা পরে আবার দিন।', 'Too many tries · wait an hour.'), bad_code: L('কোড ঠিক নয় বা সময় শেষ।', 'Wrong or expired code.') }[e] || L('এখন করা গেল না · ইন্টারনেট দেখে আবার চেষ্টা করুন।', 'Could not do it now · check the internet and retry.'));
 acts.forgotMail = () => {
   sheet(`<form data-submit="fmStart"><h3>${esc(L('ই-মেইলে কোড', 'Code by email'))}</h3><p class="mut sm">${esc(L('সাইন-আপের সময় যে ই-মেইল দিয়েছিলেন, সেটাই লিখুন।', 'Use the email you gave when signing up.'))}</p>${fld(L('ইউজারনেম', 'Username'), '<input name="u" autocapitalize="none" required>')}${fld(L('ই-মেইল', 'Email'), '<input name="e" type="email" autocapitalize="none" required>')}<p class="err" id="sErr"></p><button class="btn block" type="submit">${esc(L('কোড পাঠান', 'Send code'))}</button></form>`);
 };
@@ -145,5 +145,5 @@ submits.fmFinish = async f => {
     if (!r.ok) return err(mailErr(r.error)); if (!r.env?.rec) return err(L('এই ইউজারের তথ্য সার্ভারে পাওয়া যায়নি।', 'No saved copy found on the server.'));
     const have = await db.get('users', userId(u)), { code } = await recoverWithCode(r.env, r.code, f.n.value, { asNew: !have ? true : false });
     saveSettings({ email: e }); closeSheet(); setTimeout(() => showCode(code), 400);
-  } catch { err(L('কোড দিয়ে খোলা গেল না — কোড ঠিক আছে তো?', 'Could not open with that code.')); }
+  } catch { err(L('কোড দিয়ে খোলা গেল না · কোড ঠিক আছে তো?', 'Could not open with that code.')); }
 };

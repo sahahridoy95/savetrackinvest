@@ -1,5 +1,5 @@
 // ============================================================
-//  ledger.js — dated history of every money event, and the tax-year report built from it (pure logic).
+//  ledger.js · dated history of every money event, and the tax-year report built from it (pure logic).
 //  Tax and excise are charged when interest is actually paid/credited, so the tax-year report only counts
 //  events that fall inside the year: payouts, maturities, closures, half-yearly savings interest, excise.
 // ============================================================

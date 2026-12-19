@@ -34,7 +34,7 @@ function meter() {
   sheet(`<div style="text-align:center"><div class="tic" style="--c:#2ec4a0;width:60px;height:60px;margin:0 auto 10px">${icon('sparkle')}</div><h3>${esc(L('আপডেট হচ্ছে…', 'Updating…'))}</h3></div>
     <div class="upm" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
     <p class="mut sm upl" style="text-align:center;margin:10px 0 0" aria-live="polite"></p><p class="upp" style="text-align:center;font-weight:800;margin:4px 0 0">0%</p>
-    <p class="mut sm" style="text-align:center;margin:8px 0 0">${esc(L('অ্যাপ বন্ধ করবেন না — আপনার তথ্য যেমন আছে তেমনই থাকবে।', 'Please keep the app open — your data stays as it is.'))}</p>`);
+    <p class="mut sm" style="text-align:center;margin:8px 0 0">${esc(L('অ্যাপ বন্ধ করবেন না · আপনার তথ্য যেমন আছে তেমনই থাকবে।', 'Please keep the app open · your data stays as it is.'))}</p>`);
   const bar = document.querySelector('.upm'), fill = bar?.firstElementChild, lbl = document.querySelector('.upl'), pc = document.querySelector('.upp'); let cur = 0;
   return (to, text) => { cur = Math.max(cur, Math.min(100, Math.round(to))); if (fill) fill.style.width = cur + '%'; if (pc) pc.textContent = cur + '%'; if (bar) bar.setAttribute('aria-valuenow', cur); if (text && lbl) lbl.textContent = text; };
 }
@@ -95,5 +95,5 @@ export async function whatsNewOnce() {
   if (!seen || seen === BUILD || BUILD === 'dev') return;
   const h = notesHtml(await loadNotes()); if (!h) return;
   if (document.querySelector('#sheet:not(:empty)')) return setTimeout(whatsNewOnce, 20000);
-  sheet(`<div style="text-align:center"><div class="tic" style="--c:#2ec4a0;width:60px;height:60px;margin:0 auto 10px">${icon('sparkle')}</div><h3>${esc(L('আপডেট হয়ে গেছে — যা নতুন', 'Updated — what is new'))}</h3></div>${h}<button class="btn block" data-act="closeSheet" style="margin-top:14px">${esc(L('ঠিক আছে', 'Got it'))}</button>`);
+  sheet(`<div style="text-align:center"><div class="tic" style="--c:#2ec4a0;width:60px;height:60px;margin:0 auto 10px">${icon('sparkle')}</div><h3>${esc(L('আপডেট হয়ে গেছে · যা নতুন', 'Updated · what is new'))}</h3></div>${h}<button class="btn block" data-act="closeSheet" style="margin-top:14px">${esc(L('ঠিক আছে', 'Got it'))}</button>`);
 }

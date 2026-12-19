@@ -44,6 +44,6 @@ export const Calendar = { html() {
 acts.calNav = el => { const [y, m] = ym.split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + Number(el.dataset.n), 1)); ym = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}`; rerender(); };
 acts.calDay = el => {
   const d = el.dataset.d, l = events().get(d) || [];
-  sheet(`<h3>${esc(fmtDate(d))}${dayTag(d)}</h3>${isOff(d) ? `<p class="mut sm">${esc(L('ব্যাংক বন্ধ — ', 'Bank closed — '))}<b>${esc(offName(d))}</b></p>` : ''}${l.length ? l.map(e => { const [ic, col] = typeUI(e.a.type); return `<div class="ifr"><span class="tic" style="--c:${col}">${icon(ic)}</span><span class="ifn"><b>${esc(accTitle(e.a))}${who(e.a)}</b><small>${esc(KIND()[e.kind]?.[1] || '')}</small></span>${e.amt ? `<b class="ifa">${esc(fmtMoney(Math.round(e.amt)))}</b>` : ''}</div>`; }).join('') : `<p class="mut">${esc(L('এই দিনে কিছু নেই', 'Nothing on this day'))}</p>`}`);
+  sheet(`<h3>${esc(fmtDate(d))}${dayTag(d)}</h3>${isOff(d) ? `<p class="mut sm">${esc(L('ব্যাংক বন্ধ · ', 'Bank closed · '))}<b>${esc(offName(d))}</b></p>` : ''}${l.length ? l.map(e => { const [ic, col] = typeUI(e.a.type); return `<div class="ifr"><span class="tic" style="--c:${col}">${icon(ic)}</span><span class="ifn"><b>${esc(accTitle(e.a))}${who(e.a)}</b><small>${esc(KIND()[e.kind]?.[1] || '')}</small></span>${e.amt ? `<b class="ifa">${esc(fmtMoney(Math.round(e.amt)))}</b>` : ''}</div>`; }).join('') : `<p class="mut">${esc(L('এই দিনে কিছু নেই', 'Nothing on this day'))}</p>`}`);
 };
 export const html = () => Calendar.html();

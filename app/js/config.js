@@ -1,5 +1,5 @@
 // ============================================================
-//  config.js — everything you are likely to tweak lives here.
+//  config.js · everything you are likely to tweak lives here.
 //  * Add / remove a scheme type: edit TYPES + TYPE_ORDER (+ the
 //    "type.<key>" label in js/locales/bn.js and en.js).
 //  * Change default tax / excise numbers: DEFAULT_SETTINGS.
@@ -26,7 +26,7 @@ export const FREQ_MONTHS = { monthly: 1, quarterly: 3, halfyearly: 6, yearly: 12
    lump     one deposit, one maturity
    multiple one deposit that becomes N x at maturity (double / triple benefit)
    inst     monthly installments (DPS / SIP)
-   open     open-ended balance (savings account) — yearly projection
+   open     open-ended balance (savings account) · yearly projection
    loan     EMI loan (a liability, not counted as savings)
  tax:    'bank' (TIN rule) | 'sanchaya' (savings-certificate rule) | 'none'
  excise: true if bank excise duty normally applies
@@ -84,7 +84,7 @@ export const DEFAULT_SETTINGS = {
     withTin: 10,                   // % when TIN certificate + return submitted
     withoutTin: 15,                // % otherwise
     // Savings certificates (sanchayapatra / post office): 5% up to the threshold
-    // (total held), 10% above. Per NBR clarification of Feb 2026 — editable.
+    // (total held), 10% above. Per NBR clarification of Feb 2026 · editable.
     sanchayaLow: 5,
     sanchayaHigh: 10,
     sanchayaThreshold: 500000,

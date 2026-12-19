@@ -2,7 +2,7 @@
 let lang = 'bn';
 export const getLang = () => lang;
 export function setLang(l) { lang = l === 'en' ? 'en' : 'bn'; if (typeof document !== 'undefined') document.documentElement.lang = lang; }
-/** L('বাংলা', 'English') — pick the text for the current language. */
+/** L('বাংলা', 'English') · pick the text for the current language. */
 export const L = (bn, en) => (lang === 'bn' ? bn : en);
 const loc = () => (lang === 'bn' ? 'bn-BD' : 'en-IN');           // both use lakh/crore grouping
 export const fmtNum = (n, max = 2) => new Intl.NumberFormat(loc(), { maximumFractionDigits: max }).format(Number(n) || 0);

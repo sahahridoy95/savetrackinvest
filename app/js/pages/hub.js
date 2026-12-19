@@ -38,7 +38,7 @@ export const Assets = { html() {
 } };
 
 const myCards = () => live('cards').filter(c => c.profileId === profile()?.id && c.status !== 'closed');
-/** what is owed today, by kind — also used by the charts so liabilities sit beside assets */
+/** what is owed today, by kind · also used by the charts so liabilities sit beside assets */
 export function liabParts() {
   const cs = myCards(), ls = loanRows(), bs = mineP('borrow').filter(l => l.status !== 'closed');
   const parts = [
@@ -66,8 +66,8 @@ export const Liabs = { html() {
   const hq = history(2), dL = hq.length > 1 ? tot - liabHistory([hq[0].d])[0] : 0, hero = `<section class="hero">${wallArt(tot)}<div class="lab">${esc(L('মোট দায় আজ', 'TOTAL LIABILITIES TODAY'))}</div><div class="big">${esc(fmtMoney(Math.round(tot)))}</div><div class="cmeta">${delta(dL, fmtMoney(Math.round(Math.abs(dL))) + L(' গত মাসে', ' last month'), false)}<span>${esc(L('সম্পদের হিসাব থেকে আলাদা', 'Kept apart from the asset total'))}</span></div></section>`;
   const t = new Date().toISOString().slice(0, 10), avail = cs.reduce((s, c) => s + Math.max(0, available(c, t)), 0);
   const list = (cs.length ? grp('card', 'kl', L('কার্ড', 'Cards'), L(`${fmtNum(cs.length)}টি ক্রেডিট কার্ড`, `${cs.length} credit card(s)`), owedC, ratioBar(owedC / (cs.reduce((q, c) => q + (Number(c.limit) || 0), 0) || 1)), 'go', 'cards', L(`ব্যবহারযোগ্য ${fmtMoney(Math.round(avail))}`, `available ${fmtMoney(Math.round(avail))}`)) : '')
-    + (ls.length ? grp('coin', 'kl', L('ঋণ — ব্যাংক ও প্রতিষ্ঠান', 'Loans — banks & institutions'), L(`${fmtNum(ls.length)}টি ঋণ`, `${ls.length} loan(s)`), owedL, ratioBar(1 - owedL / (ls.reduce((q, x) => q + (Number(x.a.principal) || 0), 0) || 1)), 'go', 'loans', L('বার = এ পর্যন্ত শোধ', 'bar = repaid so far')) : '')
-    + (bs.length ? grp('user', 'kl', L('ঋণ — ব্যক্তির কাছ থেকে', 'Loans — from people'), L(`${fmtNum(bs.length)}জন`, `${bs.length} person(s)`), owedB, '', 'go', 'borrows') : '');
+    + (ls.length ? grp('coin', 'kl', L('ঋণ · ব্যাংক ও প্রতিষ্ঠান', 'Loans · banks & institutions'), L(`${fmtNum(ls.length)}টি ঋণ`, `${ls.length} loan(s)`), owedL, ratioBar(1 - owedL / (ls.reduce((q, x) => q + (Number(x.a.principal) || 0), 0) || 1)), 'go', 'loans', L('বার = এ পর্যন্ত শোধ', 'bar = repaid so far')) : '')
+    + (bs.length ? grp('user', 'kl', L('ঋণ · ব্যক্তির কাছ থেকে', 'Loans · from people'), L(`${fmtNum(bs.length)}জন`, `${bs.length} person(s)`), owedB, '', 'go', 'borrows') : '');
   return { title: '', body: `${hero}<div class="sec"><h3>${esc(L('দায়ের ভাগ', 'Liability groups'))}</h3></div><div class="gdeck">${list}</div>` };
 } };
 

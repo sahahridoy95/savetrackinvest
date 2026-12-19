@@ -12,7 +12,7 @@ import { secHead } from '../kit.js';
 let q = '';
 const has = (...xs) => { const t = q.trim().toLowerCase(); return t && xs.some(x => String(x || '').toLowerCase().includes(t)); };
 function results() {
-  if (!q.trim()) return `<p class="mut sm" style="text-align:center;margin-top:24px">${esc(L('ব্যাংকের নাম, নাম, ধরন বা নোট লিখুন — হিসাব, কার্ড, ঋণ ও ধার-দেনা সব একসাথে খুঁজে দেব।', 'Type a bank, name, type or note — accounts, cards, loans and person loans are searched together.'))}</p>`;
+  if (!q.trim()) return `<p class="mut sm" style="text-align:center;margin-top:24px">${esc(L('ব্যাংকের নাম, নাম, ধরন বা নোট লিখুন · হিসাব, কার্ড, ঋণ ও ধার-দেনা সব একসাথে খুঁজে দেব।', 'Type a bank, name, type or note · accounts, cards, loans and person loans are searched together.'))}</p>`;
   const pid = profile()?.id;
   const as = rows().filter(x => has(x.a.bank, x.a.nick, x.a.accNo, x.a.holder1, x.a.holder2, x.a.org, x.a.branch, typeName(x.a.type), accTitle(x.a), x.a.guarantor, x.a.collateral));
   const cs = live('cards').filter(c => c.profileId === pid && has(c.bank, c.name, c.ctype, c.holder, c.network));

@@ -737,4 +737,9 @@ input.wheelin{cursor:pointer}
 .ribn>i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ac-l);color:var(--ac-d);flex:none}.ribn>i svg{width:16px;height:16px}
 .ribn>span{flex:1;min-width:0}.ribn small{display:block;font-size:var(--fs-xs);color:var(--mut)}.ribn b{display:block;font-size:var(--fs-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ribn>em{font-style:normal;font-weight:700;font-size:var(--fs-sm);color:var(--ac-d);white-space:nowrap}
+
+/* money: small raised taka sign, paisa small and light */
+.cur{font-size:.58em;font-weight:700;vertical-align:.3em;margin-right:.1em}
+.ps{font-size:.62em;font-weight:500;color:var(--mut)}
+.hero .ps,.today .ps,.gcd .ps,.dock .ps{color:var(--hero-mut)}
 }

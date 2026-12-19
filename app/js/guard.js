@@ -80,7 +80,7 @@ function keyboard() {
   document.addEventListener('focusin', e => { if (e.target.closest?.('#sheet') && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) setTimeout(() => e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 280); });
 }
 
-/* weak phone (≤2 GB memory) or Data Saver: fewer gradients, shadows and animations — decided by the app, no switch */
+/* weak phone (≤2 GB memory) or Data Saver: fewer gradients, shadows and animations · decided by the app, no switch */
 function lite() { const n = navigator; if ((n.deviceMemory && n.deviceMemory <= 2) || n.connection?.saveData) document.documentElement.dataset.lite = '1'; }
 
 /* the same app open in two tabs of one browser: a change in one shows in the other */

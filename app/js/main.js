@@ -9,7 +9,7 @@ import { dev } from './device.js';
 import { setLang, L, fmtMoney, setHide, isHidden, fmtNum } from './i18n.js';
 import { esc } from './util.js';
 import { moveLegacyFunds, alerts } from './data.js';
-import { sheet, $, acts, inputs, changes, submits, icon, LOGO, toast, countUp, closeSheet } from './ui.js';
+import { sheet, $, acts, inputs, changes, submits, icon, LOGO, toast, countUp, finishMoney, closeSheet } from './ui.js';
 import { setBrandOverrides } from './brand.js';
 import { setHolidays } from './holidays.js';
 import * as Auth from './pages/auth.js';
@@ -38,7 +38,7 @@ import { autoBackup } from './autobak.js';
 import * as People from './pages/people.js';
 import { snapToday } from './snap.js';
 import { startCloud, onCloud, cloud } from './cloud.js';
-const paintDot = () => { const e = document.getElementById('sdot'); if (e) { e.dataset.s = cloud.state; e.title = ({ ok: L('সিঙ্ক হয়েছে', 'Synced'), syncing: L('সিঙ্ক হচ্ছে…', 'Syncing…'), offline: L('অফলাইন — ইন্টারনেট এলে নিজে সিঙ্ক হবে', 'Offline — will sync when online') })[cloud.state] || ''; } };
+const paintDot = () => { const e = document.getElementById('sdot'); if (e) { e.dataset.s = cloud.state; e.title = ({ ok: L('সিঙ্ক হয়েছে', 'Synced'), syncing: L('সিঙ্ক হচ্ছে…', 'Syncing…'), offline: L('অফলাইন · ইন্টারনেট এলে নিজে সিঙ্ক হবে', 'Offline · will sync when online') })[cloud.state] || ''; } };
 onCloud(paintDot); setInterval(paintDot, 3000);
 import { initUpdates, whatsNewOnce } from './update.js';
 
@@ -113,6 +113,7 @@ function render() {
   document.querySelectorAll('main .hero, main .today').forEach(h => { h.classList.add('hpat'); h.querySelectorAll(':scope>.big').forEach(b => b.classList.add('ser')); });
   { const p = document.querySelector('.dock .dpill'); if (p) requestAnimationFrame(() => requestAnimationFrame(() => p.setAttribute('style', pillVars(Number(p.dataset.to))))); }
   out.after?.($('main'));
+  finishMoney(root);
   countUp(root, v => fmtMoney(Math.round(v)));
   if (!window.__guard) { window.__guard = 1; startGuard(); }
   if (route.name === 'home') setTimeout(() => waitCoach(0), 3400);
@@ -121,7 +122,7 @@ function render() {
 /* first-time coach marks: three short spotlight steps, shown once */
 let coachStep = -1;
 const waitCoach = n => { if (coachStep >= 0) return; try { if (localStorage.getItem('sti_coach') === '1') return; } catch {} if (document.querySelector('#sheet,.screen,#coach')) { if (n < 24) setTimeout(() => waitCoach(n + 1), 1500); return; } coach(); };
-const COACH = () => [['.dock .plus', L('এখান থেকে নতুন হিসাব যোগ করুন — FDR, DPS, ঋণ, কার্ড সব।', 'Add any new account from here — FDR, DPS, loans, cards.')], ['.dock button.t:nth-child(2)', L('সম্পদ পাতায় সব হিসাব সাজানো থাকে।', 'All your assets are listed on this page.')], ['.hero', L('এখানে আপনার মোট সম্পদ ও গত ১২ মাসের গতি দেখা যায়।', 'Your total wealth and 12-month trend live here.')]];
+const COACH = () => [['.dock .plus', L('এখান থেকে নতুন হিসাব যোগ করুন · FDR, DPS, ঋণ, কার্ড সব।', 'Add any new account from here · FDR, DPS, loans, cards.')], ['.dock button.t:nth-child(2)', L('সম্পদ পাতায় সব হিসাব সাজানো থাকে।', 'All your assets are listed on this page.')], ['.hero', L('এখানে আপনার মোট সম্পদ ও গত ১২ মাসের গতি দেখা যায়।', 'Your total wealth and 12-month trend live here.')]];
 function coach() {
   let seen = true; try { seen = localStorage.getItem('sti_coach') === '1'; } catch {}
   if (seen && coachStep < 0) return; if (coachStep < 0) coachStep = 0;
@@ -157,7 +158,7 @@ export const offers = () => { if (!S.profileId || $('#sheet')) return; Home.dayP
 /** Three quiet cards, once per device: what the app does, in pictures. */
 export function introOnce() {
   if (dev.get().introSeen) return offers(); dev.set({ introSeen: true });
-  const pages = [['wallet', L('সব সঞ্চয় এক জায়গায়', 'All savings in one place'), L('এফডিআর, ডিপিএস, সঞ্চয়পত্র, ফান্ড — যোগ করলেই হিসাব নিজে হয়।', 'FDR, DPS, certificates, funds — add them and the maths is done for you.')], ['bell', L('সময়মতো মনে করায়', 'Reminds you in time'), L('কিস্তি, সুদ, মেয়াদ — হোমে শুধু আজকের কাজ দেখায়।', 'Instalments, interest, maturity — Home shows only what needs doing today.')], ['lock', L('আপনার তথ্য আপনার কাছেই', 'Your data stays with you'), L('পিন বা আঙুলের ছাপে বন্ধ, কোথাও পাঠানো হয় না।', 'Locked with PIN or fingerprint. Nothing is sent anywhere.')]];
+  const pages = [['wallet', L('সব সঞ্চয় এক জায়গায়', 'All savings in one place'), L('এফডিআর, ডিপিএস, সঞ্চয়পত্র, ফান্ড · যোগ করলেই হিসাব নিজে হয়।', 'FDR, DPS, certificates, funds · add them and the maths is done for you.')], ['bell', L('সময়মতো মনে করায়', 'Reminds you in time'), L('কিস্তি, সুদ, মেয়াদ · হোমে শুধু আজকের কাজ দেখায়।', 'Instalments, interest, maturity · Home shows only what needs doing today.')], ['lock', L('আপনার তথ্য আপনার কাছেই', 'Your data stays with you'), L('পিন বা আঙুলের ছাপে বন্ধ, কোথাও পাঠানো হয় না।', 'Locked with PIN or fingerprint. Nothing is sent anywhere.')]];
   let i = 0; const draw = () => { const [ic, h, t] = pages[i]; sheet(`<div style="text-align:center"><div class="tic" style="--c:#e9c46a;width:72px;height:72px;margin:0 auto 14px">${icon(ic)}</div><h3>${esc(h)}</h3><p class="mut" style="margin:8px 0 18px">${esc(t)}</p><div class="steps" style="justify-content:center;margin-bottom:16px">${pages.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div><button class="btn block" data-act="introNext">${esc(i < 2 ? L('পরের', 'Next') : L('শুরু করি', "Let's start"))}</button></div>`); };
   acts.introNext = () => { if (i < 2) { i++; draw(); } else { closeSheet(); setTimeout(offers, 600); } }; draw();
 }
@@ -180,7 +181,7 @@ export function afterLogin() {
   const px = () => refreshDse().then(n => { if (n && !$('#sheet')) rerender(); }).catch(() => {});
   setTimeout(px, 1200); document.addEventListener('visibilitychange', () => { if (!document.hidden && S.user) px(); });
 }
-/* another device saved something: refresh what is on screen — unless you are typing or a sheet is open (then it is applied when you finish) */
+/* another device saved something: refresh what is on screen · unless you are typing or a sheet is open (then it is applied when you finish) */
 let pendingRemote = false;
 const idle = () => !document.getElementById('sheet') && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
 const applyRemote = () => { if (!pendingRemote || !S.user || !idle()) return; pendingRemote = false; rerender(); };

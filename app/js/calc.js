@@ -1,5 +1,5 @@
 // ============================================================
-//  calc.js — all money maths. Pure functions, no DOM / storage.
+//  calc.js · all money maths. Pure functions, no DOM / storage.
 //  Tested in tests/calc.test.mjs
 // ============================================================
 import { TYPES, FREQ_MONTHS } from './config.js';

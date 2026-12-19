@@ -16,11 +16,11 @@ const MOON = [
 ];
 const FIXD = { '02-21': 'shaheed', '03-26': 'independence', '04-14': 'boishakh', '05-01': 'mayday', '08-15': 'mourning', '12-16': 'victory', '12-25': 'christmas', '12-24': 'christmas', '01-01': 'newyear', '12-31': 'newyear', '10-31': 'halloween' };
 export const OCC = {
-  shaheed: ['🕊️', 'আজ শহীদ দিবস — ভাষা শহীদদের প্রতি শ্রদ্ধা', 'Language Martyrs’ Day — remembering them'],
+  shaheed: ['🕊️', 'আজ শহীদ দিবস · ভাষা শহীদদের প্রতি শ্রদ্ধা', 'Language Martyrs’ Day · remembering them'],
   independence: ['🇧🇩', 'শুভ স্বাধীনতা দিবস!', 'Happy Independence Day!'],
   boishakh: ['🎊', 'শুভ নববর্ষ! সবার জন্য শুভেচ্ছা', 'Happy Pohela Boishakh!'],
-  mayday: ['🛠️', 'আজ মহান মে দিবস — শ্রমিকদের সালাম', 'May Day — salute to workers'],
-  mourning: ['🖤', 'আজ জাতীয় শোক দিবস — শ্রদ্ধা', 'National Mourning Day — remembering'],
+  mayday: ['🛠️', 'আজ মহান মে দিবস · শ্রমিকদের সালাম', 'May Day · salute to workers'],
+  mourning: ['🖤', 'আজ জাতীয় শোক দিবস · শ্রদ্ধা', 'National Mourning Day · remembering'],
   victory: ['🇧🇩', 'শুভ বিজয় দিবস!', 'Happy Victory Day!'],
   christmas: ['🎄', 'শুভ বড়দিন! 🎅', 'Merry Christmas! 🎅'],
   easter: ['🥚', 'শুভ ইস্টার ✝️', 'Happy Easter ✝️'],
@@ -40,7 +40,7 @@ const allProfiles = () => { try { return profiles() || []; } catch { return []; 
 export function today(now = new Date()) {
   const p = profileOf(), iso = isoDay(now), md = iso.slice(5);
   const bd = allProfiles().find(q => q.dob && q.dob.slice(5) === md);
-  if (bd) { const me = bd.id === p?.id; return { kind: 'birthday', emoji: '🎂', bn: me ? `শুভ জন্মদিন, ${bd.name}!` : `আজ ${bd.name}-এর জন্মদিন! শুভেচ্ছা জানিয়ে দিন`, en: me ? `Happy birthday, ${bd.name}!` : `It's ${bd.name}'s birthday today — send wishes` }; }
+  if (bd) { const me = bd.id === p?.id; return { kind: 'birthday', emoji: '🎂', bn: me ? `শুভ জন্মদিন, ${bd.name}!` : `আজ ${bd.name}-এর জন্মদিন! শুভেচ্ছা জানিয়ে দিন`, en: me ? `Happy birthday, ${bd.name}!` : `It's ${bd.name}'s birthday today · send wishes` }; }
   const k = [...MOON, ..._extraOcc.map(x => [x.date, x.kind])].find(x => x[0] === iso)?.[1] || FIXD[md];
   return k && OCC[k] ? { kind: k, emoji: OCC[k][0], bn: OCC[k][1], en: OCC[k][2] } : null;
 }

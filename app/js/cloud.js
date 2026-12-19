@@ -1,5 +1,5 @@
 // ============================================================
-//  cloud.js — everything is automatic: encrypted backup, sync between phones, restore on a new phone.
+//  cloud.js · everything is automatic: encrypted backup, sync between phones, restore on a new phone.
 //  * One unique username + password is the only thing the user ever deals with.
 //  * Data is encrypted on the device with the password-derived key BEFORE it leaves; the server only holds unreadable
 //    data. The server login key is a separate derivation of the password (it can not open the data).
@@ -143,9 +143,9 @@ const z = n => String(n).padStart(2, '0');
 const fmtAt = t => { const d = new Date(t); return `${z(d.getDate())}/${z(d.getMonth() + 1)} ${z(d.getHours())}:${z(d.getMinutes())}`; };
 const statusText = () => ({
   syncing: L('সিংক হচ্ছে…', 'Syncing…'), ok: L('সব তথ্য নিরাপদে ক্লাউডে আছে · ', 'All data is safe in the cloud · ') + fmtAt(cloud.at),
-  offline: L('ইন্টারনেট নেই — এলে নিজেই সিংক হবে', 'Offline — syncs by itself when online'),
-  needpin: L('অন্য ফোনে পাসওয়ার্ড বদলানো হয়েছে — একবার লগআউট করে নতুন পাসওয়ার্ডে ঢুকুন', 'Password changed elsewhere — log out and in again'),
-  taken: L('এই ইউজারনেম ক্লাউডে অন্য কেউ নিয়ে ফেলেছে — ক্লাউড ব্যাকআপ বন্ধ আছে। প্রোফাইল থেকে নাম বদলান', 'This username is taken in the cloud — cloud backup is off'),
+  offline: L('ইন্টারনেট নেই · এলে নিজেই সিংক হবে', 'Offline · syncs by itself when online'),
+  needpin: L('অন্য ফোনে পাসওয়ার্ড বদলানো হয়েছে · একবার লগআউট করে নতুন পাসওয়ার্ডে ঢুকুন', 'Password changed elsewhere · log out and in again'),
+  taken: L('এই ইউজারনেম ক্লাউডে অন্য কেউ নিয়ে ফেলেছে · ক্লাউড ব্যাকআপ বন্ধ আছে। প্রোফাইল থেকে নাম বদলান', 'This username is taken in the cloud · cloud backup is off'),
   error: L('সিংক হয়নি, আবার চেষ্টা হবে', 'Sync failed, will retry'), off: L('ক্লাউড সিংক চালু হচ্ছে…', 'Starting cloud sync…'),
 }[cloud.state] || '');
 export const cloudCard = () => `<div class="set"><div><b id="cloudSt">${esc(statusText())}</b><small>${esc(L('তথ্য আগে ফোনে এনক্রিপ্ট হয়; পাসওয়ার্ড ছাড়া কেউ পড়তে পারে না। যেকোনো ফোনে একই ইউজারনেম-পাসওয়ার্ডে ঢুকলেই সব পাবেন।', 'Data is encrypted on the phone first. Log in with the same username and password on any phone to get everything.'))}</small></div></div>`;
@@ -182,7 +182,7 @@ acts.cloudRestore = async el => {
 
 /* ================= email recovery =================
    The recovery code of the vault is kept on the server (encrypted with a key that lives only in the server function) and is released
-   only after a one-time code reaches the user's own email. The server can never read the vault itself — that stays encrypted with the password. */
+   only after a one-time code reaches the user's own email. The server can never read the vault itself · that stays encrypted with the password. */
 export async function recoveryCall(body) {
   const r = await fetch(SUPA_URL + '/functions/v1/recovery', { method: 'POST', headers: { 'content-type': 'application/json', apikey: SUPA_KEY, authorization: 'Bearer ' + SUPA_KEY }, body: JSON.stringify(body) });
   return r.json().catch(() => ({ ok: false, error: 'server' }));

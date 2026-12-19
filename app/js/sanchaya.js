@@ -30,7 +30,7 @@ const before = (x, a) => x.start < a.start || (x.start === a.start && String(x.i
 export function priorHoldings(a, accs, rules) {
   return accs.filter(x => x.id !== a.id && x.type === 'sanchaya' && x.scheme === a.scheme && bucket(x) === bucket(a) && before(x, a) && endOf(x, rules) > a.start);
 }
-/** Same person, ANY certificate scheme — used for the tax threshold (first 5 lakh at the low rate). */
+/** Same person, ANY certificate scheme · used for the tax threshold (first 5 lakh at the low rate). */
 function priorAny(a, accs, rules) {
   return accs.filter(x => x.id !== a.id && (x.type === 'sanchaya' || x.type === 'postal') && personKey(x) === personKey(a) && before(x, a) && (x.scheme ? endOf(x, rules) : addYears(x.start, 5)) > a.start);
 }

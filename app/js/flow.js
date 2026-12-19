@@ -1,5 +1,5 @@
 // ============================================================
-//  flow.js — money flow between linked accounts (pure logic, no DOM).
+//  flow.js · money flow between linked accounts (pure logic, no DOM).
 //  A savings/current account ("wallet") has a balance the user keeps up to date by hand.
 //  Other accounts can be linked to it:
 //    a.payFrom = walletId   instalments (DPS/SIP/loan/insurance…) are paid out of the wallet
@@ -18,7 +18,7 @@ export const balDateOf = a => a.balDate || a.start || '0000-00-00';
 
 /** wallet id -> events (money in = +, money out = −), from linked accounts (active and closed). rows = [{a,r,name}]
  *  origin: principal leaves the wallet when a lump-sum scheme starts; instalments leave on their dates;
- *  payouts arrive after tax; at maturity — or on early closing — the amount arrives. */
+ *  payouts arrive after tax; at maturity · or on early closing · the amount arrives. */
 export function eventsOf(rows, settings, today) {
   const out = new Map();
   const add = (id, e) => { if (!id) return; if (!out.has(id)) out.set(id, []); out.get(id).push(e); };

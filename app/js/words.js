@@ -38,5 +38,5 @@ import { fmtDate } from './i18n.js';
 document.addEventListener('change', e => {
   const i = e.target; if (!(i instanceof HTMLInputElement) || i.type !== 'date') return; const lab = i.closest('label.fld, .fld'); if (!lab) return;
   lab.querySelector('.hday')?.remove(); const v = i.value; if (!/^\d{4}-\d\d-\d\d$/.test(v) || !isOff(v)) return;
-  const m = document.createElement('span'); m.className = 'hday'; m.textContent = L(`ছুটির দিন — ব্যাংক বন্ধ। পরের কর্মদিবস ${fmtDate(workDay(v))}`, `Bank holiday — next working day ${fmtDate(workDay(v))}`); lab.appendChild(m);
+  const m = document.createElement('span'); m.className = 'hday'; m.textContent = L(`ছুটির দিন · ব্যাংক বন্ধ। পরের কর্মদিবস ${fmtDate(workDay(v))}`, `Bank holiday · next working day ${fmtDate(workDay(v))}`); lab.appendChild(m);
 });
