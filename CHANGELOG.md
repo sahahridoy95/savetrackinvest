@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.7.3
+- Add account: type tiles are 2 columns, icon beside the name (was 3 columns of identical round tiles); the Liabilities heading uses the liability colour.
+- Account page: overdue instalments are listed before the facts card; the "details complete" nudge moved to the bottom.
+
 ## 3.7.2
 - Linked accounts: confirming a maturity credit into a savings/current account now closes the deposit (unless only the interest is taken), so the same money is not counted in the deposit and the wallet.
 - New tests (tests/flow.test.mjs): wallet credit equals the deposit's net, instalments add up to the deposit, confirming moves the balance once, payouts plus final credit equal principal plus net interest.
