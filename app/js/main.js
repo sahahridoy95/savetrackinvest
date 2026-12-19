@@ -96,6 +96,9 @@ const tab = (to, ic, bn, en, badge = 0) => `<button class="t ${(TAB[route.name] 
 /* five fixed slots: Dashboard, Assets, +, Liabilities, Misc */
 const dock = () => { const cur = SLOT[TAB[route.name] || route.name] ?? -1, from = lastSlot < 0 ? cur : lastSlot; lastSlot = cur; let nb = 0; try { nb = alerts().filter(i => i.days <= 0).length; } catch { /* ignore */ } return `<nav class="dock">${cur >= 0 ? `<i class="dpill" data-to="${cur}" style="--i:${from}"></i>` : ''}${tab('home', 'home', 'হোম', 'Home', nb)}${tab('assets', 'wallet', 'সম্পদ', 'Assets')}<button class="plus" data-act="go" data-to="add" aria-label="${esc(L('নতুন যোগ করুন', 'Add new'))}">${icon('plus')}</button>${tab('liabs', 'card', 'দায়', 'Liabilities')}${tab('menu', 'grid', 'বিবিধ', 'Misc')}</nav>`; };
 const crumb = () => { const c = CRUMB[route.name]; return c ? `<button class="crumb" data-act="back" data-to="${c[0]}">${icon('back')} ${esc(depth > 0 ? L('পেছনে', 'Back') : L(c[1], c[2]))}</button>` : ''; };
+/* calendar, records and charts are three tabs of one analysis place */
+const INS = [['calendar', 'ক্যালেন্ডার', 'Calendar'], ['records', 'রেকর্ড', 'Records'], ['chart', 'গ্রাফ', 'Charts']];
+const insTabs = () => INS.some(t => t[0] === route.name) ? `<div class="seg stb ins">${INS.map(([n, b, e]) => `<button class="${route.name === n ? 'on' : ''}" data-act="go" data-to="${n}">${esc(L(b, e))}</button>`).join('')}</div>` : '';
 function render() {
   route = parse();
   const root = $('#app');
@@ -104,7 +107,7 @@ function render() {
   hideAuth();
   const mod = PAGES[route.name]; dropMini(); document.getElementById('app').dataset.pg = route.name;
   const out = mod.html(route.id), key = route.name + '/' + route.id, fresh = key !== lastKey; lastKey = key;
-  root.innerHTML = header() + `<main class="page${fresh ? ' stg' : ''}" style="${fresh ? '' : 'animation:none'}">${crumb()}${out.body}</main>`  + (MAIN.includes(route.name) ? dock() : '');
+  root.innerHTML = header() + `<main class="page${fresh ? ' stg' : ''}" style="${fresh ? '' : 'animation:none'}">${crumb()}${insTabs()}${out.body}</main>`  + (MAIN.includes(route.name) ? dock() : '');
   const t = $('#pgTitle'); if (t) t.textContent = out.title || '';
   document.title = (out.title ? out.title + ' · ' : '') + 'Save, Track, & Invest';
   document.querySelectorAll('main .hero, main .today').forEach(h => { h.classList.add('hpat'); h.querySelectorAll(':scope>.big').forEach(b => b.classList.add('ser')); });

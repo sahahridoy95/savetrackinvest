@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.6.4
+- Calendar, Records and Charts share one tab bar, so they work as one analysis place.
+- New test file tests/vault.test.mjs: an old backup opens without losing records, and merging two devices keeps both.
+
 ## 3.6.3
 - Assets and Liabilities group cards use theme colours (generated, contrast-checked): assets in the accent family, debts in warm brick, funds in the complementary hue. Gradients and decorative circles removed.
 
