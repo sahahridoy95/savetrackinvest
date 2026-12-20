@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.7.7
+- Tax page: accounts without a TIN (and no manual tax rate) are listed with the extra tax already cut this year (interest x the difference between the two rates). Read-only; no calculation changed.
+
 ## 3.7.6
 - Overdue list rows: the left edge turns red (rows already carried the overdue flag; it only changed the ring before).
 
