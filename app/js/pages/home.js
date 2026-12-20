@@ -6,7 +6,7 @@ import { dev } from '../device.js';
 import { earnLine, bindEarn } from '../extras2.js';
 import { put as putRec, profileById } from '../store.js';
 import { L, getLang, isHidden, fmtMoney, fmtShort, fmtNum, fmtDate, bnDate, typeName } from '../i18n.js';
-import { esc, todayISO } from '../util.js';
+import { esc, todayISO, addDays } from '../util.js';
 import { isOff, workDay } from '../holidays.js';
 import { icon, acts, sheet, ring } from '../ui.js';
 import { clsCard, clsSheetHtml } from '../cls.js';
@@ -172,7 +172,7 @@ acts.wxOpen = async () => {
 };
 acts.demoAdd = () => { addDemo(S.profileId); rerender(); };
 
-acts.hintHide = () => { dev.set({ hintHide: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10) }); rerender(); };
+acts.hintHide = () => { dev.set({ hintHide: addDays(todayISO(), 7) }); rerender(); };
 /* three clear lines in the hero: assets, net, liabilities · names at the line ends */
 function niceTicks(lo, hi, want = 3) {
   const span = hi - lo || 1, raw = span / want, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag, step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * mag, out = [];

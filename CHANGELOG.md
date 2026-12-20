@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.7.8
+- Fixed: five places used the UTC date as "today" (early-break loss projection, price-day key, savings-certificate eligibility fallback, credit-card available limit, the 7-day hide of the incomplete-info hint), so between 00:00 and 06:00 in Dhaka they saw yesterday. They now use the Dhaka day.
+- New checks: the audit refuses UTC-today code; new tests make statement totals equal tax-year totals for 60 random accounts, matured FDR payout equal the detail page, month-end/leap-year dates, interest periods tiling the calendar, and Dhaka midnight.
+
 ## 3.7.7
 - Tax page: accounts without a TIN (and no manual tax rate) are listed with the extra tax already cut this year (interest x the difference between the two rates). Read-only; no calculation changed.
 

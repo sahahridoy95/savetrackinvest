@@ -6,7 +6,7 @@ import { photoBtn } from '../tools2.js';
 import { profiles, put, remove, undoRemove, settings } from '../store.js';
 import { emo } from '../faces.js';
 import { L, fmtMoney, fmtDate, fmtNum, fmtPct, fmtTerm, typeName } from '../i18n.js';
-import { esc, todayISO, parseNum, normDigits, isISO, uid } from '../util.js';
+import { esc, todayISO, addDays, parseNum, normDigits, isISO, uid } from '../util.js';
 import { isOff, workDay } from '../holidays.js';
 import { $, acts, inputs, submits, ring, icon, kv, fld, sheet, closeSheet, confirmSheet, toast, changes } from '../ui.js';
 import { dev } from '../device.js';
@@ -166,7 +166,7 @@ const earlyBody = (x, rate) => { const e = earlyCalc(x, rate), k = (t, v, c) => 
 /* the loss shrinks as days pass: when does it fall to half of today's? */
 function cheaper(x, rate, e0) {
   const mat = x.r.maturity; if (!mat || !(e0.lose > 0)) return '';
-  for (let d = 7; ; d += 7) { const t = new Date(Date.now() + d * 864e5).toISOString().slice(0, 10); if (t >= mat) return ''; const e = earlyCalc(x, rate, t); if (e.lose <= e0.lose / 2) return `<p class="mut sm" style="margin-top:6px">${esc(L('ক্ষতি আজকের অর্ধেকে নামবে ≈ ', 'The loss halves around '))}<b>${esc(fmtDate(t))}</b>${esc(L(' (তখন ক্ষতি ≈ ', ' (loss ≈ '))}${esc(fmtMoney(e.lose))})</p>`; }
+  for (let d = 7; ; d += 7) { const t = addDays(todayISO(), d); if (t >= mat) return ''; const e = earlyCalc(x, rate, t); if (e.lose <= e0.lose / 2) return `<p class="mut sm" style="margin-top:6px">${esc(L('ক্ষতি আজকের অর্ধেকে নামবে ≈ ', 'The loss halves around '))}<b>${esc(fmtDate(t))}</b>${esc(L(' (তখন ক্ষতি ≈ ', ' (loss ≈ '))}${esc(fmtMoney(e.lose))})</p>`; }
 }
 acts.earlyBreak = el => {
   const x = find(el.dataset.id); if (!x) return; const rate = Number(settings().earlyRate ?? 4);

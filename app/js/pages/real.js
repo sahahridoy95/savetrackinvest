@@ -2,7 +2,7 @@
 // Gold / silver = Bangladesh 22-carat price per bhori (goldbd.org); flat / land = editable estimates of average Dhaka prime-area prices.
 import { settings, saveSettings } from '../store.js';
 import { L, fmtMoney, fmtNum, isHidden } from '../i18n.js';
-import { esc, parseNum, normDigits } from '../util.js';
+import { esc, todayISO, parseNum, normDigits } from '../util.js';
 import { acts, submits, icon, fld, sheet, closeSheet, toast } from '../ui.js';
 import { cachedRates, refreshRates } from '../rates.js';
 import { refreshDse } from '../dse.js';
@@ -14,7 +14,7 @@ const HK = 'sti_rate_hist';
 /** remembers one reading per day (on this phone) so a tile can say whether it rose or fell since yesterday */
 function prevOf(r, key) {
   let h = {}; try { h = JSON.parse(localStorage.getItem(HK) || '{}'); } catch { /* ignore */ }
-  const day = new Date().toISOString().slice(0, 10), cur = { gold22: r?.gold22, silver22: r?.silver22, usd: r?.usd, btc: r?.btc };
+  const day = todayISO(), cur = { gold22: r?.gold22, silver22: r?.silver22, usd: r?.usd, btc: r?.btc };
   if (r && !h[day]) { h[day] = cur; for (const d of Object.keys(h).sort().slice(0, -10)) delete h[d]; try { localStorage.setItem(HK, JSON.stringify(h)); } catch { /* ignore */ } }
   const before = Object.keys(h).filter(d => d < day).sort().pop(); return before ? h[before]?.[key] : null;
 }

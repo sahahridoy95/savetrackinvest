@@ -1,6 +1,7 @@
 // National savings certificates (sanchayapatra): scheme presets, per-person limits, slab split by the
 // person's outstanding holdings AT THE TIME OF PURCHASE, and the resulting year-wise rates / tax.
 // Rates come from settings.sanchaya (copied from rules.json), so they can be updated without a new app version.
+import { todayISO } from './util.js';
 export const DEFAULT_SANCHAYA = {
   ver: '2026-11-22', effective: '2025-07-01', slabLimit: 750000,
   // the three non-pensioner certificates share one cap per National ID (single name / joint name); source: user-supplied limits table (verify with Bangladesh Bank)
@@ -87,7 +88,7 @@ const ageOn = (dob, iso) => { if (!dob) return null; const y = Number(iso.slice(
 export function eligibility(a, prof, rules) {
   const out = [];
   if (!a.scheme || !prof) return out;
-  if (a.scheme === 'fam' && rules.family?.femaleOnly && prof.sex === 'm') { const age = ageOn(prof.dob, a.start || new Date().toISOString().slice(0, 10)); if (age == null || age < (rules.family.maleMinAge || 65)) out.push(['পরিবার সঞ্চয়পত্র সাধারণত নারীদের জন্য (পুরুষ হলে ৬৫ বছরের বেশি বয়স লাগে)।', 'Family sanchayapatra is for women (men need to be over 65).']); }
+  if (a.scheme === 'fam' && rules.family?.femaleOnly && prof.sex === 'm') { const age = ageOn(prof.dob, a.start || todayISO()); if (age == null || age < (rules.family.maleMinAge || 65)) out.push(['পরিবার সঞ্চয়পত্র সাধারণত নারীদের জন্য (পুরুষ হলে ৬৫ বছরের বেশি বয়স লাগে)।', 'Family sanchayapatra is for women (men need to be over 65).']); }
   if ((rules.pensionerOnly || []).includes(a.scheme)) { if (!prof.pen) out.push(['পেনশনার সঞ্চয়পত্র শুধু সরকারি পেনশনভোগীদের জন্য। প্রোফাইলে “পেনশনভোগী” টিক দেওয়া নেই।', 'The pensioner certificate is only for government pensioners. Your profile is not marked as a pensioner.']); if (isJoint(a)) out.push(['পেনশনার সঞ্চয়পত্র যৌথ নামে কেনা যায় না।', 'The pensioner certificate cannot be bought in a joint name.']); }
   return out;
 }

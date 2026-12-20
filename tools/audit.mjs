@@ -64,6 +64,13 @@ let failed = 0; const out = (ok, name, detail = '') => { if (!ok) failed++; cons
   out(hex <= MAXH, 'css hard-coded colours', `${hex} hex values outside the token block (ratchet, limit ${MAXH}: pages being redone move their colours into tokens, the limit then comes down)`);
 }
 
+/* 4b — "today" must be the Dhaka date (todayISO), never the UTC date: between 00:00 and 06:00 in Dhaka the UTC date is still yesterday */
+{
+  const files = execFileSync('git', ['ls-files', 'app/js'], { cwd: ROOT }).toString().split('\n').filter(f => f.endsWith('.js')), hits = [];
+  for (const f of files) { const t = fs.readFileSync(path.join(ROOT, f), 'utf8'); if (/new Date\(\)\.toISOString\(\)\.slice\(0, ?10\)|new Date\(Date\.now\(\)[^)]*\)\.toISOString\(\)\.slice\(0, ?10\)/.test(t)) hits.push(f); }
+  out(hits.length === 0, 'dates use the Dhaka day', hits.length ? 'UTC "today" found in: ' + hits.join(', ') + ' (use todayISO / addDays)' : 'no UTC "today" in app code');
+}
+
 /* 5 — secrets */
 {
   const files = execFileSync('git', ['ls-files'], { cwd: ROOT }).toString().split('\n').filter(f => /\.(js|mjs|json|html|css|md|yml|yaml|webmanifest|txt)$/.test(f)), hits = [];
