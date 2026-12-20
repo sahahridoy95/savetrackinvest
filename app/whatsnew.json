@@ -1,1 +1,1 @@
-{"bn": ["স্ক্রিন-রিডারের জন্য বোতামের নাম বাংলায় ঠিক করা, ফর্মের ঘরে নাম যোগ", "ছোট বোতামগুলো এখন আঙুলে চাপার মতো বড় (৪৪px)"], "en": ["Screen-reader names for buttons fixed (no more raw code names), unlabeled fields now named", "Small buttons are now 44px tall for easier tapping"], "v": "3.7.5"}
+{"bn": ["দেরি হয়ে যাওয়া সারির বাঁ পাশের ফিতা এখন লাল, এক নজরে চোখে পড়ে"], "en": ["Overdue rows now have a red edge on their left so they stand out"], "v": "3.7.6"}
