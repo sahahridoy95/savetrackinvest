@@ -170,3 +170,15 @@ test('savings: the interest the bank really paid replaces the estimate for that 
   assert.equal(ev[0].tax, 34);
   assert.ok(!ev[0].est);
 });
+
+import { periodInterest, intDue } from '../app/js/float.js';
+test('bank interest due: asks only after a period ended, uses the balance of each day, stops once it is written', () => {
+  const a = { id: 's', type: 'savings', rate: 4, freq: 'halfyearly', balance: 100000, principal: 100000, start: '2025-01-01', tx: [] };
+  const d = intDue(a, '2026-07-03'); assert.ok(d); assert.equal(d.pe, '2026-06-30'); near(d.gross, 100000 * 0.04 * 181 / 365, 0.05);
+  assert.equal(intDue(a, '2026-07-20'), null); assert.equal(intDue(a, '2026-06-20'), null);
+  assert.equal(intDue({ ...a, intLog: [{ d: '2026-06-30', gross: 1983, tax: 0, net: 1983 }] }, '2026-07-03'), null);
+  assert.equal(intDue({ ...a, minBal: 500000 }, '2026-07-03'), null);
+  assert.equal(intDue({ ...a, start: '2026-08-01' }, '2026-07-03'), null);
+  const b = { ...a, balance: 150000, principal: 150000, tx: [{ d: '2026-04-02', amt: 50000 }] };      // 50,000 arrived on 2 Apr: earlier days must still count 100,000
+  near(periodInterest(b, { start: '2026-01-01', end: '2026-06-30' }).gross, 100000 * 0.04 * 91 / 365 + 150000 * 0.04 * 90 / 365, 0.05);
+});

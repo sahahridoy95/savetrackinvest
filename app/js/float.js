@@ -47,3 +47,21 @@ export function floatInterest(a, today, taxPct = 0) {
   const net = v => r2(v * (1 - taxPct / 100));
   return { start: per.start, end: per.end, soFar: r2(so), projected: r2(proj), netSoFar: net(so), netProjected: net(proj), tax: r2(proj * taxPct / 100), seg: seg.map(s => ({ ...s, int: r2(s.int) })), daysDone: Math.max(0, diffDays(per.start, today) + 1), daysAll: days.length, minBal: Number(a.minBal) || 0, below: Number(a.minBal) > 0 && (Number(a.balance ?? a.principal) || 0) < Number(a.minBal) };
 }
+
+/** interest of ANY period (also a finished one): each day's closing balance is rebuilt from ALL transactions, so a later deposit does not leak into an earlier day */
+export function periodInterest(a, per, taxPct = 0) {
+  const now = Number(a.balance ?? a.principal) || 0, tx = a.tx || [], base = Number(a.dayBase) || 365; let sum = 0;
+  for (let d = per.start, n = 0; d <= per.end && n < 400; d = addDays(d, 1), n++) { let b = now; for (const t of tx) if (t.d > d) b -= Number(t.amt) || 0; b = Math.max(0, b); sum += b * rateAt(a, b) / 100 / base; }
+  return { gross: r2(sum), tax: r2(sum * taxPct / 100), net: r2(sum * (1 - taxPct / 100)) };
+}
+
+/** "the bank should have paid interest by now": the previous period ended 1-10 days ago, nothing was written for it, and some interest was expected. null = nothing to ask. */
+export function intDue(a, today, taxPct = 0) {
+  if (!(Number(a.rate) > 0 || (a.slabs || []).length) || a.noInt || a.status === 'closed') return null;
+  const per = periodOf(today, a.freq || 'halfyearly'), pe = addDays(per.start, -1), ago = diffDays(pe, today);
+  if (!(ago >= 1 && ago <= 10)) return null;
+  if ((a.start || '0000-00-00') > pe) return null;
+  if ((a.intLog || []).some(x => x.d >= addDays(pe, -7))) return null;
+  const prev = periodOf(pe, a.freq || 'halfyearly'), est = periodInterest(a, prev, taxPct);
+  return est.gross >= 1 ? { pe, from: prev.start, ...est } : null;
+}

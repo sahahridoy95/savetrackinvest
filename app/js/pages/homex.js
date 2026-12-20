@@ -8,6 +8,8 @@ import { accRows, find, nowOf, history, bankShort, accTitle, typeUI, activeRows,
 import { fyOf } from '../calc.js';
 import { fyReport } from '../ledger.js';
 import { isWallet } from '../flow.js';
+import { intDue } from '../float.js';
+import { dev } from '../device.js';
 import { emo } from '../faces.js';
 import { unitNum, dayTag, secHead, statusIcon } from '../kit.js';
 import { rerender } from '../main.js';
@@ -68,6 +70,18 @@ export function fyRecap() {
   const fy = fyOf(today, sm) - 1, rep = fyReport(rows(), fy, st, today), d = rep.done; if (!(d.interest > 0)) return '';
   return `<button class="card tapcard" data-act="go" data-to="records"><span class="tic" style="--c:var(--ac)">${icon('receipt')}</span><div style="flex:1;min-width:0"><b>${esc(L('গত কর-বছরের সারাংশ', 'Last tax year in short'))}</b><small class="mut" style="display:block">${esc(L(`সুদ ${fmtShort(d.interest)} · কর ${fmtShort(d.tax + d.excise)} · হাতে ${fmtShort(d.net)}`, `Interest ${fmtShort(d.interest)} · tax ${fmtShort(d.tax + d.excise)} · kept ${fmtShort(d.net)}`))}</small></div><span class="gnx">${icon('next')}</span></button>`;
 }
+
+/** savings account whose last interest period has ended but no bank interest was written: ask for the bank's real figure (one card at a time) */
+export function intDueCard() {
+  const t = todayISO(), sk = dev.get();
+  for (const x of accRows()) {
+    const a = x.a; if (!isWallet(a) || a.type === 'mfs') continue;
+    const d = intDue(a, t, x.r.taxRate || 0); if (!d || sk['intSkip' + a.id] === d.pe) continue;
+    return `<div class="card"><div style="display:flex;gap:10px;align-items:flex-start"><span class="tic" style="--c:var(--ac)">${icon('coin')}</span><div style="flex:1;min-width:0"><b>${esc(accTitle(a))} · ${esc(L('সুদ এসেছে?', 'Did interest arrive?'))}</b><small class="mut" style="display:block">${esc(L(`${fmtDate(d.from)} থেকে ${fmtDate(d.pe)} এর আনুমানিক সুদ ${fmtMoney(Math.round(d.gross))}। ব্যাংক যা দিয়েছে সেই আসল অঙ্ক বসান।`, `Estimated interest for ${fmtDate(d.from)} to ${fmtDate(d.pe)}: ${fmtMoney(Math.round(d.gross))}. Enter what the bank really paid.`))}</small></div></div><div class="row2" style="margin-top:10px"><button class="btn xs" data-act="wInt" data-id="${esc(a.id)}" data-pe="${esc(d.pe)}">${esc(L('আসল অঙ্ক বসাই', 'Enter real figure'))}</button><button class="btn xs soft" data-act="intSkip" data-id="${esc(a.id)}" data-pe="${esc(d.pe)}">${esc(L('এবার পাইনি', 'Not paid this time'))}</button></div></div>`;
+  }
+  return '';
+}
+acts.intSkip = el => { dev.set({ ['intSkip' + el.dataset.id]: el.dataset.pe }); rerender(); };
 
 export function yearEnd() {
   const t = new Date(todayISO() + 'T00:00:00Z'), m = t.getUTCMonth() + 1, d = t.getUTCDate(); if (!((m === 12 && d >= 20) || (m === 1 && d <= 10))) return '';

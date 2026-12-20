@@ -9,7 +9,7 @@ import { walletView, withBalance, confirmEvent, skipEvent, addTx } from '../flow
 import { find, noBtn } from '../data.js';
 import { rerender } from '../main.js';
 import { confirmInst, openDone, setUndo, noOfKey } from '../inst.js';
-import { floatInterest, CYCLES, parseSlabs, slabsText } from '../float.js';
+import { floatInterest, periodInterest, periodOf, CYCLES, parseSlabs, slabsText } from '../float.js';
 
 const wal = id => accRows().find(x => x.a.id === id)?.a;
 const kinds_ = () => ({ open: L('শুরুর টাকা', 'Opening amount'), inst: L('কিস্তি', 'Instalment'), emi: L('কিস্তি', 'Instalment'), pay: L('সুদ জমা', 'Interest in'), mat: L('মেয়াদ শেষের টাকা', 'Maturity amount'), close: L('ক্লোজের টাকা', 'Closing amount'), fund: L('ফান্ড/শেয়ার কেনা-বেচা', 'Fund / share trade') });
@@ -76,10 +76,10 @@ submits.wTxSave = f => { const a = wal(f.id.value), v = parseNum(normDigits(f.am
 /* ---- floating-interest helpers: rules, bank's real interest, correcting past entries ---- */
 submits.wRuleSave = f => { const a = wal(f.id.value); if (!a) return; const n = v => { const q = parseNum(normDigits(String(v || ''))); return Number.isFinite(q) && q > 0 ? q : undefined; };
   put('accounts', { ...a, freq: f.freq.value, minBal: n(f.minBal.value), slabs: parseSlabs(normDigits(f.slabs.value)), hold: n(f.hold.value), closeFee: n(f.closeFee.value) }); closeSheet(); toast(L('সংরক্ষিত ✓', 'Saved ✓')); rerender(); };
-acts.wInt = el => { const x = accRows().find(y => y.a.id === el.dataset.id); if (!x) return; const a = x.a, fl = floatInterest(a, todayISO(), x.r.taxRate || 0);
+acts.wInt = el => { const x = accRows().find(y => y.a.id === el.dataset.id); if (!x) return; const a = x.a, pe = /^\d{4}-\d{2}-\d{2}$/.test(el.dataset.pe || '') ? el.dataset.pe : '', fl = pe ? (e => ({ projected: e.gross, tax: e.tax }))(periodInterest(a, periodOf(pe, a.freq || 'halfyearly'), x.r.taxRate || 0)) : floatInterest(a, todayISO(), x.r.taxRate || 0);
   sheet(`<form data-submit="wIntSave"><h3>${esc(L('ব্যাংক সুদ জমা দিল', 'Interest the bank paid'))}</h3><input type="hidden" name="id" value="${esc(a.id)}"><input type="hidden" name="est" value="${fl.projected}">
   <p class="mut sm">${esc(L('ব্যাংকের স্টেটমেন্ট/অ্যাপ দেখে আসল অংক লিখুন · তাহলে আমার হিসাবের সাথে মিলে যাবে। আগের লেনদেন ভুল থাকলে সেগুলোও ঠিক করতে পারবেন।', 'Copy the real figures from your bank. Wrong past entries can be corrected too.'))}</p>
-  ${fld(L('জমার তারিখ', 'Date'), `<input type="date" name="d" value="${esc(todayISO())}" required>`)}${fld(L('সুদ (কর কাটার আগে, ৳)', 'Interest before tax (৳)'), `<input name="g" inputmode="decimal" value="${esc(Math.round(fl.projected))}" required>`)}${fld(L('কাটা কর/শুল্ক (৳)', 'Tax / duty taken (৳)'), `<input name="t" inputmode="decimal" value="${esc(Math.round(fl.tax))}">`)}
+  ${fld(L('জমার তারিখ', 'Date'), `<input type="date" name="d" value="${esc(pe || todayISO())}" required>`)}${fld(L('সুদ (কর কাটার আগে, ৳)', 'Interest before tax (৳)'), `<input name="g" inputmode="decimal" value="${esc(Math.round(fl.projected))}" required>`)}${fld(L('কাটা কর/শুল্ক (৳)', 'Tax / duty taken (৳)'), `<input name="t" inputmode="decimal" value="${esc(Math.round(fl.tax))}">`)}
   <button class="btn block" type="submit">${esc(L('জমা করুন', 'Add'))}</button></form>`); };
 submits.wIntSave = f => { const a = wal(f.id.value), n = v => { const q = parseNum(normDigits(String(v || ''))); return Number.isFinite(q) ? q : 0; }, g = n(f.g.value), t = n(f.t.value); if (!a || !(g > 0) || !f.d.value) return toast(L('সুদের অংক দিন', 'Enter the interest')); const net = Math.round((g - t) * 100) / 100;
   const nb = Math.round(((Number(a.balance ?? a.principal) || 0) + net) * 100) / 100;

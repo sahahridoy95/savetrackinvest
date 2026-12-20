@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.7.9
+- Schedule tab: a card asks for the bank's real interest when a savings account's last interest period ended 1-10 days ago and nothing was written for it (skip with "Not paid this time"). The form opens pre-filled with THAT period's estimate (each day's balance rebuilt from all transactions, so a later deposit never leaks into an earlier day) and dated on the period's last day.
+- float.js: new periodInterest() and intDue() (pure, tested).
+
 ## 3.7.8
 - Fixed: five places used the UTC date as "today" (early-break loss projection, price-day key, savings-certificate eligibility fallback, credit-card available limit, the 7-day hide of the incomplete-info hint), so between 00:00 and 06:00 in Dhaka they saw yesterday. They now use the Dhaka day.
 - New checks: the audit refuses UTC-today code; new tests make statement totals equal tax-year totals for 60 random accounts, matured FDR payout equal the detail page, month-end/leap-year dates, interest periods tiling the calendar, and Dhaka midnight.
