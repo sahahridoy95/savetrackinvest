@@ -1,12 +1,12 @@
 // One account: where it stands today first; maturity payout details tucked into a fold; actions below.
 import { confirmInst, unconfirmInst, openDone } from '../inst.js';
 import { monthHeads, loanBar, navArrows, rateStep } from '../boost.js';
-import { xCard } from '../extras4.js';
+import { xCard } from '../extrafields.js';
 import { photoBtn } from '../tools2.js';
 import { profiles, put, remove, undoRemove, settings } from '../store.js';
 import { emo } from '../faces.js';
 import { L, fmtMoney, fmtDate, fmtNum, fmtPct, fmtTerm, typeName } from '../i18n.js';
-import { esc, todayISO, addDays, parseNum, normDigits, isISO, uid } from '../util.js';
+import { esc, todayISO, addDays, parseNum, normDigits, isISO } from '../util.js';
 import { isOff, workDay } from '../holidays.js';
 import { $, acts, inputs, submits, ring, icon, kv, fld, sheet, closeSheet, confirmSheet, toast, changes } from '../ui.js';
 import { dev } from '../device.js';

@@ -71,6 +71,13 @@ let failed = 0; const out = (ok, name, detail = '') => { if (!ok) failed++; cons
   out(hits.length === 0, 'dates use the Dhaka day', hits.length ? 'UTC "today" found in: ' + hits.join(', ') + ' (use todayISO / addDays)' : 'no UTC "today" in app code');
 }
 
+/* 4c — every relative import points at a file that exists (a renamed or moved module must not leave a dangling import) */
+{
+  const files = execFileSync('git', ['ls-files', 'app/js'], { cwd: ROOT }).toString().split('\n').filter(f => f.endsWith('.js')), bad = [];
+  for (const f of files) { const t = fs.readFileSync(path.join(ROOT, f), 'utf8'); for (const m of t.matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]/g)) if (!fs.existsSync(path.join(ROOT, path.dirname(f), m[1]))) bad.push(f + ' → ' + m[1]); }
+  out(bad.length === 0, 'imports resolve', bad.length ? bad.join('; ') : files.length + ' modules, every relative import found');
+}
+
 /* 5 — secrets */
 {
   const files = execFileSync('git', ['ls-files'], { cwd: ROOT }).toString().split('\n').filter(f => /\.(js|mjs|json|html|css|md|yml|yaml|webmanifest|txt)$/.test(f)), hits = [];

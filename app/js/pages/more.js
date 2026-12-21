@@ -15,7 +15,7 @@ import { $, acts, submits, changes, icon, LOGO, fld, kv, sheet, closeSheet, conf
 import { loadNotes, notesHtml, updatePending, checkServerBuild } from '../update.js';
 import { autoBakCard, shieldCard } from '../autobak.js';
 import { fyOf } from '../calc.js';
-import { closedRows, profile, alerts } from '../data.js';
+import { closedRows, profile } from '../data.js';
 import { card } from './accounts.js';
 import { rerender, applyLook, enterProfile, lockNow } from '../main.js';
 import { bioSupported, bioEnroll, bioAuth, bioOn } from './lock.js';
@@ -61,10 +61,9 @@ export const Archive = { html() {
 } };
 
 /* ---------------- Security ---------------- */
-let bioCan = false;
 export const Security = { html() {
   const on = bioOn(), m = Number(dev.get().lockMinutes) || 0;
-  bioSupported().then(v => { bioCan = v; const b = $('#bioRow'); if (b) b.hidden = !v; });
+  bioSupported().then(v => { const b = $('#bioRow'); if (b) b.hidden = !v; });
   return { title: L('নিরাপত্তা', 'Security'), body: `<div class="card">
     <div class="set" id="bioRow" hidden><div><b>${esc(L('ফিঙ্গারপ্রিন্ট / ফেস দিয়ে খোলা', 'Fingerprint / Face unlock'))}</b><small>${esc(L('পিন সবসময় বিকল্প থাকবে', 'PIN always works too'))}</small></div><button class="sw ${on ? 'on' : ''}" data-act="bioToggle" aria-label="bio"></button></div>
     <div class="set"><div><b>${esc(L('স্বয়ংক্রিয় তালা', 'Auto-lock'))}</b><small>${esc(L('না ব্যবহারে এত পরে তালা পড়বে', 'Locks after being idle'))}</small></div><select data-change="lockMin" style="width:auto">${[[0, L('বন্ধ', 'Off')], [1, L('১ মিনিট', '1 min')], [5, L('৫ মিনিট', '5 min')], [15, L('১৫ মিনিট', '15 min')]].map(([v, t]) => `<option value="${v}" ${m === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>

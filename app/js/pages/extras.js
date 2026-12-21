@@ -59,8 +59,6 @@ export const Need = { html: () => ({ title: L('টাকা লাগবে?', '
 inputs.needAmt = el => { amt = el.value; const e = $('#needRes'); if (e) e.innerHTML = body().split('<div id="needRes">')[1].slice(0, -6); };
 
 /* ---------- calendar reminders (.ics) ---------- */
-const stamp = d => d.replace(/-/g, '');
-const esc2 = s => String(s).replace(/[,;\\]/g, m => '\\' + m);
 acts.copyAcc = el => { const x = find(el.dataset.id); if (!x) return; go('add'); startCopy(x.a); rerender(); };
 
 

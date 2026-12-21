@@ -752,4 +752,6 @@ input.wheelin{cursor:pointer}
 .acc.crw.late:not(.page>.lst .crw){box-shadow:var(--sh1),inset 4px 0 0 var(--bad)}
 .emo.ico{width:var(--sz,64px);height:var(--sz,64px);flex:none;border-radius:50%;display:inline-grid;place-items:center;background:var(--ac-l);color:var(--ac-d)}.emo.ico .ic{width:46%;height:46%}.empty .emo.ico{display:grid;margin:0 auto var(--s2)}
 .menu .mt:last-child:nth-child(even){grid-column:1/-1}
+.hero .hlk{margin-top:2px;opacity:.85;font-size:.8rem}
+.lineadd{display:grid;gap:var(--s2);margin-bottom:var(--s4)}.lineadd .lrow{display:flex;gap:var(--s2)}.lineadd input{flex:1;min-width:0}
 }

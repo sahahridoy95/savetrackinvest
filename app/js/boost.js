@@ -1,5 +1,5 @@
-// New home cards (health score, starter checklist, maturity timeline, "same money in FDR"), slide-to-confirm,
-// "hisab-er kagoj" paper tape, calculator page, settings search.
+// Small shared pieces: starter checklist card, slide-to-confirm, month headings, loan progress bar, previous/next account arrows, receipt row,
+// safe-to-spend, dividend calendar, rate step-up note and the anomaly checks.
 import { L, fmtMoney, fmtNum, fmtDate } from './i18n.js';
 import { esc, todayISO } from './util.js';
 import { acts, icon, sheet } from './ui.js';
@@ -12,7 +12,6 @@ import './kit.js';
 import { rerender } from './main.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const LOAN = a => a.type === 'loan';
 
 /* ---------- starter checklist ---------- */
 export function starterCard() {

@@ -17,7 +17,7 @@ import { undoBar } from './detail.js';
 import { confirmEvent, balDateOf } from '../flow.js';
 /** the user just did this trade: take it out of / put it into the linked savings account straight away */
 const settleLot = (a, lot, i) => { const w = a.boWallet && allRows().find(y => y.a.id === a.boWallet)?.a; if (!w || !(Number(lot.amt) > 0) || !(lot.d > balDateOf(w))) return; const amt = (Number(lot.amt) || 0), fee = Number(lot.fee) || 0; put('accounts', confirmEvent(w, { key: fundKey(lot, i, a), date: lot.d, amt: Math.round((lot.sell ? amt - fee : -(amt + fee)) * 100) / 100, name: accTitle(a), kind: 'fund' })); };
-import { xCard } from '../extras4.js';
+import { xCard } from '../extrafields.js';
 import { divCal } from '../boost.js';
 
 const col = typeUI('mfund')[1], n$ = v => { const x = parseNum(normDigits(String(v ?? ''))); return Number.isFinite(x) ? x : NaN; };

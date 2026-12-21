@@ -3,7 +3,7 @@ import { treeArt, wallArt } from '../art.js';
 import { setUi, live } from '../store.js';
 import { L, fmtMoney, fmtNum, typeName } from '../i18n.js';
 import { esc, todayISO } from '../util.js';
-import { icon, acts, crow, delta } from '../ui.js';
+import { icon, acts, delta } from '../ui.js';
 import { history } from '../data.js';
 import { emo } from '../faces.js';
 import { GROUPS, activeRows, loanRows, nowOf, profile } from '../data.js';

@@ -11,6 +11,7 @@ import { analyze, assignSanchayaRates, solveInstalment } from '../calc.js';
 import { TYPES, FREQS, HIDDEN_TYPES } from '../config.js';
 import { plan, rulesOf, combinedPeak, eligibility, SCHEME_KEYS } from '../sanchaya.js';
 import { BANKS_BD } from '../banks.js';
+import { parseLine } from '../oneline.js';
 import { L, fmtMoney, fmtDate, fmtNum, typeName } from '../i18n.js';
 import { esc, parseNum, todayISO, isISO, normDigits, addDays, addMonths } from '../util.js';
 import { $, acts, inputs, changes, submits, icon, fld, toast } from '../ui.js';
@@ -19,7 +20,7 @@ import { go, rerender } from '../main.js';
 import { bankPick, walletOptions } from '../linkpick.js';
 import { walletRows } from '../data.js';
 import { confirmSheet } from '../ui.js';
-import { xFields, xRead } from '../extras4.js';
+import { xFields, xRead } from '../extrafields.js';
 
 let draft = null, step = 1, editing = null;
 const NOINT0 = ['mfs', 'current', 'insurance'];   // usually pay no interest: the switch starts off
@@ -58,12 +59,21 @@ export function html(id) {
   if (step === 1) {
     const sect = (t, big) => `<div class="sec"><h3${big ? ` class="big-h${big === 2 ? ' liab' : ''}"` : ''}>${esc(t)}</h3></div>`, btn = k => { const [ic, col] = typeUI(k); return `<button class="kind" data-act="pickKind" data-k="${k}"><span class="tic" style="--c:${col}">${icon(ic)}</span>${esc(typeName(k))}</button>`; };
     const grp = sect(L('সম্পদ', 'Assets'), true) + GROUPS.map(g => `${sect(L(g.bn, g.en))}<div class="kinds">${g.types.filter(k => !HIDDEN_TYPES.includes(k)).map(btn).join('')}${g.id === 'bank' ? `<button class="kind" data-act="lendForm" data-dir="lend"><span class="tic" style="--c:#12b886">${icon('user')}</span>${esc(L('ব্যক্তিকে ধার দেওয়া', 'Lent to a person'))}</button>` : ''}</div>`).join('') + sect(L('দায়', 'Liabilities'), 2) + `${sect(L('কার্ড', 'Cards'))}<div class="kinds"><button class="kind" data-act="cardForm"><span class="tic" style="--c:#7048e8">${icon('card')}</span>${esc(L('ক্রেডিট কার্ড', 'Credit card'))}</button></div>${sect(L('ঋণ', 'Loan'))}<div class="kinds"><button class="kind" data-act="pickKind" data-k="loan"><span class="tic" style="--c:#e8590c">${icon('coin')}</span>${esc(L('ব্যাংক ও প্রতিষ্ঠান থেকে', 'From bank & institution'))}</button><button class="kind" data-act="lendForm" data-dir="borrow"><span class="tic" style="--c:#f08c00">${icon('user')}</span>${esc(L('ব্যক্তির কাছ থেকে', 'From a person'))}</button></div>`;
-    return { title, body: `<div class="steps"><i class="on"></i><i></i></div><h2>${esc(L('কী যোগ করবেন?', 'What are you adding?'))}</h2>${grp}${importCard()}` };
+    return { title, body: `<div class="steps"><i class="on"></i><i></i></div><form class="card lineadd" data-submit="addLine"><label for="lineIn"><b>${esc(L('এক লাইনে লিখে শুরু করুন', 'Start with one line'))}</b></label><div class="lrow"><input id="lineIn" name="t" autocomplete="off" placeholder="${esc(L('FDR ইসলামী ব্যাংক ৫ লাখ ১২% ১ বছর', 'FDR Islami Bank 5 lakh 12% 1 year'))}"><button class="btn xs">${esc(L('ফর্ম ভরো', 'Fill form'))}</button></div><small class="mut">${esc(L('ধরন (FDR, DPS, MIS, ঋণ, সঞ্চয়ী, চলতি), ব্যাংক, টাকা, হার, মেয়াদ — যা লিখবেন শুধু সেগুলোই বসবে, বাকিটা ফর্মে ঠিক করবেন।', 'Type (FDR, DPS, MIS, loan, savings, current), bank, amount, rate, term — only what you write is filled; fix the rest in the form.'))}</small></form><h2>${esc(L('কী যোগ করবেন?', 'What are you adding?'))}</h2>${grp}${importCard()}` };
   }
   return { title, body: form(), after: () => { preview(); try { if (!editing) wizard(); } catch (e) { console.error(e); } } };
 }
 export function startCopy(a) { editing = null; draft = { ...toDraft(a), accNo: '', start: todayISO() }; step = 2; }
 acts.pickKind = el => { const k = el.dataset.k; if (k === 'mfund' || k === 'share') { go('funds'); acts.fundKind({ dataset: { k, bo: '' } }); return; } draft = fresh(k); step = 2; rerender(); };
+submits.addLine = f => {
+  const o = parseLine(f.t.value); if (!o) return toast(L('ধরন বুঝতে পারিনি · FDR, DPS, MIS, ঋণ, সঞ্চয়ী বা চলতি লিখুন', "Couldn't tell the type · write FDR, DPS, MIS, loan, savings or current"));
+  draft = fresh(o.type);
+  if (o.principal) draft.principal = String(o.principal);
+  if (o.rate != null && spec(o.type).rate) draft.rate = String(o.rate);
+  if (('ty' in o || 'tm' in o) && spec(o.type).term) { draft.ty = o.ty ?? ''; draft.tm = o.tm ?? ''; draft.td = ''; }
+  if (o.bank) { const q = o.bank.toLowerCase(), hit = q.length >= 3 ? BANKS_BD.find(b => b.toLowerCase().includes(q)) : ''; draft.bank = hit || o.bank; }
+  step = 2; rerender();
+};
 acts.changeKind = () => { draft = null; step = 1; try { localStorage.removeItem('sti_draft'); } catch { /* ignore */ } rerender(); };
 
 const MULTS = [1.5, 2, 3];

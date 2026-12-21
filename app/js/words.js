@@ -1,7 +1,6 @@
 // Amount helper: shows "৫ লাখ ২০ হাজার টাকা" under money fields and adds quick +হাজার / +লাখ chips.
 import { L, fmtNum } from './i18n.js';
 const NAMES = new Set(['principal', 'amount', 'inst', 'emi', 'limit', 'deposit', 'amt', 'sipAmt', 'bal', 'balance', 'p', 'fee']);
-const RATES = new Set(['rate', 'r', 'tax']);
 const dig = v => Number(String(v).replace(/[০-৯]/g, c => '০১২৩৪৫৬৭৮৯'.indexOf(c)).replace(/[^\d.]/g, '')) || 0;
 export function words(n) {
   n = Math.floor(Math.abs(Number(n) || 0)); if (!n) return '';

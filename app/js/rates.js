@@ -1,7 +1,7 @@
 // Reference prices from free public sources (no key): USD/BDT (open.er-api.com), Bitcoin in BDT (CoinGecko), and Bangladesh 22-carat gold / silver per bhori (goldbd.org, BAJUS rates) through our own small edge function.
 // Cached on the device so the numbers still show offline, always labelled with when they were fetched.
 import { SUPA_URL } from './config.js';
-const KEY = 'stiRates', HIST = 'stiRateHist', BHORI = 11.664;
+const KEY = 'stiRates', HIST = 'stiRateHist';
 const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } return null; };
 export const cachedRates = () => ls(KEY);
 export const rateHistory = () => ls(HIST) || {};

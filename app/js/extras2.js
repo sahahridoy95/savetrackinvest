@@ -1,4 +1,4 @@
-// Small extras: time-travel slider, today's earnings ticker, amount-in-words hint, silent rules update, pull-to-refresh, mini total bar.
+// Small shell extras: today's earnings line, silent rules and holiday refresh, pull-to-refresh, mini total bar, install card, offline notice.
 import { settings, saveSettings } from './store.js';
 import { isHidden, L, fmtNum } from './i18n.js';
 import { esc, todayISO } from './util.js';

@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.7.11
+- Add account: one typed line fills the form (js/oneline.js `parseLine`, tests/oneline.test.mjs). Only words that were really written are used; a text without a type word fills nothing.
+- Home hero: short size line (reuses `fmtShort`).
+- Tooling: check.mjs refuses MORE unused names than the limit (42 → 32 after removing dead lines, incl. leftovers of the removed calendar export); audit checks that every relative import resolves; `node tools/deadcss.mjs` lists CSS classes no script mentions (report only).
+- Renamed js/extras4.js → js/extrafields.js; header comments of boost.js and extras2.js now describe what they really contain.
+
 ## 3.7.10
 - New page Menu → Data check (js/health.js pure `dataIssues`, js/pages/clean.js, tests/health.test.mjs): read-only list of zero amounts, missing rates, maturity before start, duplicates, broken payTo/payFrom/lien links, negative balances.
 - faces.js `emo()` now draws a round line-icon badge (explicit emoji such as a festival's is still honoured).
