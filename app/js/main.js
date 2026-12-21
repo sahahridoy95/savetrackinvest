@@ -29,6 +29,7 @@ import * as Funds from './pages/funds.js';
 import * as Charts from './pages/charts.js';
 import * as Cards from './pages/cards.js';
 import * as SearchP from './pages/search.js';
+import { Clean } from './pages/clean.js';
 import * as Hub from './pages/hub.js';
 import * as Calendar from './pages/calendar.js';
 import { autoBondCheck } from './bondcheck.js';
@@ -43,11 +44,11 @@ onCloud(paintDot); setInterval(paintDot, 3000);
 import { initUpdates, whatsNewOnce } from './update.js';
 
 const MAIN = ['home', 'assets', 'liabs', 'accounts', 'funds', 'cards', 'loans', 'lends', 'borrows', 'menu', 'settings'];
-const TAB = { dev: 'menu', accounts: 'assets', archive: 'assets', pstmt: 'assets', funds: 'assets', lends: 'assets', cards: 'liabs', loans: 'liabs', borrows: 'liabs', settings: 'menu' };            // which bottom tab stays lit on a sub-page
+const TAB = { dev: 'menu', accounts: 'assets', archive: 'assets', clean: 'menu', pstmt: 'assets', funds: 'assets', lends: 'assets', cards: 'liabs', loans: 'liabs', borrows: 'liabs', settings: 'menu' };            // which bottom tab stays lit on a sub-page
 const CRUMB = { accounts: ['assets', 'সম্পদ', 'Assets'], funds: ['assets', 'সম্পদ', 'Assets'], cards: ['liabs', 'দায়', 'Liabilities'], loans: ['liabs', 'দায়', 'Liabilities'], borrows: ['liabs', 'দায়', 'Liabilities'], pstmt: ['assets', 'সম্পদ', 'Assets'], lends: ['assets', 'সম্পদ', 'Assets'] };
 const PAGES = {
   home: Home, calendar: Calendar, assets: Hub.Assets, liabs: Hub.Liabs, loans: Hub.Loans, lends: People.Lends, borrows: People.Borrows, pstmt: People.Pstmt, search: SearchP.Search, person: People.Person, accounts: Accounts, funds: Funds.Funds, navs: Funds.Navs, menu: More.Menu, add: Add, edit: Add, a: Detail, tax: Tax, nominee: Nominee, need: Need,
-  archive: More.Archive, backup: More.Backup, security: More.Backup, settings: More.Settings, profiles: More.Profiles, records: More.Records, about: More.About, dev: More.Dev, chart: Charts, cards: Cards.Cards, card: Cards.Card,
+  archive: More.Archive, clean: Clean, backup: More.Backup, security: More.Backup, settings: More.Settings, profiles: More.Profiles, records: More.Records, about: More.About, dev: More.Dev, chart: Charts, cards: Cards.Cards, card: Cards.Card,
 };
 let route = { name: 'home', id: '' }, lastKey = '';
 
@@ -94,7 +95,7 @@ function header() {
 const pillVars = n => `--c:${n > 2 ? n - 1 : n};--o:${n > 2 ? 1 : 0}`; let lastSlot = -1; const SLOT = { home: 0, assets: 1, liabs: 3, menu: 4 };
 const tab = (to, ic, bn, en, badge = 0) => `<button class="t ${(TAB[route.name] || route.name) === to ? 'on' : ''}" data-act="go" data-to="${to}">${icon(ic)}<span>${esc(L(bn, en))}</span>${badge > 0 ? `<u class="nb">${esc(fmtNum(Math.min(99, badge)))}</u>` : ''}</button>`;
 /* five fixed slots: Dashboard, Assets, +, Liabilities, Misc */
-const dock = () => { const cur = SLOT[TAB[route.name] || route.name] ?? -1, from = lastSlot < 0 ? cur : lastSlot; lastSlot = cur; let nb = 0; try { nb = alerts().filter(i => i.days <= 0).length; } catch { /* ignore */ } return `<nav class="dock">${cur >= 0 ? `<i class="dpill" data-to="${cur}" style="--i:${from}"></i>` : ''}${tab('home', 'home', 'হোম', 'Home', nb)}${tab('assets', 'wallet', 'সম্পদ', 'Assets')}<button class="plus" data-act="go" data-to="add" aria-label="${esc(L('নতুন যোগ করুন', 'Add new'))}">${icon('plus')}</button>${tab('liabs', 'card', 'দায়', 'Liabilities')}${tab('menu', 'grid', 'বিবিধ', 'Misc')}</nav>`; };
+const dock = () => { const cur = SLOT[TAB[route.name] || route.name] ?? -1, from = lastSlot < 0 ? cur : lastSlot; lastSlot = cur; let nb = 0; try { nb = alerts().filter(i => i.days <= 0).length; } catch { /* ignore */ } return `<nav class="dock">${cur >= 0 ? `<i class="dpill" data-to="${cur}" style="--i:${from}"></i>` : ''}${tab('home', 'home', 'হোম', 'Home', nb)}${tab('assets', 'wallet', 'সম্পদ', 'Assets')}<button class="plus" data-act="go" data-to="add" aria-label="${esc(L('নতুন যোগ করুন', 'Add new'))}">${icon('plus')}</button>${tab('liabs', 'card', 'দায়', 'Liabilities')}${tab('menu', 'grid', 'মেনু', 'Menu')}</nav>`; };
 const crumb = () => { const c = CRUMB[route.name]; return c ? `<button class="crumb" data-act="back" data-to="${c[0]}">${icon('back')} ${esc(depth > 0 ? L('পেছনে', 'Back') : L(c[1], c[2]))}</button>` : ''; };
 /* calendar, records and charts are three tabs of one analysis place */
 const INS = [['calendar', 'ক্যালেন্ডার', 'Calendar'], ['records', 'রেকর্ড', 'Records'], ['chart', 'গ্রাফ', 'Charts']];

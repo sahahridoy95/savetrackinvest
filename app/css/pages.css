@@ -750,4 +750,6 @@ input.wheelin{cursor:pointer}
 .grp>*{margin:0;border-radius:0;box-shadow:none;background:var(--card)}
 .grp>*+*{border-top:1px solid var(--line)}
 .acc.crw.late:not(.page>.lst .crw){box-shadow:var(--sh1),inset 4px 0 0 var(--bad)}
+.emo.ico{width:var(--sz,64px);height:var(--sz,64px);flex:none;border-radius:50%;display:inline-grid;place-items:center;background:var(--ac-l);color:var(--ac-d)}.emo.ico .ic{width:46%;height:46%}.empty .emo.ico{display:grid;margin:0 auto var(--s2)}
+.menu .mt:last-child:nth-child(even){grid-column:1/-1}
 }

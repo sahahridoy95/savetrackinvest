@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.7.10
+- New page Menu → Data check (js/health.js pure `dataIssues`, js/pages/clean.js, tests/health.test.mjs): read-only list of zero amounts, missing rates, maturity before start, duplicates, broken payTo/payFrom/lien links, negative balances.
+- faces.js `emo()` now draws a round line-icon badge (explicit emoji such as a festival's is still honoured).
+- Dock tab "বিবিধ/Misc" renamed "মেনু/Menu"; the last odd menu tile spans the row.
+
 ## 3.7.9
 - Schedule tab: a card asks for the bank's real interest when a savings account's last interest period ended 1-10 days ago and nothing was written for it (skip with "Not paid this time"). The form opens pre-filled with THAT period's estimate (each day's balance rebuilt from all transactions, so a later deposit never leaks into an earlier day) and dated on the period's last day.
 - float.js: new periodInterest() and intDue() (pure, tested).

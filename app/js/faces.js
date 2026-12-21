@@ -1,10 +1,14 @@
-// Friendly emoji "faces" for empty states, tips and the home greeting.
+// Round icon badges for empty states and tips (and the home greeting's festival emoji).
 // today() → what is being celebrated today (festival, national day, birthday) with its emoji.
 import { S, profileById, profiles } from './store.js';
+import { icon } from './ui.js';
 
-const POSE = { happy: '😊', hello: '👋', cheer: '🎉', rich: '💰', sad: '😟', hug: '🤗', sleep: '😴', think: '🤔', love: '😍', point: '👉', search: '🔍', fix: '🔧', dance: '🎊', write: '📝', count: '🧮', shield: '🛡️', bell: '🔔' };
-/** an emoji sized like the old picture: emo('think', 104) */
-export const emo = (pose = 'happy', size = 120, cls = '', emoji) => `<span class="emo ${cls}" style="font-size:${Math.round(size * 0.55)}px;line-height:1" aria-hidden="true">${emoji || POSE[pose] || POSE.happy}</span>`;
+// Line icons instead of cartoon emoji: one calm circle with a stroke icon (an explicit emoji, e.g. a festival's, is still honoured).
+const ICO = { happy: 'check', hello: 'sparkle', cheer: 'gift', rich: 'coin', sad: 'info', hug: 'heart', sleep: 'moon', think: 'help', love: 'heart', point: 'next', search: 'search', fix: 'sliders', dance: 'sparkle', write: 'edit', count: 'coin', shield: 'shield', bell: 'bell' };
+/** a round icon badge sized like the old picture: emo('think', 104) */
+export const emo = (pose = 'happy', size = 120, cls = '', emoji) => (emoji
+  ? `<span class="emo ${cls}" style="font-size:${Math.round(size * 0.55)}px;line-height:1" aria-hidden="true">${emoji}</span>`
+  : `<span class="emo ico ${cls}" style="--sz:${Math.round(size * 0.6)}px" aria-hidden="true">${icon(ICO[pose] || ICO.happy)}</span>`);
 
 // Moon-dependent days (approximate, Bangladesh). Extra rows can be added to rules.json → "occasions": [{date:"2027-03-10", kind:"eid"}]
 const MOON = [
