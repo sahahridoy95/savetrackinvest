@@ -19,7 +19,8 @@ export function trueCost(P, emi, n, upfront) {
   let lo = 0, hi = 1; for (let k = 0; k < 80; k++) { const m = (lo + hi) / 2; if (pv(m) > got) lo = m; else hi = m; }
   return (Math.pow(1 + (lo + hi) / 2, 12) - 1) * 100;
 }
-export function termParts(term = {}) {
+export function termParts(term) {
+  term = term || {};
   const totalM = Math.round((num(term.y) * 12 + num(term.m)) * 1e6) / 1e6;
   const months = Math.floor(totalM);
   const days = Math.round((totalM - months) * 30) + Math.round(num(term.d));

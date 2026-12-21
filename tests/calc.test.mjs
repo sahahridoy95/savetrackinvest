@@ -182,3 +182,10 @@ test('bank interest due: asks only after a period ended, uses the balance of eac
   const b = { ...a, balance: 150000, principal: 150000, tx: [{ d: '2026-04-02', amt: 50000 }] };      // 50,000 arrived on 2 Apr: earlier days must still count 100,000
   near(periodInterest(b, { start: '2026-01-01', end: '2026-06-30' }).gross, 100000 * 0.04 * 91 / 365 + 150000 * 0.04 * 90 / 365, 0.05);
 });
+
+test('analyze survives a missing or null term (damaged data)', () => {
+  for (const term of [null, undefined]) {
+    const r = analyze({ id: 'n', type: 'fdr', principal: 1000, rate: 8, start: '2026-01-01', term }, ctx('2026-12-08'));
+    assert.ok(Number.isFinite(r.interest ?? 0));
+  }
+});

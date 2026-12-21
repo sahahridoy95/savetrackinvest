@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.7.13
+- calc.js `termParts` now accepts `null` (a default parameter only covers `undefined`); fuzzed `analyze` over all account types with junk input, only `term: null` failed. Regression test added.
+
 ## 3.7.12
 - The daily restore points of snap.js (7 days + before-delete-all + before-restore) had no way to be used. They now appear in Security -> "Deleted by mistake?" next to the cloud versions, with the same what-would-change message and "current state saved first". Works without internet. Cloud listing failure no longer hides the local points.
 - cloud.js: diff and message shared (`diffVault`, `diffMsg`) between cloud and local restore (one function, not two).
