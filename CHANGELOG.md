@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.7.12
+- The daily restore points of snap.js (7 days + before-delete-all + before-restore) had no way to be used. They now appear in Security -> "Deleted by mistake?" next to the cloud versions, with the same what-would-change message and "current state saved first". Works without internet. Cloud listing failure no longer hides the local points.
+- cloud.js: diff and message shared (`diffVault`, `diffMsg`) between cloud and local restore (one function, not two).
+
 ## 3.7.11
 - Add account: one typed line fills the form (js/oneline.js `parseLine`, tests/oneline.test.mjs). Only words that were really written are used; a text without a type word fills nothing.
 - Home hero: short size line (reuses `fmtShort`).

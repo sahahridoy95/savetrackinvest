@@ -9,10 +9,10 @@
 import { SUPA_URL, SUPA_KEY } from './config.js';
 import { S, on, settings, setCodeHook, makeRecovery, makeEnvelope, decryptEnvelope, mergeVaults, replaceVault, restoreAsNewUser, canon } from './store.js';
 import { deriveBits, toB64 } from './crypto.js';
-import { snapNow } from './snap.js';
+import { snapNow, snapList } from './snap.js';
 import { db } from './db.js';
 import { dev } from './device.js';
-import { L, fmtNum } from './i18n.js';
+import { L, fmtNum, fmtDate } from './i18n.js';
 import { esc, debounce } from './util.js';
 import { acts, toast, $, submits, sheet, closeSheet, fld } from './ui.js';
 import { rerender } from './main.js';
@@ -155,15 +155,16 @@ onCloud(() => { const e = $('#cloudSt'); if (e) e.textContent = statusText(); })
 export const versionsCard = () => `<details class="bks card"><summary><span class="bkn">↺</span><span><b>${esc(L('ভুলে মুছে ফেললে', 'Deleted by mistake?'))}</b><small>${esc(L('আগের অবস্থায় ফিরুন', 'Go back to an earlier state'))}</small></span></summary><div class="bkb" id="cloudList" data-lazy="1">…</div></details>`;
 export async function versionsAfter() {
   const box = $('#cloudList'); if (!box) return;
+  const loc = await localRows(); let cloud = '';
   try {
     const rows = await cloudVersions();
-    box.innerHTML = rows.length ? rows.slice(0, 10).map(r => `<div class="set"><div><b>${esc(fmtAt(r.at))}</b><small>${esc(fmtNum(Math.max(1, Math.round(r.size / 1024))))} KB</small></div><button class="btn xs soft" data-act="cloudRestore" data-at="${r.at}">${esc(L('এটি ফেরান', 'Restore'))}</button></div>`).join('') : esc(L('এখনো কিছু নেই', 'None yet'));
-  } catch { box.textContent = L('ইন্টারনেট নেই', 'Offline'); }
+    cloud = rows.length ? rows.slice(0, 10).map(r => `<div class="set"><div><b>${esc(fmtAt(r.at))}</b><small>${esc(fmtNum(Math.max(1, Math.round(r.size / 1024))))} KB · ${esc(L('ক্লাউডে', 'In the cloud'))}</small></div><button class="btn xs soft" data-act="cloudRestore" data-at="${r.at}">${esc(L('এটি ফেরান', 'Restore'))}</button></div>`).join('') : '';
+  } catch { cloud = `<p class="mut sm">${esc(L('ক্লাউডের তালিকা পাওয়া যায়নি (ইন্টারনেট নেই?)', 'Cloud list not available (offline?)'))}</p>`; }
+  box.innerHTML = (loc + cloud) || esc(L('এখনো কিছু নেই', 'None yet'));
 }
 /** What a restore would change: records only in the backup (come back), only here (go away), or different. */
-async function restoreDiff(at) {
-  const a = await getAuth(), env = await rpc('cloud_get', { p_user: nameOf(), p_auth: a.key, p_at: at }); if (!env) throw new Error('none');
-  const v = await decryptEnvelope(env); let add = 0, del = 0, chg = 0;
+function diffVault(v) {
+  let add = 0, del = 0, chg = 0;
   const strip = r => JSON.stringify(Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'u')));
   for (const c of ['accounts', 'cards', 'loans']) {
     const now = Object.fromEntries(Object.entries(S.vault[c] || {}).filter(([, r]) => !r.del)), then = Object.fromEntries(Object.entries(v[c] || {}).filter(([, r]) => !r.del));
@@ -172,9 +173,26 @@ async function restoreDiff(at) {
   }
   return { add, del, chg };
 }
+async function restoreDiff(at) {
+  const a = await getAuth(), env = await rpc('cloud_get', { p_user: nameOf(), p_auth: a.key, p_at: at }); if (!env) throw new Error('none');
+  return diffVault(await decryptEnvelope(env));
+}
+const diffMsg = d => d.add + d.del + d.chg === 0 ? L('এই সংস্করণ আর এখনকার অবস্থায় কোনো পার্থক্য নেই।', 'No difference from what you have now.') : L(`ফিরলে: ${d.add}টি হিসাব ফিরে আসবে, ${d.chg}টি বদলে যাবে, ${d.del}টি সরে যাবে।`, `If you restore: ${d.add} account(s) come back, ${d.chg} change, ${d.del} go away.`);
+
+/* ---- restore points kept on THIS phone (snap.js): one per day for a week + the one made before any delete-all / restore ---- */
+const POINT = t => /^\d{4}-\d{2}-\d{2}$/.test(t) ? fmtDate(t) : t.startsWith('before-delete') ? L('সব মোছার ঠিক আগে', 'Just before delete-all') : L('ফেরানোর ঠিক আগে', 'Just before a restore');
+async function localRows() {
+  try { return (await snapList()).map(x => `<div class="set"><div><b>${esc(POINT(x.tag))}</b><small>${esc(L('এই ফোনে রাখা', 'Kept on this phone'))}</small></div><button class="btn xs soft" data-act="localRestore" data-key="${esc(x.key)}">${esc(L('এটি ফেরান', 'Restore'))}</button></div>`).join(''); } catch { return ''; }
+}
+acts.localRestore = async el => {
+  let v = null;
+  try { const env = await db.get('kv', el.dataset.key); if (!env) throw new Error('none'); v = await decryptEnvelope(env); } catch { return toast(L('ফেরানো যায়নি', 'Could not restore')); }
+  if (!confirm(diffMsg(diffVault(v)) + '\n' + L('এই সময়ের অবস্থায় ফিরবেন? এখনকার অবস্থা আগে সংরক্ষণ হবে।', 'Go back to this point? The current state is saved first.'))) return;
+  try { await snapNow('before-local-restore'); replaceVault(v); dirty = true; syncNow({ force: true }); toast(L('ফেরানো হয়েছে ✓', 'Restored ✓')); rerender(); } catch { toast(L('ফেরানো যায়নি', 'Could not restore')); }
+};
 acts.cloudRestore = async el => {
   let d = null; try { d = await restoreDiff(Number(el.dataset.at)); } catch { return toast(L('ফেরানো যায়নি', 'Could not restore')); }
-  const msg = d.add + d.del + d.chg === 0 ? L('এই সংস্করণ আর এখনকার অবস্থায় কোনো পার্থক্য নেই।', 'No difference from what you have now.') : L(`ফিরলে: ${d.add}টি হিসাব ফিরে আসবে, ${d.chg}টি বদলে যাবে, ${d.del}টি সরে যাবে।`, `If you restore: ${d.add} account(s) come back, ${d.chg} change, ${d.del} go away.`);
+  const msg = diffMsg(d);
   if (!confirm(msg + '\n' + L('এই সময়ের অবস্থায় ফিরবেন? এখনকার অবস্থা আগে সংরক্ষণ হবে।', 'Go back to this version? The current state is saved first.'))) return;
   try { await cloudRestoreAt(Number(el.dataset.at)); toast(L('ফেরানো হয়েছে ✓', 'Restored ✓')); rerender(); } catch { toast(L('ফেরানো যায়নি', 'Could not restore')); }
 };
