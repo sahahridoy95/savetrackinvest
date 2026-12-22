@@ -1,5 +1,5 @@
 // Assets and Liabilities: the two hub pages behind the bottom bar. A group card appears only once something of that group exists.
-import { treeArt, wallArt } from '../art.js';
+import { treeArt, wallArt } from '../heroart.js';
 import { setUi, live } from '../store.js';
 import { L, fmtMoney, fmtNum, typeName } from '../i18n.js';
 import { esc, todayISO } from '../util.js';

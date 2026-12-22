@@ -6,6 +6,7 @@ import { TYPES, FREQ_MONTHS } from './config.js';
 import { applyPlan, rulesOf } from './sanchaya.js';
 import { workDay, setHolidays } from './holidays.js';
 import { addMonths, addDays, diffDays, daysInMonth, pad, isISO } from './util.js';
+import { periodOf, intDue } from './float.js';
 
 const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
 const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -333,8 +334,17 @@ export function remindersOf(rows, today, windowDays) {
     }
     if ((r.kind === 'inst' || r.kind === 'loan') && r.nextDue && diffDays(today, r.nextDue) <= windowDays)
       items.push({ kind: r.kind === 'loan' ? 'emi' : 'installment', a, r, date: r.nextDue, days: diffDays(today, r.nextDue) });
+    // MIS / regular-payout certificate: the next interest payout (the last one is the maturity day, already covered above)
+    const po = r.prog?.type === 'payout' ? r.prog.items.find(x => !x.paid) : null;
+    if (po && po.date !== r.maturity && diffDays(today, po.date) <= windowDays) items.push({ kind: 'payout', a, r, date: po.date, days: diffDays(today, po.date), no: po.no, amt: po.amt });
+    // savings / current: the bank pays floating interest at the end of each period. Period over and nothing written -> "did it arrive?"; otherwise the coming period end.
+    if ((a.type === 'savings' || a.type === 'current') && a.status !== 'closed' && !a.noInt && (num(a.rate) > 0 || (a.slabs || []).length)) {
+      const due = intDue(a, today, num(r.taxRate));
+      if (due) items.push({ kind: 'interest', a, r, date: due.pe, days: diffDays(today, due.pe), pe: due.pe, est: due });
+      else { const end = periodOf(today, a.freq || 'halfyearly').end; if (num(a.balance ?? a.principal) > 0 && (a.start || '0000-00-00') <= end && diffDays(today, end) <= windowDays) items.push({ kind: 'interest', a, r, date: end, days: diffDays(today, end), pe: end, upcoming: true }); }
+    }
   }
-  const order = { decision: 0, installment: 1, emi: 1, maturity: 2 };
+  const order = { decision: 0, installment: 1, emi: 1, interest: 2, payout: 2, maturity: 3 };
   return items.sort((x, y) => x.days - y.days || order[x.kind] - order[y.kind]);
 }
 

@@ -3,14 +3,14 @@ import { S, signup, login, recoverWithCode, userId, profiles, put, newId, live, 
 import { db } from '../db.js';
 import { dev } from '../device.js';
 import { L, getLang, setLang } from '../i18n.js';
-import { esc, secretIssue, validEmail, normDigits } from '../util.js';
+import { esc, secretIssue, validEmail, normDigits, lockWait, lockMiss, lockClear } from '../util.js';
 import { $, acts, inputs, submits, icon, LOGO, toast, sheet, closeSheet, fld } from '../ui.js';
 import { enterProfile, introOnce } from '../main.js';
 import '../demo.js';
 import { cloudLogin, claimName } from '../cloud.js';
 import { profFields, readProf, avatarHtml } from '../profform.js';
 
-let mode = 'login', fails = 0, blockUntil = 0;
+let mode = 'login';
 const errText = e => ({
   badpin: L('পিন/পাসওয়ার্ড ঠিক নয়', 'Wrong PIN / password'), nouser: L('এই নামে কোনো ইউজার এই ডিভাইসে নেই। নতুন হলে “নতুন তৈরি” চাপুন, অথবা ব্যাকআপ ফাইল থেকে ফিরিয়ে আনুন।', 'No such user on this device. Create one, or restore from a backup file.'),
   exists: L('এই নামের ইউজার এই ডিভাইসে আগেই আছে। লগইন করুন।', 'This user already exists here. Please log in.'), badfile: L('ফাইলটি ব্যাকআপ ফাইল নয়', 'This is not a backup file'),
@@ -48,7 +48,7 @@ export function show() {
     <div class="card"><div class="seg" style="margin-bottom:16px"><button data-act="authMode" data-m="login" class="${signup_ ? '' : 'on'}">${esc(L('লগইন', 'Log in'))}</button><button data-act="authMode" data-m="signup" class="${signup_ ? 'on' : ''}">${esc(L('নতুন তৈরি', 'Create'))}</button></div>
       <form data-submit="auth" autocomplete="on">
         ${fld(L('ইউজারনেম', 'Username'), `<input name="u" autocomplete="username" autocapitalize="none" required>`)}
-        ${signup_ ? fld(L('ই-মেইল', 'Email'), `<input name="e" type="email" autocomplete="email" autocapitalize="none" required>`, L('ইউজারনেম বা পাসওয়ার্ড ভুলে গেলে এখানে ফেরত আনা যাবে', 'Used to get back your username or password')) : ''}
+        ${signup_ ? fld(L('ই-মেইল', 'Email'), `<input name="e" type="email" autocomplete="email" autocapitalize="none" required>`, L('ইউজারনেম বা পাসওয়ার্ড ভুলে গেলে এখানে ফেরত আনা যাবে · রিকভারি কোড এনক্রিপ্ট করে সার্ভারে থাকে, ই-মেইলের কোডে ফেরত আসে', 'Used to get back your username or password · the recovery code is kept encrypted on the server and returned by a code sent to this email')) : ''}
         ${fld(L('পিন / পাসওয়ার্ড', 'PIN / password'), `<input name="p" type="password" autocomplete="${signup_ ? 'new-password' : 'current-password'}" ${signup_ ? 'data-input="pwstr" ' : ''}required>`, signup_ ? '' : '')}
         ${signup_ ? `<div class="pwm" id="pwm" data-n="0"><span class="pwb"><i></i><i></i><i></i><i></i></span><small id="pwt"></small></div><p class="mut sm pwh">${esc(L('৬+ সংখ্যার পিন, অথবা ৮+ অক্ষরের পাসওয়ার্ড (অক্ষর, সংখ্যা ও চিহ্ন মিলিয়ে)। এটি দিয়েই আপনার তথ্য তালাবদ্ধ থাকে।', '6+ digit PIN, or 8+ characters mixing letters, numbers and a symbol. It locks your data.'))}</p>` : ''}
         ${signup_ ? fld(L('আবার লিখুন', 'Repeat'), `<input name="p2" type="password" autocomplete="new-password" required>`) : ''}
@@ -63,7 +63,7 @@ acts.authMode = el => { mode = el.dataset.m; show(); };
 submits.auth = async f => {
   const err = m => { $('#authErr').textContent = m; };
   const u = f.u.value.trim(), p = f.p.value; err('');
-  if (Date.now() < blockUntil) return err(L(`অনেকবার ভুল হয়েছে। ${Math.ceil((blockUntil - Date.now()) / 1000)} সেকেন্ড পরে চেষ্টা করুন`, `Too many wrong tries. Try again in ${Math.ceil((blockUntil - Date.now()) / 1000)} seconds`));
+  { const w = lockWait(); if (w) return err(L(`অনেকবার ভুল হয়েছে। ${w} সেকেন্ড পরে চেষ্টা করুন`, `Too many wrong tries. Try again in ${w}s`)); }
   if (u.length < 3) return err(L('ইউজারনেম কমপক্ষে ৩ অক্ষরের হতে হবে', 'Username needs 3+ characters'));
   if (p.length < 4) return err(L('পিন কমপক্ষে ৪ অক্ষরের হতে হবে', 'PIN needs 4+ characters'));
   const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
@@ -74,8 +74,8 @@ submits.auth = async f => {
       if (p !== f.p2.value) { err(L('দুটি পিন মেলেনি', 'The two PINs differ')); return; }
       if ((await claimName(u, p)) === 'taken') { err(L('এই ইউজারনেম আগেই কেউ নিয়েছে · অন্য একটি বেছে নিন', 'This username is already taken · choose another')); return; }
       const code = await signup(u, p), em = f.e.value.trim().toLowerCase(); saveSettings({ email: em }); import('../cloud.js').then(m => m.escrowCode(p, em, code)); setTimeout(() => showCode(code), 500);
-    } else { try { await login(u, p); } catch (e) { if (e.message !== 'nouser') throw e; await cloudLogin(u, p); } }
-  } catch (e) { if (e.message === 'badpin' && ++fails >= 5) { blockUntil = Date.now() + 30000; fails = 0; } err(errText(e)); }
+    } else { try { await login(u, p); } catch (e) { if (e.message !== 'nouser') throw e; await cloudLogin(u, p); } lockClear(); }
+  } catch (e) { if (e.message === 'badpin') lockMiss(); err(errText(e)); }
   finally { btn.disabled = false; }
 };
 

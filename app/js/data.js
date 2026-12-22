@@ -101,6 +101,15 @@ export function totals(list = activeRows()) {
   return t;
 }
 export const alerts = () => remindersOf(accRows(), todayISO(), 30).filter(i => i.kind !== 'emi' && (i.kind !== 'installment' || i.days <= Math.min(7, settings().reminderDays || 7)));
+/** the one-line title of a reminder: used by the home to-do list and the daily pop-up (one wording, one place) */
+export const remTitle = i => {
+  const d = i.days, n = fmtNum(d);
+  if (i.kind === 'decision') return L('মেয়াদ শেষ হয়েছে', 'Matured');
+  if (i.kind === 'installment') return d < 0 ? L('কিস্তি বাকি', 'Instalment overdue') : d === 0 ? L('আজ কিস্তির দিন', 'Instalment due today') : d === 1 ? L('কাল কিস্তির দিন', 'Instalment due tomorrow') : L(`${n} দিন পরে কিস্তি`, `Instalment in ${n} days`);
+  if (i.kind === 'interest') return d < 0 ? L('সুদ এসেছে?', 'Did interest arrive?') : d === 0 ? L('আজ সুদ জমার দিন', 'Interest is due today') : d === 1 ? L('কাল সুদ জমার দিন', 'Interest is due tomorrow') : L(`${n} দিন পরে সুদ জমা`, `Interest in ${n} days`);
+  if (i.kind === 'payout') return d === 0 ? L('আজ সুদ/মুনাফা পাওয়ার দিন', 'Payout due today') : d === 1 ? L('কাল সুদ/মুনাফা পাওয়ার দিন', 'Payout due tomorrow') : L(`${n} দিন পরে সুদ/মুনাফা`, `Payout in ${n} days`);
+  return d <= 0 ? L('আজ মেয়াদ শেষ', 'Matures today') : L(`${n} দিনে মেয়াদ শেষ`, `Matures in ${n} days`);
+};
 export const walletRows = () => accRows().filter(x => isWallet(x.a));
 export const fundKey = (l, i, a) => `${a.id}:L${l.lid || l.d + '#' + i}`;
 export const flowEvents = () => {

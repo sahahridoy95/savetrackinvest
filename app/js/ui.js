@@ -1,5 +1,5 @@
 // UI toolkit: DOM helpers, line icons, toast, sheets, router, count-up. No framework, no build step.
-import { esc } from './util.js';
+import { esc, setHtml } from './util.js';
 import { L, fmtNum } from './i18n.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -102,7 +102,7 @@ export function toast(msg) {
 /* ---------- bottom sheet ---------- */
 export function sheet(html, { onClose } = {}) {
   closeSheet();
-  const w = document.createElement('div'); w.id = 'sheet'; w.innerHTML = `<div class="sh-bg" data-act="closeSheet"></div><div class="sh-box" role="dialog" aria-modal="true"><i class="sh-grab"></i>${html}</div>`;
+  const w = document.createElement('div'); w.id = 'sheet'; setHtml(w, `<div class="sh-bg" data-act="closeSheet"></div><div class="sh-box" role="dialog" aria-modal="true"><i class="sh-grab"></i>${html}</div>`);
   w._onClose = onClose; w._from = document.activeElement; document.body.appendChild(w);
   w.querySelector('.sh-box').setAttribute('tabindex', '-1');
   { const box = w.querySelector('.sh-box'), g = w.querySelector('.sh-grab'); let y0 = 0, dy = 0, on = false;

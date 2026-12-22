@@ -9,7 +9,7 @@ import { balance, given, back, off, interest, overdue, entries } from '../loanca
 import { printDoc } from '../printdoc.js';
 import { personPaper, netPaper } from '../paper.js';
 import { go, rerender } from '../main.js';
-import { dayTag, stampMark, stripeBar, itile } from '../kit.js';
+import { dayTag, stampMark, stripeBar, itile } from '../uiparts.js';
 
 const num = v => { const q = parseNum(normDigits(String(v ?? ''))); return Number.isFinite(q) ? q : 0; };
 export const mineP = dir => live('loans').filter(l => l.profileId === profile()?.id && (!dir || l.dir === dir)).sort((a, b) => (a.status === 'closed') - (b.status === 'closed') || (b.c || 0) - (a.c || 0));

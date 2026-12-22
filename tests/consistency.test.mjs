@@ -24,7 +24,7 @@ test('statement totals = tax-year report totals, for every random account', () =
     const led = ledgerOf(row, settings, today), sum = k => led.filter(e => e.kind === k).reduce((t, e) => t + e.amt, 0);
     let fi = 0, ft = 0, fe = 0;
     for (let fy = fyOf(a.start, settings.fyStartMonth) - 1; fy <= fyOf(today, settings.fyStartMonth) + 1; fy++) { const f = fyReport([row], fy, settings, today).done; fi += f.interest; ft += f.tax; fe += f.excise; }
-    near(sum('interest'), fi, 0.06, `interest ${a.type} #${i}`); near(sum('tax'), ft, 0.06, `tax ${a.type} #${i}`); near(sum('excise'), fe, 0.06, `excise ${a.type} #${i}`);
+    near(sum('interest'), fi, 0.005, `interest ${a.type} #${i}`); near(sum('tax'), ft, 0.005, `tax ${a.type} #${i}`); near(sum('excise'), fe, 0.005, `excise ${a.type} #${i}`);
   }
 });
 

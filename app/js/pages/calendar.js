@@ -7,13 +7,13 @@ import { remindersOf } from '../calc.js';
 import { rerender } from '../main.js';
 import { inflow, MN } from './homex.js';
 import { isOff, offName, holName } from '../holidays.js';
-import { dayTag } from '../kit.js';
+import { dayTag } from '../uiparts.js';
 import { icon } from '../ui.js';
 
 let ym = null; // 'YYYY-MM'
 const pad = n => String(n).padStart(2, '0');
 const WD = [['শ', 'S'], ['র', 'S'], ['সো', 'M'], ['ম', 'T'], ['বু', 'W'], ['বৃ', 'T'], ['শু', 'F']];   // week starts on Saturday
-const KIND = () => ({ maturity: ['var(--ac)', L('মেয়াদ শেষ', 'Matures')], decision: ['var(--bad)', L('মেয়াদ পেরিয়েছে', 'Matured')], installment: ['var(--warn)', L('কিস্তি', 'Instalment')], emi: ['var(--warn)', L('কিস্তি', 'EMI')], payout: ['var(--ok)', L('সুদ আসবে', 'Interest due')] });
+const KIND = () => ({ maturity: ['var(--ac)', L('মেয়াদ শেষ', 'Matures')], decision: ['var(--bad)', L('মেয়াদ পেরিয়েছে', 'Matured')], installment: ['var(--warn)', L('কিস্তি', 'Instalment')], emi: ['var(--warn)', L('কিস্তি', 'EMI')], payout: ['var(--ok)', L('সুদ আসবে', 'Interest due')], interest: ['var(--ok)', L('সুদ জমা', 'Interest credit')] });
 
 function events() {
   const m = new Map(), put = (d, e) => { if (!m.has(d)) m.set(d, []); m.get(d).push(e); };

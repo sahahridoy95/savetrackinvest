@@ -1,5 +1,5 @@
 // Tax year: interest, tax and duty that actually fell inside the financial year (money already paid/credited up to today).
-import { stripeBar } from '../kit.js';
+import { stripeBar } from '../uiparts.js';
 import { settings, put } from '../store.js';
 import { emo } from '../faces.js';
 import { fyOf } from '../calc.js';

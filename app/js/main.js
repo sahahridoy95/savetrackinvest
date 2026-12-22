@@ -1,13 +1,13 @@
 // Entry: boot, router, shell (header + tabs), delegated events, lock, updates.
-import { fixLogos, fixColors } from './translit.js';
-import { autoRules, autoHolidays, initPull, dropMini, initMini, initOffline } from './extras2.js';
+import { fixLogos, fixColors } from './logorepair.js';
+import { autoRules, autoHolidays, initPull, dropMini, initMini, initOffline } from './shellextras.js';
 import { refreshWeather } from './weather.js';
 import { refreshDse } from './dse.js';
 import { S, ui, setUi, profiles, profileById, on, resume, flush, flushUi, settings } from './store.js';
 import { persist } from './db.js';
 import { dev } from './device.js';
 import { setLang, L, fmtMoney, setHide, isHidden, fmtNum } from './i18n.js';
-import { esc } from './util.js';
+import { esc, setHtml } from './util.js';
 import { moveLegacyFunds, alerts } from './data.js';
 import { sheet, $, acts, inputs, changes, submits, icon, LOGO, toast, countUp, finishMoney, closeSheet } from './ui.js';
 import { setBrandOverrides } from './brand.js';
@@ -22,9 +22,9 @@ import * as Tax from './pages/tax.js';
 import { Need } from './pages/extras.js';
 import * as Nominee from './pages/nominee.js';
 import * as Lock from './pages/lock.js';
-import './words.js';
-import { dateCheck } from './tools2.js';
-import { startGuard } from './guard.js';
+import './fieldhints.js';
+import { dateCheck } from './smsgoals.js';
+import { startGuard } from './safetynets.js';
 import * as Funds from './pages/funds.js';
 import * as Charts from './pages/charts.js';
 import * as Cards from './pages/cards.js';
@@ -108,7 +108,7 @@ function render() {
   hideAuth();
   const mod = PAGES[route.name]; dropMini(); document.getElementById('app').dataset.pg = route.name;
   const out = mod.html(route.id), key = route.name + '/' + route.id, fresh = key !== lastKey; lastKey = key;
-  root.innerHTML = header() + `<main class="page${fresh ? ' stg' : ''}" style="${fresh ? '' : 'animation:none'}">${crumb()}${insTabs()}${out.body}</main>`  + (MAIN.includes(route.name) ? dock() : '');
+  setHtml(root, header() + `<main class="page${fresh ? ' stg' : ''}" style="${fresh ? '' : 'animation:none'}">${crumb()}${insTabs()}${out.body}</main>`  + (MAIN.includes(route.name) ? dock() : ''));
   const t = $('#pgTitle'); if (t) t.textContent = out.title || '';
   document.title = (out.title ? out.title + ' · ' : '') + 'Save, Track, & Invest';
   document.querySelectorAll('main .hero, main .today').forEach(h => { h.classList.add('hpat'); h.querySelectorAll(':scope>.big').forEach(b => b.classList.add('ser')); });

@@ -6,7 +6,7 @@ import { suggestions } from './store.js';
 import { BANKS_BD } from './banks.js';
 import { logoOfName } from './logofield.js';
 import { brandOf } from './brand.js';
-import { itile } from './kit.js';
+import { itile } from './uiparts.js';
 
 let all = [];
 const rowHtml = n => { const lg = logoOfName(n); return `<button type="button" class="bprow" data-act="bankSet" data-n="${esc(n)}">${lg ? `<span class="itl pimg"><img src="${lg}" alt=""></span>` : itile(n, brandOf(n).a)}<span>${esc(n)}</span></button>`; };

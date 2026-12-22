@@ -1,17 +1,17 @@
 // One account: where it stands today first; maturity payout details tucked into a fold; actions below.
 import { confirmInst, unconfirmInst, openDone } from '../inst.js';
-import { monthHeads, loanBar, navArrows, rateStep } from '../boost.js';
+import { monthHeads, loanBar, navArrows, rateStep } from '../sharedbits.js';
 import { xCard } from '../extrafields.js';
-import { photoBtn } from '../tools2.js';
+import { photoBtn } from '../smsgoals.js';
 import { profiles, put, remove, undoRemove, settings } from '../store.js';
 import { emo } from '../faces.js';
 import { L, fmtMoney, fmtDate, fmtNum, fmtPct, fmtTerm, typeName } from '../i18n.js';
-import { esc, todayISO, addDays, parseNum, normDigits, isISO } from '../util.js';
+import { esc, todayISO, addDays, parseNum, normDigits, isISO, setHtml } from '../util.js';
 import { isOff, workDay } from '../holidays.js';
 import { $, acts, inputs, submits, ring, icon, kv, fld, sheet, closeSheet, confirmSheet, toast, changes } from '../ui.js';
 import { dev } from '../device.js';
 import { printDoc } from '../printdoc.js';
-import { stampMark, dayTag, instDots } from '../kit.js';
+import { stampMark, dayTag, instDots } from '../uiparts.js';
 import { stmtPaper } from '../paper.js';
 import { noShown, noBtn, find, nowOf, typeUI, accTitle, holders, rows, bankShort } from '../data.js';
 import { go, rerender } from '../main.js';
@@ -175,7 +175,7 @@ acts.earlyBreak = el => {
    ${cert ? '' : fld(L('আগে ভাঙলে ব্যাংক কত % সুদ দেয়?', 'Early-close rate the bank gives (%)'), `<input id="erate" data-input="earlyRate" value="${esc(rate)}" inputmode="decimal">`, L('সাধারণত সেভিংস হিসাবের হার। ব্যাংকের নিয়ম দেখে বদলান।', 'Usually the savings-account rate. Change it to match your bank.'))}
    <div id="ebody">${earlyBody(x, rate)}</div><p class="mut sm" style="margin-top:8px">${esc(L('এটি আনুমানিক হিসাব · ব্যাংকের চূড়ান্ত অঙ্ক সামান্য আলাদা হতে পারে (সরকারি চার্জ (আবগারি) ধরা নেই)।', 'An estimate · the bank\'s final figure may differ a little (excise duty not included).'))}</p><input type="hidden" id="eid" value="${esc(x.a.id)}">`);
 };
-inputs.earlyRate = el => { const x = find($('#eid')?.value); const v = parseNum(normDigits(el.value)); if (!x || !Number.isFinite(v)) return; $('#ebody').innerHTML = earlyBody(x, v); };
+inputs.earlyRate = el => { const x = find($('#eid')?.value); const v = parseNum(normDigits(el.value)); if (!x || !Number.isFinite(v)) return; setHtml($('#ebody'), earlyBody(x, v)); };
 
 /* link / change the savings or current account from the account page itself */
 acts.linkEdit = el => {
@@ -304,7 +304,7 @@ function simCalc(x, extra) {
 }
 const simOut = (x, v) => { const e = parseNum(normDigits(String(v || ''))), r = Number.isFinite(e) && e > 0 ? simCalc(x, e) : null; return r ? `<div class="card"><div class="kv"><span>${esc(L('ঋণ শেষ হবে', 'Loan ends in'))}</span><b>${esc(fmtNum(r.months))} ${esc(L('মাসে', 'months'))}</b></div><div class="kv"><span>${esc(L('সময় বাঁচবে', 'Time saved'))}</span><b>${esc(fmtNum(r.saveM))} ${esc(L('মাস', 'months'))}</b></div><div class="kv"><span>${esc(L('সুদ বাঁচবে (আনুমানিক)', 'Interest saved (approx.)'))}</span><b style="color:var(--ok,#12b76a)">${esc(fmtMoney(Math.round(r.saveI)))}</b></div></div><p class="mut sm">${esc(L('ব্যাংকের প্রি-পেমেন্ট ফি/শর্ত ধরা হয়নি।', 'Bank prepayment fees/terms are not counted.'))}</p>` : `<p class="mut sm">${esc(L('প্রতি মাসে কত বাড়তি দেবেন সেই অঙ্ক লিখুন।', 'Type how much extra you would pay each month.'))}</p>`; };
 acts.emiSim = el => { const x = find(el.dataset.id); if (!x || x.r.prog?.type !== 'loan') return; sheet(`<h3>${esc(L('বাড়তি কিস্তি সিমুলেটর', 'Extra-payment simulator'))}</h3><p class="mut sm">${esc(L(`বর্তমান কিস্তি ${fmtMoney(Math.round(x.r.emi))} · বাকি আসল ${fmtMoney(Math.round(x.r.prog.outstanding))}`, `EMI ${fmtMoney(Math.round(x.r.emi))} · principal left ${fmtMoney(Math.round(x.r.prog.outstanding))}`))}</p>${fld(L('প্রতি মাসে বাড়তি (৳)', 'Extra per month (৳)'), `<input id="simIn" inputmode="decimal" data-input="simIn" data-id="${esc(x.a.id)}" autofocus>`)}<div id="simOut">${simOut(x, '')}</div>`); };
-inputs.simIn = el => { const x = find(el.dataset.id), o = document.getElementById('simOut'); if (x && o) o.innerHTML = simOut(x, el.value); };
+inputs.simIn = el => { const x = find(el.dataset.id), o = document.getElementById('simOut'); if (x && o) setHtml(o, simOut(x, el.value)); };
 
 let dTab = 's';
 acts.dTab = el => { dTab = el.dataset.v; rerender(); };

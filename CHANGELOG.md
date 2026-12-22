@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.8.0
+- One reminder engine: `remindersOf` now also yields savings/current interest (`kind:'interest'`, due or upcoming, `intSkip`) and MIS payouts (`kind:'payout'`); home, calendar, badge and push read it. Old `intDueCard` removed; `remTitle` gives one title everywhere.
+- Home: one celebration slot (`wishCard || milestone || yearEnd || cheer`).
+- Security: server-side rate limit (`cloud_rl`, `_ok` counts failures per user/IP, register/push-register caps); wrong-PIN wait that survives reload; `setHtml` sanitizer on the main HTML sinks; CSP `img-src` no longer allows `https:`; PBKDF2 600000 for new accounts only (existing keep their stored count).
+- `fyReport` rounds each event before summing so tax totals equal statement totals (test tolerance 0.005).
+- Files renamed by purpose: words->fieldhints, translit->logorepair, extras2->shellextras, tools2->smsgoals, cls->incomeladder, boost->sharedbits, art->heroart, kit->uiparts, guard->safetynets.
+- CI now runs all tests, stamp and audit.
+- Fixed a quote typo in the email-recovery paragraph that broke cloud.js parsing (caught by check.mjs).
+
 ## 3.7.13
 - calc.js `termParts` now accepts `null` (a default parameter only covers `undefined`); fuzzed `analyze` over all account types with junk input, only `term: null` failed. Regression test added.
 

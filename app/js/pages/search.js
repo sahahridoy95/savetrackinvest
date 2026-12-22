@@ -1,13 +1,13 @@
 // One search box for everything: accounts, credit cards, bank loans and people you lent to / borrowed from. Runs only on this device.
 import { L, fmtMoney, typeName } from '../i18n.js';
-import { esc } from '../util.js';
+import { esc, setHtml } from '../util.js';
 import { acts, inputs, $ } from '../ui.js';
 import { rows, accTitle, profile } from '../data.js';
 import { live } from '../store.js';
 import { balance } from '../loancalc.js';
 import { outstanding } from '../cardcalc.js';
 import { card } from './accounts.js';
-import { secHead } from '../kit.js';
+import { secHead } from '../uiparts.js';
 
 let q = '';
 const has = (...xs) => { const t = q.trim().toLowerCase(); return t && xs.some(x => String(x || '').toLowerCase().includes(t)); };
@@ -32,5 +32,5 @@ function mark() {
 export const Search = { html() {
   return { title: L('খুঁজুন', 'Search'), body: `<div class="card" style="padding:10px"><input id="gsIn" type="search" data-input="gsIn" value="${esc(q)}" placeholder="${esc(L('সব কিছুতে খুঁজুন…', 'Search everything…'))}" autocomplete="off"></div><div id="gsOut">${results()}</div>`, after: () => { const i = $('#gsIn'); if (i && !q) i.focus(); mark(); } };
 } };
-inputs.gsIn = el => { q = el.value; const o = $('#gsOut'); if (o) { o.innerHTML = results(); mark(); } };
+inputs.gsIn = el => { q = el.value; const o = $('#gsOut'); if (o) { setHtml(o, results()); mark(); } };
 acts.openSearch = () => { q = ''; location.hash = '#/search'; };

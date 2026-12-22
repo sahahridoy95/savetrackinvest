@@ -7,7 +7,7 @@ import { acts, submits, icon, fld, sheet, closeSheet, toast } from './ui.js';
 import { accRows, accTitle, flowEvents } from './data.js';
 import { confirmEvent, balanceOf } from './flow.js';
 import { rerender } from './main.js';
-import { receipt } from './boost.js';
+import { receipt } from './sharedbits.js';
 
 const r2 = v => Math.round(v * 100) / 100;
 let snap = null;

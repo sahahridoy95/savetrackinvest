@@ -3,7 +3,7 @@ import { ui, setUi } from '../store.js';
 import { emo } from '../faces.js';
 import { L, fmtMoney, fmtShort, typeName } from '../i18n.js';
 import { hintBtn } from '../typehelp.js';
-import { esc } from '../util.js';
+import { esc, setHtml } from '../util.js';
 import { icon, acts, inputs, submits, sheet, closeSheet, fld } from '../ui.js';
 import { todayISO, addDays } from '../util.js';
 import { GROUPS, accRows as activeRows, nowOf, statusLine, lienMap, progressOf, typeUI, accTitle, bankBadge, last4, holders, bankShort } from '../data.js';
@@ -63,7 +63,7 @@ function listHTML(list, total) {
   return `<div class="card empty">${emo('hello', 104)}<h3>${esc(total ? L('কিছু পাওয়া যায়নি', 'Nothing found') : L('এখনো কোনো হিসাব নেই', 'No accounts yet'))}</h3><p class="pluspt">${esc(L('নিচের (+) বাটন চাপুন', 'Tap the (+) below'))}</p></div>`;
 }
 let tm;
-inputs.q = el => { setUi({ filter: { ...filt(), q: el.value } }); clearTimeout(tm); tm = setTimeout(() => { document.getElementById('accList').innerHTML = listHTML(shown(), activeRows().length); }, 150); };
+inputs.q = el => { setUi({ filter: { ...filt(), q: el.value } }); clearTimeout(tm); tm = setTimeout(() => { setHtml(document.getElementById('accList'), listHTML(shown(), activeRows().length)); }, 150); };
 
 const whenOpts = () => [['', L('যেকোনো সময়', 'Any time')], ['30', L('৩০ দিনের মধ্যে শেষ', 'Ends within 30 days')], ['90', L('৩ মাসের মধ্যে শেষ', 'Within 3 months')], ['180', L('৬ মাসের মধ্যে শেষ', 'Within 6 months')], ['365', L('১ বছরের মধ্যে শেষ', 'Within a year')], ['none', L('মেয়াদ নেই (সঞ্চয়ী/ফান্ড)', 'No maturity')]];
 const groupOpts = () => [['', L('মেয়াদ অনুযায়ী', 'By maturity')], ['type', L('ধরন ধরে', 'By kind')], ['bank', L('ব্যাংক ধরে', 'By bank')], ['month', L('মেয়াদের মাস ধরে', 'By maturity month')], ['amount', L('অঙ্ক বেশি → কম', 'By amount')]];

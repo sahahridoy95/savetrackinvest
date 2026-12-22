@@ -5,7 +5,7 @@ for (const d of ['js', 'js/pages']) for (const f of fs.readdirSync(path.join(roo
   fs.copyFileSync(path.join(root, d, f), tmp);
   try { execFileSync('node', ['--check', tmp], { stdio: 'pipe' }); } catch (e) { bad++; console.log('BROKEN', d + '/' + f, String(e.stderr).split('\n').slice(0, 4).join(' ')); }
 }
-const UNUSED_MAX = 32; // ratchet: new unused names are refused; lower this number whenever old ones are cleaned up
+const UNUSED_MAX = 29; // ratchet: new unused names are refused; lower this number whenever old ones are cleaned up
 /* undefined names / unused imports (the "whatsNewOnce is not defined" class of bug). Needs the internet once to fetch ESLint into the temp folder; skipped quietly if that is not possible. */
 { const dir = path.join(os.tmpdir(), 'sti-eslint'), bin = path.join(dir, 'node_modules', '.bin', 'eslint');
   try {

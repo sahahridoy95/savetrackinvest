@@ -61,6 +61,7 @@ export function intDue(a, today, taxPct = 0) {
   const per = periodOf(today, a.freq || 'halfyearly'), pe = addDays(per.start, -1), ago = diffDays(pe, today);
   if (!(ago >= 1 && ago <= 10)) return null;
   if ((a.start || '0000-00-00') > pe) return null;
+  if (a.intSkip && a.intSkip >= pe) return null;                       // the user said "the bank did not pay this period"
   if ((a.intLog || []).some(x => x.d >= addDays(pe, -7))) return null;
   const prev = periodOf(pe, a.freq || 'halfyearly'), est = periodInterest(a, prev, taxPct);
   return est.gross >= 1 ? { pe, from: prev.start, ...est } : null;

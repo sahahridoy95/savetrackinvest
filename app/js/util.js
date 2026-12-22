@@ -64,3 +64,26 @@ export const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e || 
 
 /** NAV / price history: add (or replace) the value for a date; keeps the latest 500 days. */
 export const navPush = (hist, d, v) => { const h = (hist || []).filter(q => q.d !== d); h.push({ d, v: Number(v) }); h.sort((a, b) => a.d.localeCompare(b.d)); return h.slice(-500); };
+
+/* wrong-PIN brake kept on the phone (survives a reload): from the 5th miss a wait of 30 s that doubles every 5 misses (max 15 min); a good PIN clears it */
+const LKF = 'sti.pinfail';
+const lkGet = () => { try { return JSON.parse(localStorage.getItem(LKF) || '{}'); } catch { return {}; } };
+export const lockWait = () => Math.max(0, Math.ceil(((lkGet().until || 0) - Date.now()) / 1000));
+export function lockMiss() { try { const o = lkGet(), n = (o.n || 0) + 1; let until = o.until || 0; if (n >= 5) until = Date.now() + Math.min(900, 30 * 2 ** Math.floor((n - 5) / 5)) * 1000; localStorage.setItem(LKF, JSON.stringify({ n, until })); } catch { /* storage blocked: nothing to remember */ } }
+export const lockClear = () => { try { localStorage.removeItem(LKF); } catch { /* ignore */ } };
+
+/** Safety net for every place that turns a string into page HTML: parses it inertly, removes anything that could run code
+ *  (script/iframe/object/embed, on* attributes, javascript: links) or phone home (link/meta/base), then fills `el`.
+ *  Text is still escaped with esc() everywhere; this only catches a forgotten esc(). */
+const BAD_TAG = new Set(['script', 'iframe', 'frame', 'object', 'embed', 'link', 'meta', 'base', 'style']);
+export function setHtml(el, html) {
+  const t = document.createElement('template'); t.innerHTML = html;
+  for (const n of t.content.querySelectorAll('*')) {
+    if (BAD_TAG.has(n.localName)) { n.remove(); continue; }
+    for (const at of [...n.attributes]) {
+      const k = at.name.toLowerCase();
+      if (k.startsWith('on') || ((k === 'href' || k === 'src' || k === 'xlink:href' || k === 'action' || k === 'formaction') && /^\s*(javascript|vbscript|data:text\/html)/i.test(at.value))) n.removeAttribute(at.name);
+    }
+  }
+  el.replaceChildren(t.content);
+}

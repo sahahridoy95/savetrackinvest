@@ -189,3 +189,17 @@ test('analyze survives a missing or null term (damaged data)', () => {
     assert.ok(Number.isFinite(r.interest ?? 0));
   }
 });
+
+import { remindersOf } from '../app/js/calc.js';
+test('one reminder engine: savings interest and MIS payouts come out of remindersOf like instalments', () => {
+  const sv = { id: 's', type: 'savings', rate: 4, freq: 'monthly', balance: 100000, principal: 100000, start: '2026-01-01', tx: [] };
+  const row = (a, today) => ({ a, r: analyze(a, ctx(today)) });
+  const due = remindersOf([row(sv, '2026-12-03')], '2026-12-03', 30).filter(i => i.kind === 'interest');
+  assert.equal(due.length, 1); assert.equal(due[0].pe, '2026-11-30'); assert.ok(due[0].days < 0 && due[0].est.gross > 0);
+  const skipped = remindersOf([row({ ...sv, intSkip: '2026-11-30' }, '2026-12-03')], '2026-12-03', 30).filter(i => i.kind === 'interest');
+  assert.equal(skipped.length, 1); assert.equal(skipped[0].upcoming, true); assert.equal(skipped[0].date, '2026-12-31');
+  assert.equal(remindersOf([row({ ...sv, status: 'closed' }, '2026-12-03')], '2026-12-03', 30).length, 0);
+  const mis = { id: 'm', type: 'mis', principal: 120000, rate: 9, start: '2026-06-01', term: { y: 1 }, freq: 'monthly' };
+  const po = remindersOf([row(mis, '2026-12-08')], '2026-12-08', 40).filter(i => i.kind === 'payout');
+  assert.equal(po.length, 1); assert.equal(po[0].date, '2027-01-01'); assert.ok(po[0].amt > 0);
+});

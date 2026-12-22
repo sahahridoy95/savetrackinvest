@@ -12,7 +12,7 @@
 |---|---|
 | `app/js/calc.js`, `loancalc.js`, `cardcalc.js`, `bondcalc.js` | interest, tax, excise, schedules, maturities |
 | `app/js/data.js` | derived rows, totals, alerts, history used by all pages |
-| `app/js/kit.js` | shared HTML helpers (large-number units, day tags, stamps, status icons, section heads) |
+| `app/js/uiparts.js` | shared HTML helpers (large-number units, day tags, stamps, status icons, section heads) |
 | `app/js/dse.js`, `rates.js`, `weather.js` | daily prices / rates / weather |
 | `app/js/holidays.js` | Bangladesh bank holidays and next-working-day logic |
 | `app/js/pages/` | one file per screen (home, detail, charts, calendar, settings …) |

@@ -67,7 +67,7 @@ export function fyReport(rows, fy, settings, today) {
     if (!events.length) continue;
     const s = { interest: 0, tax: 0, excise: 0 };
     for (const e of events) {
-      for (const k of ['interest', 'tax', 'excise']) { s[k] += e[k]; tot[k] += e[k]; if (e.status === 'done') done[k] += e[k]; }
+      for (const k of ['interest', 'tax', 'excise']) { const v = r2(e[k] || 0); s[k] += v; tot[k] += v; if (e.status === 'done') done[k] += v; }   // each line is rounded first, like the statement rows, so every total adds up to what is printed
     }
     list.push({ a: row.a, r: row.r, name: row.name, events, interest: r2(s.interest), tax: r2(s.tax), excise: r2(s.excise), net: r2(s.interest - s.tax - s.excise) });
   }

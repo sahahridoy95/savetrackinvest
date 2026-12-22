@@ -1,5 +1,5 @@
 // Menu and the pages behind it: archive, backup & security, settings, profiles, about, records.
-import { toolsRows } from '../tools2.js';
+import { toolsRows } from '../smsgoals.js';
 import { segAC } from './accounts.js';
 import * as PeopleP from './people.js';
 import '../brand.js';
@@ -26,7 +26,7 @@ import { cloudCard, versionsCard, versionsAfter } from '../cloud.js';
 import * as TaxP from './tax.js';
 import { printDoc } from '../printdoc.js';
 import { allPaper } from '../paper.js';
-import { installCard } from '../extras2.js';
+import { installCard } from '../shellextras.js';
 import * as NomP from './nominee.js';
 import { addDemo, demoCount, removeDemo } from '../demo.js';
 

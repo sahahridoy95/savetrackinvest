@@ -3,7 +3,7 @@ import { S, verifyPin, logout, saveSettings, noteKind, secretKind } from '../sto
 import { dev } from '../device.js';
 import { toB64, fromB64 } from '../crypto.js';
 import { L } from '../i18n.js';
-import { esc } from '../util.js';
+import { esc, lockWait, lockMiss, lockClear } from '../util.js';
 import { $, acts, submits, icon, LOGO, toast } from '../ui.js';
 
 const rnd = n => crypto.getRandomValues(new Uint8Array(n));
@@ -19,7 +19,7 @@ export async function bioAuth() {
   try { await navigator.credentials.get({ publicKey: { challenge: rnd(32), allowCredentials: [{ type: 'public-key', id: fromB64(id), transports: ['internal'] }], userVerification: 'required', timeout: 60000 } }); return true; } catch { return false; }
 }
 
-let onOpen = null, fails = 0;
+let onOpen = null;
 /* only the keys this user really has: PIN or password (whichever the secret is), and fingerprint if switched on */
 function methodBtns() {
   const k = S.user ? secretKind(S.user.id) : '', b = (m, ic, t) => `<button class="lkb" data-act="lkPick" data-m="${m}" aria-label="${esc(t)}">${icon(ic)}<small>${esc(t)}</small></button>`;
@@ -43,12 +43,15 @@ export function show(done) {
 }
 const dots = () => { const i = $('#lkF')?.p, d = $('#lkDots'); if (!i || !d) return; const n = i.value.length; d.innerHTML = i.readOnly ? '<i class="on"></i>'.repeat(n) + '<i></i>'.repeat(Math.max(0, 6 - n)) : ''; $('#lkGo').hidden = i.readOnly; };
 acts.lkKey = el => { const i = $('#lkF').p, k = el.dataset.k; if (k === 'del') i.value = i.value.slice(0, -1); else if (i.value.length < 12) i.value += k; $('#lkErr').textContent = ''; dots(); };
-const open = () => { $('#lockRoot')?.remove(); fails = 0; onOpen?.(); };
+const open = () => { $('#lockRoot')?.remove(); lockClear(); onOpen?.(); };
 acts.lockBio = async (el) => { if (!$('#lockRoot')) return; if (await bioAuth()) open(); else if (el?.auto) return; else toast(L('ফিঙ্গারপ্রিন্টে খোলেনি। আবার চাপুন বা পিন দিন', 'Fingerprint failed. Tap again or enter your PIN')); };
 submits.unlock = async f => {
+  const wait = () => { const w = lockWait(); if (w) $('#lkErr').textContent = L(`অনেকবার ভুল হয়েছে। ${w} সেকেন্ড পরে চেষ্টা করুন`, `Too many wrong tries. Try again in ${w}s`); return w; };
+  if (wait()) { f.p.value = ''; dots(); return; }
   if (await verifyPin(f.p.value)) { if (S.user) noteKind(S.user.id, f.p.value); return open(); }
-  $('#lkErr').textContent = ++fails >= 5 ? L('অনেকবার ভুল হয়েছে। একটু অপেক্ষা করুন।', 'Too many tries. Wait a bit.') : L('পিন/পাসওয়ার্ড ঠিক নয়', 'Wrong PIN / password');
-  f.p.value = ''; { const d = $('#lkDots'); dots(); d?.classList.remove('shake'); void d?.offsetWidth; d?.classList.add('shake', 'bad'); setTimeout(() => d?.classList.remove('shake', 'bad'), 700); } if (fails >= 5) { f.querySelector('button').disabled = true; setTimeout(() => { f.querySelector('button').disabled = false; fails = 0; }, 30000); }
+  lockMiss();
+  if (!wait()) $('#lkErr').textContent = L('পিন/পাসওয়ার্ড ঠিক নয়', 'Wrong PIN / password');
+  f.p.value = ''; { const d = $('#lkDots'); dots(); d?.classList.remove('shake'); void d?.offsetWidth; d?.classList.add('shake', 'bad'); setTimeout(() => d?.classList.remove('shake', 'bad'), 700); }
 };
 acts.lockOut = async () => { $('#lockRoot')?.remove(); await logout(); };
 

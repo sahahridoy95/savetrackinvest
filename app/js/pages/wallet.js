@@ -1,5 +1,5 @@
 // Savings / current account page: balance you keep up to date, what linked accounts will take out or bring in, one-tap confirmations.
-import { monthHeads } from '../boost.js';
+import { monthHeads } from '../sharedbits.js';
 import { put } from '../store.js';
 import { L, fmtMoney, fmtDate, fmtNum } from '../i18n.js';
 import { esc, todayISO, parseNum, normDigits } from '../util.js';
@@ -76,6 +76,8 @@ submits.wTxSave = f => { const a = wal(f.id.value), v = parseNum(normDigits(f.am
 /* ---- floating-interest helpers: rules, bank's real interest, correcting past entries ---- */
 submits.wRuleSave = f => { const a = wal(f.id.value); if (!a) return; const n = v => { const q = parseNum(normDigits(String(v || ''))); return Number.isFinite(q) && q > 0 ? q : undefined; };
   put('accounts', { ...a, freq: f.freq.value, minBal: n(f.minBal.value), slabs: parseSlabs(normDigits(f.slabs.value)), hold: n(f.hold.value), closeFee: n(f.closeFee.value) }); closeSheet(); toast(L('সংরক্ষিত ✓', 'Saved ✓')); rerender(); };
+/** "the bank did not pay interest this period": remember it on the account so the reminder stops everywhere */
+acts.intSkip = el => { const x = accRows().find(y => y.a.id === el.dataset.id); if (!x || !/^\d{4}-\d{2}-\d{2}$/.test(el.dataset.pe || '')) return; put('accounts', { ...x.a, intSkip: el.dataset.pe }); rerender(); };
 acts.wInt = el => { const x = accRows().find(y => y.a.id === el.dataset.id); if (!x) return; const a = x.a, pe = /^\d{4}-\d{2}-\d{2}$/.test(el.dataset.pe || '') ? el.dataset.pe : '', fl = pe ? (e => ({ projected: e.gross, tax: e.tax }))(periodInterest(a, periodOf(pe, a.freq || 'halfyearly'), x.r.taxRate || 0)) : floatInterest(a, todayISO(), x.r.taxRate || 0);
   sheet(`<form data-submit="wIntSave"><h3>${esc(L('ব্যাংক সুদ জমা দিল', 'Interest the bank paid'))}</h3><input type="hidden" name="id" value="${esc(a.id)}"><input type="hidden" name="est" value="${fl.projected}">
   <p class="mut sm">${esc(L('ব্যাংকের স্টেটমেন্ট/অ্যাপ দেখে আসল অংক লিখুন · তাহলে আমার হিসাবের সাথে মিলে যাবে। আগের লেনদেন ভুল থাকলে সেগুলোও ঠিক করতে পারবেন।', 'Copy the real figures from your bank. Wrong past entries can be corrected too.'))}</p>

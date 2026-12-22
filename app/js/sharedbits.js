@@ -8,7 +8,7 @@ import './store.js';
 import { dev } from './device.js';
 import { backupAge } from './autobak.js';
 import { nomList } from './noms.js';
-import './kit.js';
+import './uiparts.js';
 import { rerender } from './main.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

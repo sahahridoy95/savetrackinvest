@@ -97,7 +97,7 @@ export async function cloudLogin(name, pin) {
 }
 /** sign-up: is this username free in the cloud? (offline → 'offline', the app then claims it later) */
 export async function claimName(name, pin) {
-  try { const r = await rpc('cloud_register', { p_user: String(name).trim().toLowerCase(), p_auth: await authKeyFor(name, pin) }); return r === 'taken' ? 'taken' : 'ok'; } catch { return 'offline'; }
+  try { const r = await rpc('cloud_register', { p_user: String(name).trim().toLowerCase(), p_auth: await authKeyFor(name, pin) }); return r === 'taken' ? 'taken' : r === 'ok' ? 'ok' : 'offline'; } catch { return 'offline'; }
 }
 export const cloudVersions = async () => { const a = await getAuth(); return a ? (await rpc('cloud_list', { p_user: nameOf(), p_auth: a.key })) || [] : []; };
 export async function cloudRestoreAt(at) {
@@ -224,6 +224,6 @@ export const retryEscrow = () => { if (pendingEsc) escrowCode(pendingEsc.pin, pe
 export async function refreshEscrow() {
   if (!settings().email) return;
   if (S.pin) { try { await makeRecovery(S.pin); } catch { /* ignore */ } return; }
-  sheet(`<form data-submit="escrowPw"><h3>${esc(L('ই-মেইল রিকভারি চালু করুন', 'Turn on email recovery'))}</h3><p class="mut sm">${esc(L('নিরাপত্তার জন্য একবার পাসওয়ার্ড/পিন দিন।', 'Enter your password / PIN once to confirm.'))}</p>${fld(L('পাসওয়ার্ড / পিন', 'Password / PIN'), '<input name="p" type="password" autocomplete="current-password" required>')}<p class="err" id="escErr"></p><button class="btn block" type="submit">${esc(L('চালু করুন', 'Turn on'))}</button></form>`);
+  sheet(`<form data-submit="escrowPw"><h3>${esc(L('ই-মেইল রিকভারি চালু করুন', 'Turn on email recovery'))}</h3><p class="mut sm">${esc(L('নিরাপত্তার জন্য একবার পাসওয়ার্ড/পিন দিন।', 'Enter your password / PIN once to confirm.'))}</p><p class="mut sm">${esc(L('ই-মেইল রিকভারি চালু থাকলে রিকভারি কোডটি এনক্রিপ্ট করে আমাদের সার্ভারে রাখা হয় এবং ই-মেইলে আসা কোড দিলে ফেরত দেওয়া হয়। তাই ই-মেইলের নিরাপত্তাও আপনার তথ্যের নিরাপত্তার অংশ।', 'With email recovery on, your recovery code is kept encrypted on our server and handed back when you enter the code sent to your email. So the safety of your email is part of the safety of your data.'))}</p>${fld(L('পাসওয়ার্ড / পিন', 'Password / PIN'), '<input name="p" type="password" autocomplete="current-password" required>')}<p class="err" id="escErr"></p><button class="btn block" type="submit">${esc(L('চালু করুন', 'Turn on'))}</button></form>`);
 }
 submits.escrowPw = async f => { try { await makeRecovery(f.p.value); closeSheet(); toast(L('ই-মেইল রিকভারি চালু ✓', 'Email recovery on ✓')); } catch { const e = $('#escErr'); if (e) e.textContent = L('পাসওয়ার্ড ঠিক নয়', 'Wrong password'); } };
