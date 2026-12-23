@@ -44,10 +44,10 @@ onCloud(paintDot); setInterval(paintDot, 3000);
 import { initUpdates, whatsNewOnce } from './update.js';
 
 const MAIN = ['home', 'assets', 'liabs', 'accounts', 'funds', 'cards', 'loans', 'lends', 'borrows', 'menu', 'settings'];
-const TAB = { dev: 'menu', accounts: 'assets', archive: 'assets', clean: 'menu', pstmt: 'assets', funds: 'assets', lends: 'assets', cards: 'liabs', loans: 'liabs', borrows: 'liabs', settings: 'menu' };            // which bottom tab stays lit on a sub-page
+const TAB = { balance: 'assets', dev: 'menu', accounts: 'assets', archive: 'assets', clean: 'menu', pstmt: 'assets', funds: 'assets', lends: 'assets', cards: 'liabs', loans: 'liabs', borrows: 'liabs', settings: 'menu' };            // which bottom tab stays lit on a sub-page
 const CRUMB = { accounts: ['assets', 'সম্পদ', 'Assets'], funds: ['assets', 'সম্পদ', 'Assets'], cards: ['liabs', 'দায়', 'Liabilities'], loans: ['liabs', 'দায়', 'Liabilities'], borrows: ['liabs', 'দায়', 'Liabilities'], pstmt: ['assets', 'সম্পদ', 'Assets'], lends: ['assets', 'সম্পদ', 'Assets'] };
 const PAGES = {
-  home: Home, calendar: Calendar, assets: Hub.Assets, liabs: Hub.Liabs, loans: Hub.Loans, lends: People.Lends, borrows: People.Borrows, pstmt: People.Pstmt, search: SearchP.Search, person: People.Person, accounts: Accounts, funds: Funds.Funds, navs: Funds.Navs, menu: More.Menu, add: Add, edit: Add, a: Detail, tax: Tax, nominee: Nominee, need: Need,
+  home: Home, calendar: Calendar, assets: Hub.Assets, liabs: Hub.Liabs, balance: Hub.Balance, loans: Hub.Loans, lends: People.Lends, borrows: People.Borrows, pstmt: People.Pstmt, search: SearchP.Search, person: People.Person, accounts: Accounts, funds: Funds.Funds, navs: Funds.Navs, menu: More.Menu, add: Add, edit: Add, a: Detail, tax: Tax, nominee: Nominee, need: Need,
   archive: More.Archive, clean: Clean, backup: More.Backup, security: More.Backup, settings: More.Settings, profiles: More.Profiles, records: More.Records, about: More.About, dev: More.Dev, chart: Charts, cards: Cards.Cards, card: Cards.Card,
 };
 let route = { name: 'home', id: '' }, lastKey = '';
@@ -68,11 +68,13 @@ export function applyLook() {
 }
 
 /* ---------- router ---------- */
-const parse = () => { const [n = 'home', id = ''] = location.hash.replace(/^#\/?/, '').split('/'); return { name: PAGES[n] ? n : 'home', id: decodeURIComponent(id) }; };
+const parse = () => { const [n = 'home', id = ''] = location.hash.replace(/^#\/?/, '').split('/'); return { name: PAGES[n] && !(S.decoy && ['security', 'backup', 'clean', 'dev'].includes(n)) ? n : 'home', id: decodeURIComponent(id) }; };
 let depth = history.state?.n || 0; // in-app steps taken, so Back can return to where the user came from
 const scrollMem = new Map(), openMem = new Map();
 const saveView = () => { try { if (!lastKey) return; scrollMem.set(lastKey, window.scrollY); openMem.set(lastKey, [...document.querySelectorAll('main details')].map(d => d.open)); } catch { /* ignore */ } };
-export const go = (path, { replace = false } = {}) => { saveView(); const [pn, pid] = path.split('/'); PAGES[pn]?.enter?.(pn, decodeURIComponent(pid || '')); const h = '#/' + path; if (replace) history.replaceState({ n: depth }, '', h); else if (location.hash !== h) history.pushState({ n: ++depth }, '', h); render(); window.scrollTo(0, 0); };
+/* page changes cross-fade where the browser can (View Transitions); elsewhere they simply switch */
+const vt = fn => (document.startViewTransition && document.documentElement.dataset.motion === 'on' ? document.startViewTransition(fn) : fn());
+export const go = (path, { replace = false } = {}) => { saveView(); const [pn, pid] = path.split('/'); PAGES[pn]?.enter?.(pn, decodeURIComponent(pid || '')); const h = '#/' + path; if (replace) history.replaceState({ n: depth }, '', h); else if (location.hash !== h) history.pushState({ n: ++depth }, '', h); vt(() => { render(); window.scrollTo(0, 0); }); };
 export const back = (to) => (depth > 0 ? history.back() : go(to || 'home', { replace: true }));
 export const rerender = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
 window.addEventListener('popstate', e => { depth = e.state?.n || 0; if ($('#sheet')) closeSheet(); saveView(); render(); const y = scrollMem.get(lastKey), od = openMem.get(lastKey); if (od) document.querySelectorAll('main details').forEach((d, i) => { if (od[i]) d.open = true; }); if (y) requestAnimationFrame(() => window.scrollTo(0, y)); });
@@ -115,7 +117,7 @@ function render() {
   { const p = document.querySelector('.dock .dpill'); if (p) requestAnimationFrame(() => requestAnimationFrame(() => p.setAttribute('style', pillVars(Number(p.dataset.to))))); }
   out.after?.($('main'));
   finishMoney(root);
-  countUp(root, v => fmtMoney(Math.round(v)));
+  countUp(root, v => fmtMoney(v));
   if (!window.__guard) { window.__guard = 1; startGuard(); }
   if (route.name === 'home') setTimeout(() => waitCoach(0), 3400);
   setTimeout(() => { try { dateCheck(); autoBondCheck(); syncPush(); autoBackup(); More.purgeArchive(); if (!location.hash.replace('#', '').startsWith('/add')) offerPush(); } catch (e) { console.error(e); } }, 4000);

@@ -2,7 +2,9 @@
 import { settings, saveSettings } from './store.js';
 import { isHidden, L, fmtNum } from './i18n.js';
 import { esc, todayISO } from './util.js';
-import { acts, toast } from './ui.js';
+import { acts, toast, sheet, closeSheet, icon } from './ui.js';
+import { emo } from './faces.js';
+import { dev } from './device.js';
 import { activeRows } from './data.js';
 import { setHolidays } from './holidays.js';
 import { setOccasions } from './faces.js';
@@ -113,3 +115,15 @@ export function initOffline() {
   const set = () => { let b = document.getElementById('offl'); if (navigator.onLine) return void b?.remove(); if (!b) { b = document.createElement('div'); b.id = 'offl'; b.setAttribute('role', 'status'); document.body.appendChild(b); } b.textContent = L('ইন্টারনেট নেই · অ্যাপ চলছে, তথ্য এই ফোনে সেভ হচ্ছে', 'Offline · the app still works, data is saved on this phone'); };
   addEventListener('online', set); addEventListener('offline', set); set();
 }
+
+/* ---------- first-run tour: three short screens, shown once on an empty app ---------- */
+const TOUR = [
+  ['hello', L('সব সঞ্চয় এক জায়গায়', 'All your savings in one place'), L('FDR, DPS, সঞ্চয়পত্র, ঋণ, কার্ড... এক এক করে যোগ করুন, বাকিটা অ্যাপ হিসাব করবে।', 'FDR, DPS, savings certificates, loans, cards... add them one by one and the app does the maths.')],
+  ['think', L('ফোনেই থাকে, নেট লাগে না', 'Stays on your phone, no internet needed'), L('আপনার তথ্য এনক্রিপ্ট হয়ে শুধু আপনার ফোনে থাকে। চাইলে নিজের পাসওয়ার্ডে ক্লাউড ব্যাকআপও রাখা যায়।', 'Your data is encrypted and stays on your phone. You can also keep a cloud backup under your own password.')],
+  ['cheer', L('সময়মতো মনে করিয়ে দেবে', 'Reminds you on time'), L('কিস্তি, সুদ, মেয়াদ কবে, সব সময়সূচিতে। প্রথম হিসাবটা যোগ করে দেখুন।', 'Instalments, interest, maturities, all in the schedule. Add your first account to see it.')],
+];
+let tourAt = 0;
+const tourHtml = () => { const [e, t, d] = TOUR[tourAt]; return `<div class="tour">${emo(e, 96)}<h3>${esc(t)}</h3><p class="mut">${esc(d)}</p><div class="tdots">${TOUR.map((_, i) => `<i class="${i === tourAt ? 'on' : ''}"></i>`).join('')}</div><button class="btn block" data-act="${tourAt < TOUR.length - 1 ? 'tourNext' : 'tourEnd'}">${esc(tourAt < TOUR.length - 1 ? L('পরের', 'Next') : L('শুরু করি', 'Start'))}</button><button class="btn block soft" style="margin-top:8px" data-act="tourEnd">${esc(L('এখন নয়', 'Skip'))}</button></div>`; };
+export function maybeTour() { if (dev.get().tourDone || activeRows().length) return; tourAt = 0; setTimeout(() => { if (!document.getElementById('sheet')) sheet(tourHtml()); }, 400); }
+acts.tourNext = () => { tourAt++; closeSheet(); sheet(tourHtml()); };
+acts.tourEnd = () => { dev.set({ tourDone: 1 }); closeSheet(); };

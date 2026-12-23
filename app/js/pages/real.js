@@ -24,10 +24,10 @@ export function todayPrices(w) {
   if (!(w > 0)) return '';
   const r = cachedRates(), rp = settings().realPrices || {}, fl = rp.flat > 0 ? rp.flat : DEF.flat, ld = rp.landS > 0 ? rp.landS : rp.land > 0 ? Math.round(rp.land / 1.6529) : DEF.land, own = rp.flat > 0 || rp.landS > 0 || rp.land > 0;
   let h = '';
-  if (r?.gold22) h += row('gold', L('সোনা (২২ ক্যারেট)', 'Gold (22k)'), fmtNum(w / r.gold22, 2), `1 ${L('ভরি', 'bhori')} = ${fmtMoney(Math.round(r.gold22))}`, L('ভরি', 'bhori'), chg(r.gold22, prevOf(r, 'gold22')));
-  if (r?.silver22) h += row('silver', L('রুপা (২২ ক্যারেট)', 'Silver (22k)'), fmtNum(w / r.silver22, 1), `1 ${L('ভরি', 'bhori')} = ${fmtMoney(Math.round(r.silver22))}`, L('ভরি', 'bhori'), chg(r.silver22, prevOf(r, 'silver22')));
+  if (r?.gold22) h += row('gold', L('সোনা (২২ ক্যারেট)', 'Gold (22k)'), fmtNum(w / r.gold22, 2), `1 ${L('ভরি', 'bhori')} = ${fmtMoney(r.gold22)}`, L('ভরি', 'bhori'), chg(r.gold22, prevOf(r, 'gold22')));
+  if (r?.silver22) h += row('silver', L('রুপা (২২ ক্যারেট)', 'Silver (22k)'), fmtNum(w / r.silver22, 1), `1 ${L('ভরি', 'bhori')} = ${fmtMoney(r.silver22)}`, L('ভরি', 'bhori'), chg(r.silver22, prevOf(r, 'silver22')));
   if (r?.usd) h += row('usd', L('মার্কিন ডলার', 'US dollars'), '$' + fmtNum(w / r.usd, 0), `1 USD = ৳${fmtNum(r.usd, 2)}`, 'USD', chg(r.usd, prevOf(r, 'usd')));
-  if (r?.btc) h += row('btc', L('বিটকয়েন', 'Bitcoin'), fmtNum(w / r.btc, 4), `1 BTC = ${fmtMoney(Math.round(r.btc))}`, 'BTC', chg(r.btc, prevOf(r, 'btc')));
+  if (r?.btc) h += row('btc', L('বিটকয়েন', 'Bitcoin'), fmtNum(w / r.btc, 4), `1 BTC = ${fmtMoney(r.btc)}`, 'BTC', chg(r.btc, prevOf(r, 'btc')));
   h += row('flat', L('ফ্ল্যাট', 'Flat'), fmtNum(w / fl, 0), fmtMoney(fl) + L('/বর্গফুট', '/sq ft'), L('বর্গফুট', 'sq ft'));
   h += row('land', L('জমি', 'Land'), fmtNum(w / ld, 2), fmtMoney(ld) + L('/শতাংশ', '/shatak') + ` · ${fmtNum(w / ld / 1.6529, 2)}${L(' কাঠা', ' katha')}`, L('শতাংশ', 'shatak'));
   const src = r ? `${L('সোনা-রুপা: goldbd.org (বাজুস দর) · ডলার: open.er-api.com · বিটকয়েন: CoinGecko · আনা হয়েছে: ', 'Gold/silver: goldbd.org (BAJUS) · USD: open.er-api.com · BTC: CoinGecko · fetched: ')}${new Date(r.t).toLocaleString()}` : L('দাম এখনো আনা হয়নি · ইন্টারনেট থাকলে নিজে আসবে।', 'Prices not loaded yet · they load by themselves when online.');

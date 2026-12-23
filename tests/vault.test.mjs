@@ -27,3 +27,19 @@ test('merging two devices keeps records from both and the newer edit of a shared
   assert.deepEqual(Object.keys(m.accounts).sort(), ['x', 'y', 'z']);
   assert.equal(m.accounts.x.principal, 2);
 });
+
+import { S, live, put, settings, setDuress, clearDuress, isDuress, enterDecoy, hasDuress } from '../app/js/store.js';
+test('duress code: real data is hidden while the decoy profile is open, and the decoy is hidden the rest of the time', async () => {
+  S.vault = normalizeVault(old); S.user = null; S.key = null; S.decoy = false;
+  put('accounts', { id: 'a2', type: 'dps', profileId: 'p1', u: 1 });
+  await setDuress('4321', pid => put('accounts', { id: 'demo1', type: 'fdr', profileId: pid, demo: true }));
+  assert.ok(hasDuress() && await isDuress('4321') && !await isDuress('1234'));
+  assert.deepEqual(live('profiles').map(p => p.id), ['p1'], 'decoy profile invisible normally');
+  assert.deepEqual(live('accounts').map(a => a.id).sort(), ['a1', 'a2'], 'decoy accounts invisible normally');
+  enterDecoy();
+  assert.deepEqual(live('accounts').map(a => a.id), ['demo1'], 'only the decoy accounts inside the decoy');
+  assert.equal(live('profiles').length, 1);
+  assert.equal(live('profiles')[0].decoy, true);
+  S.decoy = false; clearDuress();
+  assert.ok(!settings().duressH && live('accounts').length === 2 && live('profiles').length === 1, 'turning it off removes the decoy completely');
+});

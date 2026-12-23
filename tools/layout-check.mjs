@@ -7,7 +7,7 @@ const root = path.resolve(import.meta.dirname, '../app'), T = { '.html': 'text/h
 /* the same security headers the live site sends (vercel.json "/(.*)"), so a blocked script/style shows up here first */
 const HDR = Object.fromEntries((JSON.parse(fs.readFileSync(path.resolve(root, '../vercel.json'), 'utf8')).headers.find(h => h.source === '/(.*)')?.headers || []).map(h => [h.key.toLowerCase(), h.value]));
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; fs.readFile(path.join(root, p), (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[path.extname(p)] || 'application/octet-stream', ...HDR }); r.end(d); }); }).listen(0);
-const port = srv.address().port, routes = (process.argv[2] || 'home,assets,funds,menu,tax,records,calendar,lends,borrows,loans,wallet,cards').split(','), widths = (process.argv[3] || '360,320').split(',').map(Number), themes = (process.argv[4] || 'emerald:light,sapphire:dark,gold:light,rose:dark').split(',');
+const port = srv.address().port, routes = (process.argv[2] || 'home,assets,funds,menu,tax,records,calendar,lends,borrows,loans,wallet,cards').split(','), widths = (process.argv[3] || '375,360,320').split(',').map(Number), themes = (process.argv[4] || 'emerald:light,sapphire:dark,gold:light,rose:dark').split(',');
 let bad = 0, changed = 0;
 /* SHOTS=1: also keeps a screenshot of every page and tells which ones look different from the previous run (pixel diff) */
 import os from 'node:os'; import { execFileSync } from 'node:child_process';

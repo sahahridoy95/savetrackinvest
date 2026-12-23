@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.9.0
+- Money: `fmtMoney` always 2 decimals; `finishMoney` wraps paisa in `.ps` (small, light) in every text node; countUp ends exact.
+- New Balance page (`#/balance`): net, assets vs liabilities beam, type treemap, lists. Archive rewritten as a file drawer with year tabs.
+- Depth language: keycap buttons, inset inputs, pill switches, thicker account spine, `dial()` day ring, 7-day strip, `.rowin` list stagger, view transitions.
+- Detail: urgent-first reminder card, bank-match date, maturity compare sheet. Cards: reward points + expiry. Funds: gain %. Charts: 3Y/5Y.
+- Security: duress code with decoy profile (`live()` filter, vault settings), security check-up card.
+- Goals merged into the wealth ladder; first-run tour; layout-check now also runs at 375px.
+
 ## 3.8.0
 - One reminder engine: `remindersOf` now also yields savings/current interest (`kind:'interest'`, due or upcoming, `intSkip`) and MIS payouts (`kind:'payout'`); home, calendar, badge and push read it. Old `intDueCard` removed; `remTitle` gives one title everywhere.
 - Home: one celebration slot (`wishCard || milestone || yearEnd || cheer`).

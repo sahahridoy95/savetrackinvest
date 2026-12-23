@@ -1,7 +1,7 @@
 // One search box for everything: accounts, credit cards, bank loans and people you lent to / borrowed from. Runs only on this device.
 import { L, fmtMoney, typeName } from '../i18n.js';
 import { esc, setHtml } from '../util.js';
-import { acts, inputs, $ } from '../ui.js';
+import { acts, inputs, $, finishMoney } from '../ui.js';
 import { rows, accTitle, profile } from '../data.js';
 import { live } from '../store.js';
 import { balance } from '../loancalc.js';
@@ -19,8 +19,8 @@ function results() {
   const ps = live('loans').filter(l => l.profileId === pid && has(l.person, l.note, l.guarantor, l.collateral));
   const sec = (t, n, body) => n ? `${secHead({ ic: t === L('হিসাব', 'Accounts') ? 'wallet' : t === L('ধার-দেনা', 'Lent / borrowed') ? 'user' : 'card', title: t, count: n })}${body}` : '';
   const out = sec(L('হিসাব', 'Accounts'), as.length, as.slice(0, 30).map(card).join(''))
-    + sec(L('ক্রেডিট কার্ড', 'Credit cards'), cs.length, `<div class="card">${cs.map(c => `<button class="arow lr" data-act="go" data-to="card/${esc(c.id)}"><span class="tn"><i style="--c:#7048e8"></i>${esc([c.bank, c.name || c.ctype].filter(Boolean).join(' · '))}</span><b>${esc(fmtMoney(Math.round(Math.max(0, outstanding(c)))))}</b></button>`).join('')}</div>`)
-    + sec(L('ধার-দেনা', 'Lent / borrowed'), ps.length, `<div class="card">${ps.map(l => `<button class="arow lr" data-act="go" data-to="person/${esc(l.id)}"><span class="tn"><i style="--c:${l.dir === 'lend' ? '#12b886' : '#f08c00'}"></i>${esc(l.person)} <small class="mut">${esc(l.dir === 'lend' ? L('ধার দিয়েছি', 'Lent') : L('ধার নিয়েছি', 'Borrowed'))}</small></span><b>${esc(fmtMoney(Math.round(balance(l))))}</b></button>`).join('')}</div>`);
+    + sec(L('ক্রেডিট কার্ড', 'Credit cards'), cs.length, `<div class="card">${cs.map(c => `<button class="arow lr" data-act="go" data-to="card/${esc(c.id)}"><span class="tn"><i style="--c:#7048e8"></i>${esc([c.bank, c.name || c.ctype].filter(Boolean).join(' · '))}</span><b>${esc(fmtMoney(Math.max(0, outstanding(c))))}</b></button>`).join('')}</div>`)
+    + sec(L('ধার-দেনা', 'Lent / borrowed'), ps.length, `<div class="card">${ps.map(l => `<button class="arow lr" data-act="go" data-to="person/${esc(l.id)}"><span class="tn"><i style="--c:${l.dir === 'lend' ? '#12b886' : '#f08c00'}"></i>${esc(l.person)} <small class="mut">${esc(l.dir === 'lend' ? L('ধার দিয়েছি', 'Lent') : L('ধার নিয়েছি', 'Borrowed'))}</small></span><b>${esc(fmtMoney(balance(l)))}</b></button>`).join('')}</div>`);
   return out || `<div class="card empty"><p class="mut">${esc(L('কিছু পাওয়া যায়নি।', 'Nothing found.'))}</p></div>`;
 }
 /* highlight what was typed inside the result rows */
@@ -32,5 +32,5 @@ function mark() {
 export const Search = { html() {
   return { title: L('খুঁজুন', 'Search'), body: `<div class="card" style="padding:10px"><input id="gsIn" type="search" data-input="gsIn" value="${esc(q)}" placeholder="${esc(L('সব কিছুতে খুঁজুন…', 'Search everything…'))}" autocomplete="off"></div><div id="gsOut">${results()}</div>`, after: () => { const i = $('#gsIn'); if (i && !q) i.focus(); mark(); } };
 } };
-inputs.gsIn = el => { q = el.value; const o = $('#gsOut'); if (o) { setHtml(o, results()); mark(); } };
+inputs.gsIn = el => { q = el.value; const o = $('#gsOut'); if (o) { setHtml(o, results()); finishMoney(o); mark(); } };
 acts.openSearch = () => { q = ''; location.hash = '#/search'; };

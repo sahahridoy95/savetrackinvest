@@ -739,7 +739,7 @@ input.wheelin{cursor:pointer}
 .anx .anxi svg{width:22px;height:22px}
 .anx .anxi u{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--bad);color:var(--on-bad);font:700 .68rem/20px var(--font);text-align:center;text-decoration:none}
 .anx>div{flex:1;min-width:0}.anx small{display:block}
-.acc.crw:not(.page>.lst .crw){box-shadow:var(--sh1),inset 4px 0 0 var(--tc,var(--ac))}
+.acc.crw:not(.page>.lst .crw){box-shadow:var(--sh1),inset 6px 0 0 var(--tc,var(--ac))}
 .paper td small{display:block;color:var(--mut);line-height:1.35;overflow-wrap:anywhere}
 .paper td:first-child{min-width:7.5rem}
 @media(max-width:480px){.paper .stm{font-size:.78rem}.paper .stm th,.paper .stm td{padding:6px 5px}}
@@ -749,7 +749,7 @@ input.wheelin{cursor:pointer}
 .grp{background:var(--card);border-radius:var(--r1);box-shadow:var(--sh1);overflow:hidden;margin-bottom:var(--s3)}
 .grp>*{margin:0;border-radius:0;box-shadow:none;background:var(--card)}
 .grp>*+*{border-top:1px solid var(--line)}
-.acc.crw.late:not(.page>.lst .crw){box-shadow:var(--sh1),inset 4px 0 0 var(--bad)}
+.acc.crw.late:not(.page>.lst .crw){box-shadow:var(--sh1),inset 6px 0 0 var(--bad)}
 .emo.ico{width:var(--sz,64px);height:var(--sz,64px);flex:none;border-radius:50%;display:inline-grid;place-items:center;background:var(--ac-l);color:var(--ac-d)}.emo.ico .ic{width:46%;height:46%}.empty .emo.ico{display:grid;margin:0 auto var(--s2)}
 .menu .mt:last-child:nth-child(even){grid-column:1/-1}
 .hero .hlk{margin-top:2px;opacity:.85;font-size:.8rem}

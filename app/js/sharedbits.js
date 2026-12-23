@@ -41,7 +41,7 @@ export function loanBar(x) {
   const p = x.r.prog; if (!p || p.type !== 'loan') return '';
   const seg = [[p.principalPaid, 'var(--ok)', L('আসল শোধ', 'Principal paid')], [p.interestPaid, '#2fa8ff', L('সুদ শোধ', 'Interest paid')], [p.outstanding, 'var(--warn)', L('আসল বাকি', 'Principal left')], [Math.max(0, (p.remAmt || 0) - (p.outstanding || 0)), 'var(--bad)', L('সুদ বাকি', 'Interest left')]].filter(s => s[0] > 0);
   if (seg.length < 2) return '';
-  return `<section class="card"><b>${esc(L('আসল বনাম সুদ', 'Principal vs interest'))}</b><div class="pib">${seg.map(s => `<i style="flex:${s[0]};background-color:${s[1]}"></i>`).join('')}</div>${seg.map(s => `<div class="kv"><span><u class="pdt" style="background-color:${s[1]}"></u>${esc(s[2])}</span><b>${esc(fmtMoney(Math.round(s[0])))}</b></div>`).join('')}</section>`;
+  return `<section class="card"><b>${esc(L('আসল বনাম সুদ', 'Principal vs interest'))}</b><div class="pib">${seg.map(s => `<i style="flex:${s[0]};background-color:${s[1]}"></i>`).join('')}</div>${seg.map(s => `<div class="kv"><span><u class="pdt" style="background-color:${s[1]}"></u>${esc(s[2])}</span><b>${esc(fmtMoney(s[0]))}</b></div>`).join('')}</section>`;
 }
 
 /* ---------- previous / next account ---------- */
@@ -72,7 +72,7 @@ export function divCal() {
   for (const x of activeRows()) { if (!MKT.includes(x.a.type)) continue; for (const d of x.a.divs || []) { const m = String(d.d || '').slice(0, 7); if (m in amt && d.mode !== 'cip') { amt[m] += (Number(d.amt) || 0) - (Number(d.tax) || 0); any = true; } } if (x.a.x?.div?.pct) exp += (Number(x.a.principal) || 0) * x.a.x.div.pct / 100; }
   if (!any && !exp) return '';
   const mx = Math.max(1, ...Object.values(amt)), MS = L('জা,ফে,মা,এ,মে,জু,জু,আ,সে,অ,ন,ডি', 'J,F,M,A,M,J,J,A,S,O,N,D').split(',');
-  return `<section class="card"><b>${esc(L('লভ্যাংশ ক্যালেন্ডার', 'Dividend calendar'))}</b><div class="dcal">${months.map(m => `<div><i style="height:${Math.max(3, Math.round(amt[m] / mx * 56))}px;${amt[m] ? '' : 'background-color:var(--line)'}"></i><small>${esc(MS[Number(m.slice(5)) - 1])}</small></div>`).join('')}</div>${exp ? `<p class="mut sm" style="margin:6px 0 0">${esc(L('প্রত্যাশিত বার্ষিক লভ্যাংশ ≈ ', 'Expected yearly dividend ≈ '))}<b>${esc(fmtMoney(Math.round(exp)))}</b></p>` : ''}</section>`;
+  return `<section class="card"><b>${esc(L('লভ্যাংশ ক্যালেন্ডার', 'Dividend calendar'))}</b><div class="dcal">${months.map(m => `<div><i style="height:${Math.max(3, Math.round(amt[m] / mx * 56))}px;${amt[m] ? '' : 'background-color:var(--line)'}"></i><small>${esc(MS[Number(m.slice(5)) - 1])}</small></div>`).join('')}</div>${exp ? `<p class="mut sm" style="margin:6px 0 0">${esc(L('প্রত্যাশিত বার্ষিক লভ্যাংশ ≈ ', 'Expected yearly dividend ≈ '))}<b>${esc(fmtMoney(exp))}</b></p>` : ''}</section>`;
 }
 
 /* ---------- loan: how the rate changed over time (step line) ---------- */

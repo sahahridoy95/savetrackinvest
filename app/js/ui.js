@@ -103,7 +103,7 @@ export function toast(msg) {
 export function sheet(html, { onClose } = {}) {
   closeSheet();
   const w = document.createElement('div'); w.id = 'sheet'; setHtml(w, `<div class="sh-bg" data-act="closeSheet"></div><div class="sh-box" role="dialog" aria-modal="true"><i class="sh-grab"></i>${html}</div>`);
-  w._onClose = onClose; w._from = document.activeElement; document.body.appendChild(w);
+  w._onClose = onClose; w._from = document.activeElement; document.body.appendChild(w); finishMoney(w);
   w.querySelector('.sh-box').setAttribute('tabindex', '-1');
   { const box = w.querySelector('.sh-box'), g = w.querySelector('.sh-grab'); let y0 = 0, dy = 0, on = false;
     const st = e => { on = true; y0 = e.clientY; dy = 0; box.style.transition = 'none'; try { g.setPointerCapture(e.pointerId); } catch {} };
@@ -142,14 +142,23 @@ export const bar = (pct, late) => `<div class="bar${late ? ' late' : ''}"><i sty
 /* a money string drawn the banking way: small raised ৳, paisa small and light */
 const MONEY = /^(−?)৳([০-৯\d,]+)(\.[০-৯\d]{1,2})?$/;
 export function moneyHTML(t) { const m = MONEY.exec(t); return m ? `${m[1]}<span class="cur">৳</span>${m[2]}${m[3] ? `<span class="ps">${m[3]}</span>` : ''}` : esc(t); }
+const PAISA = /(৳\s?[০-৯\d,]+)(\.[০-৯\d]{2})(?![০-৯\d])/g;
 export function finishMoney(root) {
   for (const el of $$('main b, main .big, main .gm, main .am', root)) { if (el.firstElementChild) continue; const t = el.textContent.trim(); if (MONEY.test(t)) el.innerHTML = moneyHTML(t); }
+  /* every other ৳ amount in the page: the two paisa digits become small and light (text nodes only, so markup and attributes stay untouched) */
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), hits = [];
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) { PAISA.lastIndex = 0; if (PAISA.test(n.nodeValue) && !n.parentElement.closest('svg,script,style,textarea,option,.ps,.cur')) hits.push(n); }
+  for (const n of hits) {
+    const frag = document.createDocumentFragment(), t = n.nodeValue; let i = 0; PAISA.lastIndex = 0;
+    for (let m = PAISA.exec(t); m; m = PAISA.exec(t)) { frag.append(t.slice(i, m.index) + m[1]); const s = document.createElement('span'); s.className = 'ps'; s.textContent = m[2]; frag.append(s); i = m.index + m[0].length; }
+    frag.append(t.slice(i)); n.replaceWith(frag);
+  }
 }
 export function countUp(root, fmt) {
   if (document.documentElement.dataset.motion !== 'on') return;
   for (const el of $$('[data-count]', root)) {
     const to = Number(el.dataset.count) || 0, t0 = performance.now(), dur = 700;
-    const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.innerHTML = moneyHTML(fmt(to * e)); if (k < 1) requestAnimationFrame(step); };
+    const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.innerHTML = moneyHTML(fmt(k < 1 ? Math.round(to * e) : to)); if (k < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
 }

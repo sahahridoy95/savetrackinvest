@@ -63,8 +63,8 @@ export function xCard(a, r) {
   const inv = Number(a.principal) || 0, x2 = x;
   if (x2.grace?.days > 0 && r?.prog?.items) { const od = r.prog.items.filter(i => i.overdue && !i.paid).sort((p, q) => p.date.localeCompare(q.date))[0]; if (od) { const d = new Date(Date.parse(od.date) + x2.grace.days * 864e5).toISOString().slice(0, 10), left = Math.ceil((Date.parse(d) - Date.parse(todayISO())) / 864e5); rows.push([L('পলিসি বাতিলের ঝুঁকি', 'Policy may lapse'), left >= 0 ? L(`${fmtNum(left)} দিন পর (${d})`, `in ${left} day(s) (${d})`) : L('গ্রেস শেষ · এখনই প্রিমিয়াম দিন', 'Grace over · pay now')]); } }
   if (a.type === 'loan' && x2.upfront?.amt && r?.emi && r.prog?.items?.length) { const c = trueCost(inv, r.emi, r.prog.items.length, x2.upfront.amt); if (c != null) rows.push([L('আসল বার্ষিক খরচ (ফিসহ)', 'True yearly cost (with fees)'), fmtNum(c, 1) + '%']); }
-  if (x2.fee?.pct && inv) rows.push([L('আনুমানিক বার্ষিক ফি', 'Approx. yearly fee'), fmtMoney(Math.round(inv * x2.fee.pct / 100))]);
-  if (x2.div?.pct && inv) rows.push([L('প্রত্যাশিত বার্ষিক লভ্যাংশ', 'Expected yearly dividend'), fmtMoney(Math.round(inv * x2.div.pct / 100))]);
+  if (x2.fee?.pct && inv) rows.push([L('আনুমানিক বার্ষিক ফি', 'Approx. yearly fee'), fmtMoney(inv * x2.fee.pct / 100)]);
+  if (x2.div?.pct && inv) rows.push([L('প্রত্যাশিত বার্ষিক লভ্যাংশ', 'Expected yearly dividend'), fmtMoney(inv * x2.div.pct / 100)]);
   const mx = x2.mix, mixBar = mx && (mx.stock || mx.bond || mx.cash) ? `<div class="pib" style="margin:8px 0">${[[mx.stock, 'var(--ac)'], [mx.bond, 'var(--warn)'], [mx.cash, 'var(--ok)']].filter(s => s[0] > 0).map(s => `<i style="flex:${s[0]};background-color:${s[1]}"></i>`).join('')}</div>` : '';
   return rows.length ? `<section class="card"><b>${esc(L('শর্ত ও খুঁটিনাটি', 'Terms & extras'))}</b>${rows.map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}${mixBar}</section>` : '';
 }

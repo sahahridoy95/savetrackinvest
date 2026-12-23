@@ -8,7 +8,7 @@ import { icon, acts, inputs, submits, sheet, closeSheet, fld } from '../ui.js';
 import { todayISO, addDays } from '../util.js';
 import { GROUPS, accRows as activeRows, nowOf, statusLine, lienMap, progressOf, typeUI, accTitle, bankBadge, last4, holders, bankShort } from '../data.js';
 import { rerender } from '../main.js';
-import { ring } from '../ui.js';
+import { ring, finishMoney } from '../ui.js';
 import { brandStyle } from '../brand.js';
 import { fmtNum as fN } from '../i18n.js';
 
@@ -21,7 +21,7 @@ export const card = x => {
   const st = (cd && r.kind !== 'inst') ? '' : statusLine(x);
   const rib = a.status !== 'closed' && lienOf(a.id) ? L('🔒 লিয়েনে', '🔒 Lien') : '';
   return `<button class="acc crw" style="--tc:${col};${brandStyle(a.bank)}" data-act="go" data-to="a/${esc(a.id)}">${rib ? `<i class="rib">${esc(rib)}</i>` : ''}<span class="lgr">${pr != null ? ring(pr, { size: 52, color: col, late }) : ''}${bankBadge(a)}</span><span class="nm"><b>${esc(accTitle(a))}${a.nick ? '' : hintBtn(a.type)}</b><small>${esc(sub || holders(a))}</small>${cd || late || st ? `<small class="stt">${cd ? `<span class="cd ${cd[0]}">${esc(cd[1])}</span> ` : ''}${late ? `<span class="badge bad">${esc(L('কিস্তি বাকি', 'overdue'))}</span> ` : ''}${esc(st)}</small>` : ''}</span>
-    <span class="am"><b>${esc(fmtMoney(Math.round(live ? n.value : n.invested)))}</b><small>${esc(live ? L('আজকের ব্যালেন্স', 'balance today') : r.kind === 'inst' ? L('জমা', 'deposited') : L('আসল', 'principal'))}</small></span><span class="gnx">${icon('next')}</span></button>`;
+    <span class="am"><b>${esc(fmtMoney(live ? n.value : n.invested))}</b><small>${esc(live ? L('আজকের ব্যালেন্স', 'balance today') : r.kind === 'inst' ? L('জমা', 'deposited') : L('আসল', 'principal'))}</small></span><span class="gnx">${icon('next')}</span></button>`;
 };
 const filt = () => ui.filter || {};
 function shown() {
@@ -35,7 +35,7 @@ export function body() {
   const f = filt(), all = activeRows(), list = shown(), WH = whenOpts(), chips = [f.cat && ['cat', L(GROUPS.find(g => g.id === f.cat)?.bn, GROUPS.find(g => g.id === f.cat)?.en)], f.type && ['type', typeName(f.type)], f.bank && ['bank', f.bank], f.when && ['when', WH.find(w => w[0] === f.when)?.[1]], f.group && ['group', groupOpts().find(g => g[0] === f.group)?.[1]]].filter(Boolean), nAct = chips.length;
   return `${segAC('a')}<div class="tools"><div class="sr">${icon('search')}<input type="search" data-input="q" value="${esc(f.q || '')}" placeholder="${esc(L('খুঁজুন…', 'Search…'))}"></div><button class="btn soft fsb" data-act="fSheet" aria-label="${esc(L('ফিল্টার ও সাজান', 'Filter & sort'))}">${icon('sliders')}${nAct ? `<i class="fdot">${esc(fN(nAct, 0))}</i>` : ''}</button></div>
     ${nAct ? `<div class="chips">${chips.map(([k, t]) => `<button class="chip on" data-act="fClear" data-k="${k}">${esc(t)} ✕</button>`).join('')}<button class="link sm" data-act="fClear" data-k="all">${esc(L('সব মুছুন', 'Clear all'))}</button></div>` : ''}
-    <div id="accList">${listHTML(list, all.length)}</div>${nAct || f.q ? '' : insureCard(all)}`;
+    <div id="accList" class="rowin">${listHTML(list, all.length)}</div>${nAct || f.q ? '' : insureCard(all)}`;
 }
 /** bank deposits are insured only up to a limit per depositor per bank · show where the money is above it (information only) */
 const INSURED = 200000, DEP = ['savings', 'current', 'fdr', 'dps', 'mis', 'double', 'triple', 'lumpsum', 'sip'];
@@ -57,13 +57,13 @@ function listHTML(list, total) {
     if (g === 'amount') return list.slice().sort((x, y) => nowOf(y).value - nowOf(x).value).map(card).join('');
     const key = x => g === 'type' ? typeName(x.a.type) : g === 'bank' ? (bankShort(x.a.bank) || '—') : (x.r.maturity ? x.r.maturity.slice(0, 7) : L('মেয়াদ নেই', 'No maturity'));
     const m = new Map(); for (const x of list) { const k = key(x); (m.get(k) || m.set(k, []).get(k)).push(x); }
-    return [...m.entries()].sort((p, q) => g === 'month' ? p[0].localeCompare(q[0]) : q[1].reduce((s0, x) => s0 + nowOf(x).value, 0) - p[1].reduce((s0, x) => s0 + nowOf(x).value, 0)).map(([k, xs]) => `<div class="sec"><h3>${esc(g === 'month' && /^\d{4}-/.test(k) ? mlab(k) : k)}</h3><span class="badge">${esc(fmtMoney(Math.round(xs.reduce((s0, x) => s0 + nowOf(x).value, 0))))}</span></div>${xs.map(card).join('')}`).join('');
+    return [...m.entries()].sort((p, q) => g === 'month' ? p[0].localeCompare(q[0]) : q[1].reduce((s0, x) => s0 + nowOf(x).value, 0) - p[1].reduce((s0, x) => s0 + nowOf(x).value, 0)).map(([k, xs]) => `<div class="sec"><h3>${esc(g === 'month' && /^\d{4}-/.test(k) ? mlab(k) : k)}</h3><span class="badge">${esc(fmtMoney(xs.reduce((s0, x) => s0 + nowOf(x).value, 0)))}</span></div>${xs.map(card).join('')}`).join('');
   }
-  if (list.length) { const sec = GROUPS.map(gr => [gr, list.filter(x => gr.types.includes(x.a.type))]).filter(([, xs]) => xs.length); const known = new Set(GROUPS.flatMap(gr => gr.types)), rest = list.filter(x => !known.has(x.a.type)); if (sec.length > 1 || rest.length) return sec.map(([gr, xs]) => `<div class="sec"><h3>${esc(L(gr.bn, gr.en))}</h3><span class="badge">${esc(fmtMoney(Math.round(xs.reduce((s0, x) => s0 + nowOf(x).value, 0))))}</span></div>${xs.map(card).join('')}`).join('') + (rest.length ? rest.map(card).join('') : ''); return list.map(card).join(''); }
+  if (list.length) { const sec = GROUPS.map(gr => [gr, list.filter(x => gr.types.includes(x.a.type))]).filter(([, xs]) => xs.length); const known = new Set(GROUPS.flatMap(gr => gr.types)), rest = list.filter(x => !known.has(x.a.type)); if (sec.length > 1 || rest.length) return sec.map(([gr, xs]) => `<div class="sec"><h3>${esc(L(gr.bn, gr.en))}</h3><span class="badge">${esc(fmtMoney(xs.reduce((s0, x) => s0 + nowOf(x).value, 0)))}</span></div>${xs.map(card).join('')}`).join('') + (rest.length ? rest.map(card).join('') : ''); return list.map(card).join(''); }
   return `<div class="card empty">${emo('hello', 104)}<h3>${esc(total ? L('কিছু পাওয়া যায়নি', 'Nothing found') : L('এখনো কোনো হিসাব নেই', 'No accounts yet'))}</h3><p class="pluspt">${esc(L('নিচের (+) বাটন চাপুন', 'Tap the (+) below'))}</p></div>`;
 }
 let tm;
-inputs.q = el => { setUi({ filter: { ...filt(), q: el.value } }); clearTimeout(tm); tm = setTimeout(() => { setHtml(document.getElementById('accList'), listHTML(shown(), activeRows().length)); }, 150); };
+inputs.q = el => { setUi({ filter: { ...filt(), q: el.value } }); clearTimeout(tm); tm = setTimeout(() => { setHtml(document.getElementById('accList'), listHTML(shown(), activeRows().length)); finishMoney(document.getElementById('accList')); }, 150); };
 
 const whenOpts = () => [['', L('যেকোনো সময়', 'Any time')], ['30', L('৩০ দিনের মধ্যে শেষ', 'Ends within 30 days')], ['90', L('৩ মাসের মধ্যে শেষ', 'Within 3 months')], ['180', L('৬ মাসের মধ্যে শেষ', 'Within 6 months')], ['365', L('১ বছরের মধ্যে শেষ', 'Within a year')], ['none', L('মেয়াদ নেই (সঞ্চয়ী/ফান্ড)', 'No maturity')]];
 const groupOpts = () => [['', L('মেয়াদ অনুযায়ী', 'By maturity')], ['type', L('ধরন ধরে', 'By kind')], ['bank', L('ব্যাংক ধরে', 'By bank')], ['month', L('মেয়াদের মাস ধরে', 'By maturity month')], ['amount', L('অঙ্ক বেশি → কম', 'By amount')]];

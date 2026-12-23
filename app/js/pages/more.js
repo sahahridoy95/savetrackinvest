@@ -3,19 +3,19 @@ import { toolsRows } from '../smsgoals.js';
 import { segAC } from './accounts.js';
 import * as PeopleP from './people.js';
 import '../brand.js';
-import { trashList, restoreTrash, S, put, remove, profiles, profileById, live, settings, saveSettings, changePin, makeRecovery, hasRecovery, logout } from '../store.js';
+import { ui, setUi, trashList, restoreTrash, S, put, remove, profiles, profileById, live, settings, saveSettings, changePin, makeRecovery, hasRecovery, logout, hasDuress, setDuress, clearDuress, verifyPin, secretKind } from '../store.js';
 import { emo } from '../faces.js';
 import { dev } from '../device.js';
 import '../holidays.js';
 import { APP_VERSION } from '../config.js';
 
-import { L, getLang, setLang, fmtNum, fmtDate, localDigits } from '../i18n.js';
+import { L, fmtMoney, getLang, setLang, fmtNum, fmtDate, localDigits } from '../i18n.js';
 import { esc, todayISO, secretIssue, validEmail } from '../util.js';
-import { $, acts, submits, changes, icon, LOGO, fld, kv, sheet, closeSheet, confirmSheet, toast } from '../ui.js';
+import { $, acts, submits, changes, icon, ring, LOGO, fld, kv, sheet, closeSheet, confirmSheet, toast } from '../ui.js';
 import { loadNotes, notesHtml, updatePending, checkServerBuild } from '../update.js';
 import { autoBakCard, shieldCard } from '../autobak.js';
 import { fyOf } from '../calc.js';
-import { closedRows, profile } from '../data.js';
+import { closedRows, profile, totals } from '../data.js';
 import { card } from './accounts.js';
 import { rerender, applyLook, enterProfile, lockNow } from '../main.js';
 import { bioSupported, bioEnroll, bioAuth, bioOn } from './lock.js';
@@ -55,20 +55,40 @@ export function purgeArchive() {
 }
 const binBox = () => { const l = trashList(); return l.length ? `<div class="sec"><h3>${esc(L('সম্প্রতি মোছা (৩ দিন)', 'Recently deleted (3 days)'))}</h3></div><div class="card">${l.map(x => (() => { const left = Math.max(1, Math.min(3, Math.ceil((x.t + 3 * 864e5 - Date.now()) / 864e5))); return `<div class="binr"><span class="ring3" style="background:conic-gradient(var(--ac) ${Math.round(left / 3 * 100)}%,var(--soft) 0)" title="${esc(L(`${fmtNum(left)} দিন বাকি`, `${left} days left`))}"><b>${esc(fmtNum(left))}</b></span><span class="bnm"><b>${esc(x.rec.bank || x.rec.person || x.rec.name || x.rec.nick || x.c)}</b><small class="mut">${esc(L(`${fmtNum(left)} দিন বাকি`, `${left} days left`))} · ${esc(fmtDate(new Date(x.t).toISOString().slice(0, 10)))}</small></span><button class="btn soft xs" data-act="binBack" data-id="${esc(x.rec.id)}">${esc(L('ফেরত আনুন', 'Restore'))}</button></div>`; })()).join('')}</div>` : ''; };
 acts.binBack = el => { restoreTrash(el.dataset.id); rerender(); toast(L('ফেরত এসেছে ✓', 'Restored ✓')); };
+/* the file drawer: closed entries filed by year; tabs on the front edge, a result card per drawer, the stamp on every file */
 export const Archive = { html() {
-  const list = closedRows();
-  return { title: L('আর্কাইভ', 'Archive'), body: `${segAC('c')}` + (list.length ? (() => { const sm = settings().fyStartMonth || 7, by = {}; for (const x of list) (by[fyOf(x.a.closedAt || todayISO(), sm)] ||= []).push(x); return Object.keys(by).sort((p, q) => q - p).map(y => `<div class="sec"><h3>${esc(sm === 1 ? fmtNum(y) : L(`কর-বছর ${fmtNum(y)}–${fmtNum(+y + 1)}`, `Tax year ${y}–${+y + 1}`))}</h3></div>${by[y].map(card).join('')}`).join(''); })() : `<div class="card empty">${emo('sleep', 104)}<h3>${esc(L('আর্কাইভ খালি', 'Archive is empty'))}</h3><p class="mut">${esc(L('বন্ধ করা হিসাব এখানে জমা হবে।', 'Closed accounts will appear here.'))}</p></div>`) + binBox() };
+  const list = closedRows(), sm = settings().fyStartMonth || 7, by = {};
+  for (const x of list) (by[fyOf(x.a.closedAt || todayISO(), sm)] ||= []).push(x);
+  const ys = Object.keys(by).sort((p, q) => q - p), cur = ys.includes(String(ui.archYear)) ? String(ui.archYear) : ys[0];
+  const lab = y => sm === 1 ? fmtNum(y) : `${fmtNum(y)}–${fmtNum(+y + 1)}`;
+  const body = !list.length ? `<div class="card empty">${emo('sleep', 104)}<h3>${esc(L('আর্কাইভ খালি', 'Archive is empty'))}</h3><p class="mut">${esc(L('বন্ধ করা হিসাব এখানে জমা হবে।', 'Closed accounts will appear here.'))}</p></div>` : (() => {
+    const xs = by[cur], t = totals(xs);
+    return `<div class="drawer">${ys.map(y => `<button class="dtab${y === cur ? ' on' : ''}" data-act="archYear" data-y="${esc(y)}">${esc(lab(y))}<small>${esc(fmtNum(by[y].length))}</small></button>`).join('')}</div>
+    <section class="card dres"><div class="row2"><div><small class="mut">${esc(L('জমা দিয়েছিলেন', 'You put in'))}</small><b>${esc(fmtMoney(t.invested))}</b></div><div><small class="mut">${esc(L('মোট আয়', 'Total earned'))}</small><b>${esc(fmtMoney(t.earned))}</b></div></div><small class="mut">${esc(L(`${fmtNum(xs.length)}টি হিসাব বন্ধ`, `${fmtNum(xs.length)} accounts closed`))}</small></section>${xs.map(card).join('')}`;
+  })();
+  return { title: L('আর্কাইভ', 'Archive'), body: segAC('c') + body + binBox() };
 } };
+acts.archYear = el => { setUi({ archYear: el.dataset.y }); rerender(); };
 
 /* ---------------- Security ---------------- */
 export const Security = { html() {
   const on = bioOn(), m = Number(dev.get().lockMinutes) || 0;
   bioSupported().then(v => { const b = $('#bioRow'); if (b) b.hidden = !v; });
-  return { title: L('নিরাপত্তা', 'Security'), body: `<div class="card">
+  const kind = S.user ? secretKind(S.user.id) : '', bakAt = Math.max(Number(dev.get().lastBackup) || 0, Number(settings().lastBackupAt) || 0), bakDays = bakAt ? Math.floor((Date.now() - bakAt) / 864e5) : null;
+  const checks = [
+    [kind !== 'pin', L('পাসওয়ার্ড দিয়ে সুরক্ষা', 'Protected by a password'), L('শুধু অংকের পিন ফোন চুরি হলে ভাঙা সহজ। "পিন বদলান"-এ লম্বা পাসওয়ার্ড দিন', 'A digits-only PIN is easy to break if the phone is stolen. Use a long password in "Change PIN"')],
+    [bakDays != null && bakDays <= 14, L('ব্যাকআপ নতুন (১৪ দিনের মধ্যে)', 'Recent backup (within 14 days)'), bakDays == null ? L('এখনও ব্যাকআপ হয়নি', 'No backup yet') : L(`শেষ ব্যাকআপ ${bakDays} দিন আগে`, `Last backup ${bakDays} days ago`)],
+    [hasRecovery(), L('রিকভারি কোড বানানো', 'Recovery code made'), L('পিন ভুলে গেলে এটাই ভরসা। বানিয়ে নিন', 'Your only way back if you forget the PIN. Make one')],
+    [m > 0, L('স্বয়ংক্রিয় তালা চালু', 'Auto-lock on'), L('তালা বন্ধ আছে, কেউ ফোন ধরলেই সব দেখতে পাবে', 'Lock is off, anyone holding the phone sees everything')],
+  ], good = checks.filter(c => c[0]).length;
+  const chk = `<div class="card" id="chkCard"><div class="row" style="gap:12px;align-items:center">${ring(good / checks.length, { size: 64, label: `${good}/${checks.length}`, late: good < 3 })}<div><b>${esc(L('নিরাপত্তা চেক-আপ', 'Security check-up'))}</b><small class="mut" style="display:block">${esc(good === checks.length ? L('সব ঠিক আছে', 'All good') : L(`${checks.length - good}টা ঠিক করা দরকার`, `${checks.length - good} to fix`))}</small></div></div>${checks.map(([ok, t, h]) => `<div class="set"><div><b>${esc(t)}</b>${ok ? '' : `<small class="mut">${esc(h)}</small>`}</div><span class="chip ${ok ? 'on' : ''}">${ok ? '✓' : '!'}</span></div>`).join('')}</div>`;
+  const dur = `<div class="set"><div><b>${esc(L('জরুরি (ডিউরেস) কোড', 'Duress code'))}</b><small>${esc(hasDuress() ? L('চালু: এই কোডে খুললে আলাদা নকল প্রোফাইল দেখায়', 'On: unlocking with it shows a separate decoy profile') : L('কেউ জোর করে খুলতে বললে এই কোড দিলে নকল ডেটা দেখাবে, আসল ডেটা লুকানো থাকবে', 'If someone forces you to open the app, this code shows fake data and hides the real data'))}</small></div><button class="btn xs soft" data-act="${hasDuress() ? 'duressOff' : 'duressSet'}">${icon(hasDuress() ? 'trash' : 'key')}</button></div>`;
+  return { title: L('নিরাপত্তা', 'Security'), body: chk + `<div class="card">
     <div class="set" id="bioRow" hidden><div><b>${esc(L('ফিঙ্গারপ্রিন্ট / ফেস দিয়ে খোলা', 'Fingerprint / Face unlock'))}</b><small>${esc(L('পিন সবসময় বিকল্প থাকবে', 'PIN always works too'))}</small></div><button class="sw ${on ? 'on' : ''}" data-act="bioToggle" aria-label="bio"></button></div>
     <div class="set"><div><b>${esc(L('স্বয়ংক্রিয় তালা', 'Auto-lock'))}</b><small>${esc(L('না ব্যবহারে এত পরে তালা পড়বে', 'Locks after being idle'))}</small></div><select data-change="lockMin" style="width:auto">${[[0, L('বন্ধ', 'Off')], [1, L('১ মিনিট', '1 min')], [5, L('৫ মিনিট', '5 min')], [15, L('১৫ মিনিট', '15 min')]].map(([v, t]) => `<option value="${v}" ${m === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
     <div class="set"><div><b>${esc(L('রিকভারি কোড', 'Recovery code'))}</b><small>${esc(hasRecovery() ? L('বানানো আছে', 'Made') : L('বানানো হয়নি · পিন ভুললে ডেটা ফেরত পাবেন না', 'Not made · you could lose data if you forget the PIN'))}</small></div><button class="btn xs soft" data-act="recMake">${esc(hasRecovery() ? L('নতুন', 'Renew') : L('বানান', 'Make'))}</button></div>
     <div class="set"><div><b>${esc(L('পিন বদলান', 'Change PIN'))}</b></div><button class="btn xs soft" data-act="pinChange">${icon('key')}</button></div>
+    ${dur}
     <div class="set"><div><b>${esc(L('সব হিসাব মুছুন', 'Delete all accounts'))}</b><small>${esc(L('আগে রিস্টোর পয়েন্ট রাখা হয়', 'A restore point is kept first'))}</small></div><button class="btn xs soft" style="color:var(--bad)" data-act="deleteAll">${icon('trash')}</button></div></div>
     `, after: () => bioSupported().then(v => { const b = $('#bioRow'); if (b) b.hidden = !v; }) };
 } };
@@ -81,6 +101,14 @@ acts.bioToggle = async el => {
 changes.lockMin = el => { dev.set({ lockMinutes: Number(el.value) }); toast(L('সংরক্ষিত ✓', 'Saved ✓')); };
 acts.recMake = () => sheet(`<form data-submit="recGo"><h3>${esc(L('রিকভারি কোড বানান', 'Make recovery code'))}</h3>${fld(L('এখনকার পিন', 'Current PIN'), '<input name="p" type="password" required>')}<p class="err" id="sErr"></p><button class="btn block" type="submit">${esc(L('বানান', 'Make'))}</button></form>`);
 submits.recGo = async f => { try { const c = await makeRecovery(f.p.value); closeSheet(); setTimeout(() => showCode(c), 300); } catch { $('#sErr').textContent = L('পিন ঠিক নয়', 'Wrong PIN'); } };
+acts.duressSet = () => sheet(`<form data-submit="duressGo"><h3>${esc(L('জরুরি (ডিউরেস) কোড', 'Duress code'))}</h3><p class="mut sm">${esc(L('আসল পিন/পাসওয়ার্ড থেকে আলাদা একটা কোড দিন। লক-স্ক্রিনে এটা দিলে নকল ডেটা সহ আলাদা একটা প্রোফাইল খুলবে, আসল তথ্য দেখা যাবে না। আসল পিনে আবার খুললে সব ঠিক।', 'Pick a code different from your real PIN / password. Typing it on the lock screen opens a separate profile with fake data; the real data stays hidden. Unlock with your real PIN and all is normal.'))}</p>${fld(L('জরুরি কোড', 'Duress code'), '<input name="c" type="password" inputmode="numeric" autocomplete="off" required minlength="4">')}<p class="err" id="duErr"></p><button class="btn block" type="submit">${esc(L('চালু করুন', 'Turn on'))}</button></form>`);
+submits.duressGo = async f => {
+  const c = f.c.value, e = document.getElementById('duErr');
+  if (c.length < 4) { e.textContent = L('কমপক্ষে ৪টা অংক', 'At least 4 characters'); return; }
+  if (await verifyPin(c)) { e.textContent = L('এটা আসল পিনের সাথে একই। অন্য কোড দিন', 'Same as your real PIN. Pick another'); return; }
+  const { addDemo } = await import('../demo.js'); await setDuress(c, addDemo); closeSheet(); toast(L('জরুরি কোড চালু ✓', 'Duress code on ✓')); rerender();
+};
+acts.duressOff = () => { clearDuress(); toast(L('বন্ধ হয়েছে', 'Off')); rerender(); };
 acts.pinChange = () => sheet(`<form data-submit="pinGo"><h3>${esc(L('পিন বদলান', 'Change PIN'))}</h3>${fld(L('এখনকার পিন', 'Current PIN'), '<input name="o" type="password" required>')}${fld(L('নতুন পিন', 'New PIN'), '<input name="n" type="password" autocomplete="new-password" required>')}<p class="err" id="sErr"></p><button class="btn block" type="submit">${esc(L('বদলান', 'Change'))}</button></form>`);
 submits.pinGo = async f => {
   { const bad = secretIssue(f.n.value); if (bad) return void ($('#sErr').textContent = secretMsg(bad)); }

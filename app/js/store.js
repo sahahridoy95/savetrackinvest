@@ -7,7 +7,7 @@
 // ============================================================
 import { mergeBadges } from './badgemerge.js';
 import { db } from './db.js';
-import { deriveKey, encryptJSON, decryptJSON, newSalt, newRecoveryCode, deriveBits, keyFromBits, wrapWithCode, unwrapWithCode } from './crypto.js';
+import { toB64, deriveKey, encryptJSON, decryptJSON, newSalt, newRecoveryCode, deriveBits, keyFromBits, wrapWithCode, unwrapWithCode } from './crypto.js';
 import { PBKDF2_ITER, DEFAULT_SETTINGS } from './config.js';
 import { clone, uid, debounce } from './util.js';
 
@@ -16,7 +16,7 @@ const subs = new Set();
 export const on = fn => { subs.add(fn); return () => subs.delete(fn); };
 export const emit = (ev, d) => subs.forEach(f => { try { f(ev, d); } catch (e) { console.error(e); } });
 
-export const S = { user: null, key: null, pin: null, vault: null, profileId: null };
+export const S = { user: null, key: null, pin: null, vault: null, profileId: null, decoy: false };
 export const ui = {};                           // persisted UI state (route, filters, form draft…)
 
 /* ---------- vault helpers ---------- */
@@ -116,7 +116,11 @@ export function setUi(patch) { Object.assign(ui, patch); writeUi(); }
 export const flushUi = () => writeUi.flush();
 
 /* ---------- records ---------- */
-export const live = coll => Object.values(S.vault[coll]).filter(r => !r.del);
+/* a hidden decoy profile (see enterDecoy): real records are invisible while it is open, and the decoy's records are invisible the rest of the time */
+export const live = coll => {
+  const all = Object.values(S.vault[coll]).filter(r => !r.del), d = S.vault.meta?.settings?.decoyPid; if (!d) return all;
+  return all.filter(r => coll === 'profiles' ? (S.decoy ? r.id === d : r.id !== d) : coll === 'sugg' ? true : S.decoy ? r.profileId === d : r.profileId !== d);
+};
 /* A change must always beat everything this device has already seen (also what came from the other device), even if this phone's or computer's clock is a few minutes behind · otherwise the other device's older-looking edit silently loses the merge and has to be typed again. */
 let hlcVault = null, hlcMax = 0;
 function nextU(prev) {
@@ -237,7 +241,7 @@ export async function verifyPin(pin) {
 export async function logout() {
   await flush(); flushUi();
   await db.del('kv', 'session');
-  S.user = S.key = S.pin = S.vault = S.profileId = null;
+  S.user = S.key = S.pin = S.vault = S.profileId = null; S.decoy = false;
   for (const k of Object.keys(ui)) delete ui[k];
   emit('logout');
 }
@@ -298,7 +302,7 @@ export async function forgetDevice() {
   const id = S.user.id;
   await db.del('users', id); await db.del('kv', 'session'); await db.del('kv', 'rp:' + id);
   try { localStorage.removeItem('bd.ui.' + id); } catch { /* ignore */ }
-  S.user = S.key = S.pin = S.vault = S.profileId = null;
+  S.user = S.key = S.pin = S.vault = S.profileId = null; S.decoy = false;
   emit('logout');
 }
 export const hasAnyUser = async () => (await db.keys('users')).length > 0;
@@ -306,3 +310,21 @@ export const hasAnyUser = async () => (await db.keys('users')).length > 0;
 /** remember (on this device only) whether this user's secret is a numeric PIN or a text password, so the lock screen shows the right key */
 export function noteKind(id, secret) { try { const m = JSON.parse(localStorage.getItem('sti_kind') || '{}'); m[id] = /^\d+$/.test(secret) ? 'pin' : 'pw'; localStorage.setItem('sti_kind', JSON.stringify(m)); } catch { /* ignore */ } }
 export const secretKind = id => { try { return JSON.parse(localStorage.getItem('sti_kind') || '{}')[id] || ''; } catch { return ''; } };
+
+
+/* ---------- duress code: a second secret on the lock screen that opens a decoy profile instead of the real data (kept in settings so it survives sync) ---------- */
+const sha = async t => toB64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+export const hasDuress = () => !!settings().duressH && !S.decoy;
+export async function setDuress(code, addDemo) {
+  const st = settings(), salt = newSalt(); let pid = st.decoyPid;
+  if (!pid) { const rec = put('profiles', { id: newId(), c: Date.now(), name: 'ব্যক্তিগত', lang: 'bn', theme: 'sapphire', mode: 'light', hasTin: true, decoy: true }); pid = rec.id; addDemo?.(pid); }
+  saveSettings({ duressS: salt, duressH: await sha(salt + String(code)), decoyPid: pid });
+}
+export function clearDuress() {
+  const d = settings().decoyPid; if (!d) return;
+  for (const c of ['accounts', 'cards', 'loans']) for (const r of Object.values(S.vault[c])) if (r.profileId === d && !r.del) S.vault[c][r.id] = { id: r.id, del: true, u: Date.now() };
+  if (S.vault.profiles[d]) S.vault.profiles[d] = { id: d, del: true, u: Date.now() };
+  saveSettings({ duressS: null, duressH: null, decoyPid: null });
+}
+export async function isDuress(code) { const st = S.vault?.meta?.settings; return !!(st?.duressH && await sha(st.duressS + String(code)) === st.duressH); }
+export function enterDecoy() { S.decoy = true; S.profileId = settings().decoyPid; }

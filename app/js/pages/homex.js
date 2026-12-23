@@ -1,5 +1,6 @@
 // Extra Home cards: 12-month inflow chart, this-month line, emergency-fund meter, one-time concentration note,
 // year-end summary, "renew several together"; plus receipt/certificate photos per account.
+import { goalRows } from '../smsgoals.js';
 import { settings, saveSettings, put } from '../store.js';
 import { L, fmtMoney, fmtShort, fmtNum, fmtDate } from '../i18n.js';
 import { esc, todayISO, addMonths } from '../util.js';
@@ -49,7 +50,7 @@ export function ladder(v) {
   const k = st.filter(x => v >= x).length - 1;
   const pos = k < 0 ? 8 * v / st[0] : k >= 3 ? 92 : at[k] + (at[k + 1] - at[k]) * (v - st[k]) / (st[k + 1] - st[k]);
   const nx = st.find(x => x > v);
-  return `<div class="card lad"><div class="ladt"><i style="width:${pos.toFixed(1)}%"></i>${st.map((m, i) => `<u class="${v >= m ? 'on' : ''}" style="left:${at[i]}%"><s>${v >= m ? icon('check') : ''}</s><b>${esc(fmtShort(m))}</b></u>`).join('')}<em style="left:${pos.toFixed(1)}%">${esc(L('আপনি', 'You'))}</em></div><p class="ladn">${esc(nx ? L(`পরের ধাপ ${fmtShort(nx)} · আর ${fmtShort(nx - v)} বাকি`, `Next step ${fmtShort(nx)} · ${fmtShort(nx - v)} to go`) : L('সব ধাপ পেরিয়েছেন · অভিনন্দন!', 'Every step cleared · congratulations!'))}</p></div>`;
+  return `<div class="card lad"><div class="ladt"><i style="width:${pos.toFixed(1)}%"></i>${st.map((m, i) => `<u class="${v >= m ? 'on' : ''}" style="left:${at[i]}%"><s>${v >= m ? icon('check') : ''}</s><b>${esc(fmtShort(m))}</b></u>`).join('')}<em style="left:${pos.toFixed(1)}%">${esc(L('আপনি', 'You'))}</em></div><p class="ladn">${esc(nx ? L(`পরের ধাপ ${fmtShort(nx)} · আর ${fmtShort(nx - v)} বাকি`, `Next step ${fmtShort(nx)} · ${fmtShort(nx - v)} to go`) : L('সব ধাপ পেরিয়েছেন · অভিনন্দন!', 'Every step cleared · congratulations!'))}</p>${goalRows()}</div>`;
 }
 /** one-time, gentle: most money sits in one bank · information only */
 export function concNote() {
@@ -110,7 +111,7 @@ export function liquidCard() {
   const tot = hand + mon + lock; if (!(tot > 0)) return '';
   const pc = v => Math.round(v / tot * 100), seg = [['h', hand, L('হাতে আছে', 'In hand')], ['m', mon, L('৩০ দিনে মিলবে', 'Within 30 days')], ['l', lock, L('মেয়াদে আটকা', 'Locked')]];
   const ss = safeSpend(hand);
-  return `${secHead({ ic: 'wallet', title: L('টাকা কতটা হাতের কাছে', 'How reachable is it') })}<div class="card liq"><div class="liqb">${seg.filter(x => x[1] > 0).map(x => `<i class="${x[0]}" style="flex:${x[1]}"></i>`).join('')}</div>${seg.map(x => `<div class="liqr"><span class="lk ${x[0]}"></span><span class="ln">${esc(x[2])}</span><b>${unitNum(x[1])}</b><em>${esc(fmtNum(pc(x[1])))}%</em></div>`).join('')}</div>${ss.out > 0 ? `<p class="mut sm" style="margin:8px 0 0">${esc(L('আগামী ৩০ দিনে যাবে ', 'Going out in 30 days '))}<b>${esc(fmtMoney(Math.round(ss.out)))}</b> · ${esc(L('নিরাপদে খরচ করা যায় ≈ ', 'Safe to spend ≈ '))}<b>${esc(fmtMoney(Math.round(ss.safe)))}</b></p>` : ''}${ss.out > 0 && hand > 0 ? `<p class="mut sm" style="margin:6px 0 0">${esc(L('হাতের টাকায় আগামী খরচ চলবে ≈ ', 'Cash in hand covers upcoming payments for ≈ '))}<b>${esc(fmtNum(Math.min(99, Math.round(hand / ss.out * 10) / 10)))}</b> ${esc(L('মাস', 'months'))}</p>` : ''}<button class="btn soft xs" style="margin-top:10px" data-act="go" data-to="need">${icon('coin')} ${esc(L('টাকা লাগবে?', 'Need money?'))}</button></div>`;
+  return `${secHead({ ic: 'wallet', title: L('টাকা কতটা হাতের কাছে', 'How reachable is it') })}<div class="card liq"><div class="liqb">${seg.filter(x => x[1] > 0).map(x => `<i class="${x[0]}" style="flex:${x[1]}"></i>`).join('')}</div>${seg.map(x => `<div class="liqr"><span class="lk ${x[0]}"></span><span class="ln">${esc(x[2])}</span><b>${unitNum(x[1])}</b><em>${esc(fmtNum(pc(x[1])))}%</em></div>`).join('')}</div>${ss.out > 0 ? `<p class="mut sm" style="margin:8px 0 0">${esc(L('আগামী ৩০ দিনে যাবে ', 'Going out in 30 days '))}<b>${esc(fmtMoney(ss.out))}</b> · ${esc(L('নিরাপদে খরচ করা যায় ≈ ', 'Safe to spend ≈ '))}<b>${esc(fmtMoney(ss.safe))}</b></p>` : ''}${ss.out > 0 && hand > 0 ? `<p class="mut sm" style="margin:6px 0 0">${esc(L('হাতের টাকায় আগামী খরচ চলবে ≈ ', 'Cash in hand covers upcoming payments for ≈ '))}<b>${esc(fmtNum(Math.min(99, Math.round(hand / ss.out * 10) / 10)))}</b> ${esc(L('মাস', 'months'))}</p>` : ''}<button class="btn soft xs" style="margin-top:10px" data-act="go" data-to="need">${icon('coin')} ${esc(L('টাকা লাগবে?', 'Need money?'))}</button></div>`;
 }
 
 /** debt pressure: total owed against everything owned, three plain zones */

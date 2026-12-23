@@ -56,9 +56,10 @@ submits.smsSave = f => {
 /* ---------- savings goals (name, target, saved so far, optional date) ---------- */
 export const goals = () => settings().goals || [];
 const gid = () => Math.random().toString(36).slice(2, 8);
-export function goalCard() {
+/* goals live INSIDE the wealth ladder card now (one place, no separate goal card) */
+export function goalRows() {
   const g = goals(); if (!g.length) return '';
-  return `<div class="card"><b>${esc(L('আমার লক্ষ্য', 'My goals'))}</b>${g.map(x => { const p = Math.min(100, Math.round((Number(x.saved) || 0) / (Number(x.target) || 1) * 100)); return `<button class="set" style="width:100%;border:0;background:none;cursor:pointer;color:inherit;text-align:left;display:block" data-act="goalOpen" data-id="${esc(x.id)}"><div class="row" style="justify-content:space-between"><span>${esc(x.name)}</span><b>${fmtNum(p)}%</b></div><div style="height:8px;border-radius:6px;background:var(--soft);overflow:hidden;margin-top:4px"><i style="display:block;height:100%;width:${p}%;background:var(--ac)"></i></div><small class="mut">${esc(fmtMoney(x.saved || 0))} / ${esc(fmtMoney(x.target))}${x.by ? ' · ' + esc(fmtDate(x.by)) : ''}</small></button>`; }).join('')}<button class="btn xs soft" data-act="goalOpen" data-id="">${icon('plus')} ${esc(L('নতুন লক্ষ্য', 'New goal'))}</button></div>`;
+  return `<div class="lgoals"><b>${esc(L('আমার লক্ষ্য', 'My goals'))}</b>${g.map(x => { const p = Math.min(100, Math.round((Number(x.saved) || 0) / (Number(x.target) || 1) * 100)); return `<button class="set" style="width:100%;border:0;background:none;cursor:pointer;color:inherit;text-align:left;display:block" data-act="goalOpen" data-id="${esc(x.id)}"><div class="row" style="justify-content:space-between"><span>${esc(x.name)}</span><b>${fmtNum(p)}%</b></div><div style="height:8px;border-radius:6px;background:var(--soft);overflow:hidden;margin-top:4px"><i style="display:block;height:100%;width:${p}%;background:var(--ac)"></i></div><small class="mut">${esc(fmtMoney(x.saved || 0))} / ${esc(fmtMoney(x.target))}${x.by ? ' · ' + esc(fmtDate(x.by)) : ''}</small></button>`; }).join('')}<button class="btn xs soft" data-act="goalOpen" data-id="">${icon('plus')} ${esc(L('নতুন লক্ষ্য', 'New goal'))}</button></div>`;
 }
 acts.goalOpen = el => {
   const x = goals().find(y => y.id === el.dataset.id) || {};
