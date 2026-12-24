@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.9.3
+- Balance: net-rate ranking (top 5) and monthly net dividends. Home: frequent accounts (local open counter), season art; Today card now includes overdue items (matches the dock badge).
+- Long-press on Assets/Liabilities dock tabs lists accounts; account header carries the type colour with a card-to-detail view transition; maturity compare shows from 30 days before.
+- CI runs the layout check.
+
 ## 3.9.2
 - New `insights.js` on the balance page: change since month-end by type, risk split, interest by source, shareable year image (canvas).
 - Loan simulator: lump-sum comparison (shorter term vs lower EMI). Goals: monthly amount needed by the target date.

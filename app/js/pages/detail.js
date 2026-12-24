@@ -3,7 +3,7 @@ import { confirmInst, unconfirmInst, openDone } from '../inst.js';
 import { monthHeads, loanBar, navArrows, rateStep } from '../sharedbits.js';
 import { xCard } from '../extrafields.js';
 import { photoBtn } from '../smsgoals.js';
-import { profiles, put, remove, undoRemove, settings } from '../store.js';
+import { S, profiles, put, remove, undoRemove, settings } from '../store.js';
 import { emo } from '../faces.js';
 import { L, fmtMoney, fmtDate, fmtNum, fmtPct, fmtTerm, typeName } from '../i18n.js';
 import { esc, todayISO, addDays, parseNum, normDigits, isISO, setHtml, diffDays } from '../util.js';
@@ -38,12 +38,14 @@ const reconRow = a => {
 };
 acts.reconNow = el => { const x = find(el.dataset.id); if (!x) return; put('accounts', { ...x.a, reconAt: todayISO() }); toast(L('মিলানোর তারিখ লেখা হলো ✓', 'Match date saved ✓')); rerender(); };
 /* matured: what the same money earns elsewhere, at a rate the user types (no bank rates are guessed) */
+let lastSeen = '';
 acts.matCompare = el => { const x = find(el.dataset.id); if (!x) return; const base = x.r.net || x.r.value || 0;
   sheet(`<h3>${esc(L('মেয়াদ শেষে কোথায় রাখবেন?', 'Where to keep it at maturity?'))}</h3><p class="mut sm">${esc(L('অন্য কোথাও কত হার পাচ্ছেন লিখুন। ১ বছরে কত বাড়ত তার তুলনা দেখুন (১০% কর ধরা হয়েছে, আন্দাজ)।', 'Type the rate offered elsewhere. See what one year would add (10% tax assumed, an estimate).'))}</p>${kv(L('হাতে পাবেন', 'You receive'), esc(fmtMoney(base)), 'tot')}${fld(L('একই শর্তে নবায়নের হার %', 'Renewal rate % (same terms)'), `<input id="mcA" type="number" inputmode="decimal" step="0.01" value="${esc(String(x.r.rate || ''))}" data-input="matCmp" data-base="${base}">`)}${fld(L('অন্য জায়গার হার %', 'Rate elsewhere %'), `<input id="mcB" type="number" inputmode="decimal" step="0.01" data-input="matCmp" data-base="${base}">`)}<div id="mcOut"></div>`); };
 inputs.matCmp = el => { const base = Number(el.dataset.base) || 0, a = Number(document.getElementById('mcA')?.value) || 0, b = Number(document.getElementById('mcB')?.value) || 0, g = r => base * r / 100 * 0.9;
   const o = document.getElementById('mcOut'); if (!o) return; setHtml(o, `${kv(L('নবায়নে ১ বছরে বাড়বে', 'Renew: one year adds'), esc(fmtMoney(g(a))))}${kv(L('অন্য জায়গায় ১ বছরে বাড়বে', 'Elsewhere: one year adds'), esc(fmtMoney(g(b))))}${kv(L('পার্থক্য', 'Difference'), esc((g(b) - g(a) < 0 ? '−' : '+') + fmtMoney(Math.abs(g(b) - g(a)))), 'tot')}`); finishMoney(o); };
 export function html(id) {
   const x = find(id);
+  if (x && !S.decoy && lastSeen !== id) { lastSeen = id; const d = dev.get(), seen = { ...(d.seen || {}) }; seen[id] = (seen[id] || 0) + 1; dev.set({ seen }); }
   if (!x) return { title: '', body: `<div class="card empty">${emo('sad', 104)}<h3>${esc(L('হিসাবটি পাওয়া যায়নি', 'Account not found'))}</h3><button class="btn" data-act="go" data-to="accounts">${esc(L('হিসাবে ফিরুন', 'Back to accounts'))}</button></div>` };
   if (x.a.type === 'mfund' || x.a.type === 'share') return fundDetail(x);
   if (x.a.type === 'prizebond') return bondDetail(x);
@@ -51,9 +53,10 @@ export function html(id) {
   const { a, r } = x, n = nowOf(x), p = r.prog, closed = a.status === 'closed', [, col] = typeUI(a.type), today = todayISO();
   const pct = p?.pct, late = p?.overdue > 0;
   const cp = completeness(a), cpCard = !closed && cp.pct < 100 ? `<section class="card cpl">${ring(cp.pct / 100, { size: 48 })}<div><b>${esc(L(`তথ্য ${fmtNum(cp.pct)}% সম্পূর্ণ`, `Details ${cp.pct}% complete`))}</b><small class="mut">${esc(L('বাকি: ', 'Missing: ') + cp.missing.join(', '))}</small></div><button class="btn xs soft" data-act="go" data-to="edit/${esc(a.id)}">${esc(L('যোগ করুন', 'Add'))}</button></section>` : '';
-  const head = `<div class="dhead">${headBadge(a)}<div style="min-width:0"><h2>${esc(accTitle(a))}${nameEditBtn(a)}</h2><div class="ac">${esc([bankShort(a.bank), a.branch].filter(Boolean).join(' · '))}${a.accNo ? ` · ${noBtn(a)}` : ''}</div></div></div>`;
+  const head = `<div class="dhead" style="--tc:${typeUI(a.type)[1]}">${headBadge(a)}<div style="min-width:0"><h2>${esc(accTitle(a))}${nameEditBtn(a)}</h2><div class="ac">${esc([bankShort(a.bank), a.branch].filter(Boolean).join(' · '))}${a.accNo ? ` · ${noBtn(a)}` : ''}</div></div></div>`;
   const NOREN = ['mis', 'dps', 'double', 'triple'].includes(a.type);   // these cannot auto-renew: at maturity they are broken and opened again
-  const quick = r.matured && !closed ? `<button class="btn xs soft" style="margin:10px 8px 0 0" data-act="matCompare" data-id="${esc(a.id)}">${icon('trend')} ${esc(L('কোথায় রাখবেন?', 'Where to keep it?'))}</button>` + (NOREN ? `<button class="btn xs" style="margin-top:10px" data-act="closeNew" data-id="${esc(a.id)}">${icon('split')} ${esc(L('মেয়াদ শেষ · ভেঙে নতুন করে খুলুন', 'Matured · close and open a new one'))}</button>` : `<button class="btn xs" style="margin-top:10px" data-act="renewQuick" data-id="${esc(a.id)}">${icon('refresh')} ${esc(L('একই শর্তে নবায়ন (এক ট্যাপ)', 'Renew on same terms (one tap)'))}</button>`) : '';
+  const near = !r.matured && r.maturity && diffDays(today, r.maturity) >= 0 && diffDays(today, r.maturity) <= 30;
+  const quick = (r.matured || near) && !closed ? `<button class="btn xs soft" style="margin:10px 8px 0 0" data-act="matCompare" data-id="${esc(a.id)}">${icon('trend')} ${esc(L('কোথায় রাখবেন?', 'Where to keep it?'))}</button>` + (r.matured && NOREN ? `<button class="btn xs" style="margin-top:10px" data-act="closeNew" data-id="${esc(a.id)}">${icon('split')} ${esc(L('মেয়াদ শেষ · ভেঙে নতুন করে খুলুন', 'Matured · close and open a new one'))}</button>` : `<button class="btn xs" style="margin-top:10px" data-act="renewQuick" data-id="${esc(a.id)}">${icon('refresh')} ${esc(L('একই শর্তে নবায়ন (এক ট্যাপ)', 'Renew on same terms (one tap)'))}</button>`) : '';
   const state = closed ? `${stampMark('closed')} <span class="badge">${esc(L('বন্ধ · ', 'Closed · '))}${esc(fmtDate(a.closedAt))}</span>` : r.matured ? `${stampMark('matured')} <span class="badge bad">${esc(L('মেয়াদ শেষ · নবায়ন বা বন্ধ করুন', 'Matured · renew or close'))}</span>` : late ? `<span class="badge bad">${esc(L('কিস্তি বাকি আছে', 'Instalment overdue'))}</span>` : '';
   const left = r.kind === 'inst' && p ? L(`${fmtNum(p.done)} / ${fmtNum(p.total)} কিস্তি জমা`, `${fmtNum(p.done)} / ${fmtNum(p.total)} paid`) : pct != null ? L(`${fmtNum(Math.round(pct * 100))}% সময় পার`, `${fmtNum(Math.round(pct * 100))}% of the term`) : '';
   const rh = (a.rateHist || []).slice().sort((x, y) => x.from.localeCompare(y.from)), rateCard = a.type === 'loan' && !closed ? `<section class="card"><div class="rtop"><div class="chv"><b>${esc(fmtPct(rh.length ? rh[rh.length - 1].rate : a.rate))}</b><small>${esc(L('এখনকার সুদের হার (ভাসমান হারের ইতিহাস)', 'Current rate (floating-rate history)'))}</small></div><div class="rbtn"><button class="btn xs soft" data-act="rateChg" data-id="${esc(a.id)}">${icon('edit')} ${esc(L('হার বদল', 'Rate change'))}</button>${rh.length ? `<button class="btn xs soft" data-act="rateUndo" data-id="${esc(a.id)}">${icon('refresh')} ${esc(L('শেষটি সরান', 'Undo last'))}</button>` : ''}</div></div>${rh.length ? `<div class="mut sm" style="margin:6px 0">${esc(L('শুরুতে ', 'Start ') + fmtPct(a.rate))}${rh.map(h => ` → ${esc(fmtDate(h.from))}: ${esc(fmtPct(h.rate))}`).join('')}</div>${rateStep(a)}` : ''}</section>` : '';

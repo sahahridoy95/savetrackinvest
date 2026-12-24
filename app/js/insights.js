@@ -1,8 +1,8 @@
 // Balance-sheet insights: risk split, what moved the money, where interest came from, a shareable year card. All computed on this phone.
-import { L, fmtMoney, fmtNum, typeName } from './i18n.js';
+import { L, fmtMoney, fmtNum, fmtDate, typeName } from './i18n.js';
 import { esc, todayISO } from './util.js';
 import { icon, acts, toast } from './ui.js';
-import { activeRows, rows, typeUI, nowOf, LIAB_TYPES } from './data.js';
+import { activeRows, rows, accTitle, bankShort, typeUI, nowOf, LIAB_TYPES } from './data.js';
 import { settings } from './store.js';
 import { analyze, assignSanchayaRates, fyOf } from './calc.js';
 import { fyReport } from './ledger.js';
@@ -33,6 +33,19 @@ export function changeCard() {
 }
 
 const yearData = () => { const st = settings(), today = todayISO(), sm = st.fyStartMonth || 7; return fyReport(rows(), fyOf(today, sm), st, today); };
+export function rankCard() {
+  const list = assets().filter(x => !x.r.market && !x.r.matured && x.r.rate > 0).map(x => ({ x, v: x.r.rate * (1 - (x.r.taxRate || 0) / 100) })).sort((a, b) => b.v - a.v);
+  if (list.length < 2) return '';
+  return card(L('কোন হিসাব বেশি দিচ্ছে (কর বাদে বার্ষিক হার)', 'Which pays most (yearly rate after tax)'), list.slice(0, 5).map(({ x, v }, i) => `<button class="rank" data-act="go" data-to="a/${esc(x.a.id)}"><i>${esc(fmtNum(i + 1))}</i><span>${esc([accTitle(x.a), bankShort(x.a.bank)].filter(Boolean).join(' · '))}</span><b>${esc(fmtNum(Math.round(v * 100) / 100))}%</b></button>`).join(''));
+}
+export function dividendCard() {
+  const by = {};
+  for (const x of rows()) for (const d of x.a.divs || []) if (d.d && d.mode !== 'cip') by[d.d.slice(0, 7)] = (by[d.d.slice(0, 7)] || 0) + (Number(d.amt) || 0) - (Number(d.tax) || 0);
+  const keys = Object.keys(by).sort().reverse().slice(0, 12);
+  if (!keys.length) return '';
+  const mx = Math.max(...keys.map(k => by[k]), 1);
+  return card(L('লভ্যাংশ-পঞ্জি (নিট)', 'Dividend calendar (net)'), keys.map(k => `<div class="dvr"><span>${esc(fmtDate(k + '-01').replace(/^\S+\s/, ''))}</span><i><u style="width:${Math.max(4, Math.round(by[k] / mx * 100))}%"></u></i><b>${esc(fmtMoney(by[k]))}</b></div>`).join(''));
+}
 export function interestCard() {
   const rep = yearData(), by = {};
   for (const l of rep.list || []) { const v = l.events.filter(e => e.status === 'done').reduce((q, e) => q + (e.interest || 0), 0); if (v > 0) by[l.a.type] = (by[l.a.type] || 0) + v; }

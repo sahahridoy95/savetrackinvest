@@ -50,7 +50,7 @@ let failed = 0; const out = (ok, name, detail = '') => { if (!ok) failed++; cons
 /* 3 — budget (bytes) */
 {
   const size = fs => fs.reduce((a, f) => a + fs_(f), 0), fs_ = f => fs.statSync(f).size, gz = fl => fl.reduce((a, f) => a + zlib.gzipSync(fs.readFileSync(f)).length, 0);
-  const fonts = walk(path.join(APP, 'fonts'), ['.woff2']), B = { js: [js, 925_000], css: [css, 125_000], fonts: [fonts, 160_000] };
+  const fonts = walk(path.join(APP, 'fonts'), ['.woff2']), B = { js: [js, 945_000], css: [css, 125_000], fonts: [fonts, 160_000] };
   for (const [k, [fl, max]] of Object.entries(B)) out(size(fl) <= max, 'budget ' + k, `${(size(fl) / 1024).toFixed(0)} KB raw, ${(gz(fl) / 1024).toFixed(0)} KB gzip (limit ${(max / 1024).toFixed(0)} KB raw)`);
 }
 

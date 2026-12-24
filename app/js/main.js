@@ -8,7 +8,7 @@ import { persist } from './db.js';
 import { dev } from './device.js';
 import { setLang, L, fmtMoney, setHide, isHidden, fmtNum } from './i18n.js';
 import { esc, setHtml } from './util.js';
-import { moveLegacyFunds, alerts } from './data.js';
+import { moveLegacyFunds, alerts, activeRows, nowOf, accTitle, bankShort, LIAB_TYPES } from './data.js';
 import { sheet, $, acts, inputs, changes, submits, icon, LOGO, toast, countUp, finishMoney, closeSheet } from './ui.js';
 import { setBrandOverrides } from './brand.js';
 import { setHolidays } from './holidays.js';
@@ -73,6 +73,16 @@ let depth = history.state?.n || 0; // in-app steps taken, so Back can return to 
 const scrollMem = new Map(), openMem = new Map();
 const saveView = () => { try { if (!lastKey) return; scrollMem.set(lastKey, window.scrollY); openMem.set(lastKey, [...document.querySelectorAll('main details')].map(d => d.open)); } catch { /* ignore */ } };
 /* page changes cross-fade where the browser can (View Transitions); elsewhere they simply switch */
+/* press and hold Assets / Debts in the bottom bar: a quick look at the biggest accounts, one tap to open */
+document.addEventListener('contextmenu', e => {
+  const t = e.target.closest?.('.dock .t[data-to]'); if (!t || !['assets', 'liabs'].includes(t.dataset.to)) return; e.preventDefault();
+  const debt = t.dataset.to === 'liabs', list = activeRows().filter(x => LIAB_TYPES.includes(x.a.type) === debt).map(x => ({ x, v: nowOf(x).value })).sort((a, b) => b.v - a.v).slice(0, 6);
+  if (!list.length) return;
+  sheet(`<h3>${esc(debt ? L('বড় দায়গুলো', 'Biggest debts') : L('বড় হিসাবগুলো', 'Biggest accounts'))}</h3>${list.map(({ x, v }) => `<button class="rank" data-act="peekGo" data-id="${esc(x.a.id)}"><span>${esc([accTitle(x.a), bankShort(x.a.bank)].filter(Boolean).join(' · '))}</span><b>${esc(fmtMoney(v))}</b></button>`).join('')}`);
+});
+acts.peekGo = el => { closeSheet(); go('a/' + el.dataset.id); };
+/* the tapped account card grows into the detail header */
+document.addEventListener('click', e => { const c = e.target.closest?.('.acc.crw'); if (c) c.style.viewTransitionName = 'acard'; }, true);
 const vt = fn => (document.startViewTransition && document.documentElement.dataset.motion === 'on' ? document.startViewTransition(fn) : fn());
 export const go = (path, { replace = false } = {}) => { saveView(); const [pn, pid] = path.split('/'); PAGES[pn]?.enter?.(pn, decodeURIComponent(pid || '')); const h = '#/' + path; if (replace) history.replaceState({ n: depth }, '', h); else if (location.hash !== h) history.pushState({ n: ++depth }, '', h); vt(() => { render(); window.scrollTo(0, 0); }); };
 export const back = (to) => (depth > 0 ? history.back() : go(to || 'home', { replace: true }));

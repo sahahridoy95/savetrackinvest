@@ -10,7 +10,7 @@ import { GROUPS, activeRows, loanRows, nowOf, profile, typeUI } from '../data.js
 import { ring } from '../ui.js';
 import { mineP } from './people.js';
 import './accounts.js';
-import { riskCard, changeCard, interestCard, yearBtn } from '../insights.js';
+import { riskCard, changeCard, interestCard, rankCard, dividendCard, yearBtn } from '../insights.js';
 import { balance, back } from '../loancalc.js';
 import { outstanding, available } from '../cardcalc.js';
 import { go } from '../main.js';
@@ -100,5 +100,5 @@ export const Balance = { html() {
   const beam = `<section class="card bsh"><div class="bcol"><div class="bbar ok" style="height:${pc(A)}%"></div><b>${esc(fmtMoney(A))}</b><small>${esc(L('সম্পদ', 'Assets'))}</small></div><div class="bmid">${ring(A ? Math.min(1, D / A) : 1, { size: 72, late: D > A, label: A ? fmtNum(Math.round(D / A * 100)) + '%' : '—' })}<small>${esc(L('দায়/সম্পদ', 'owed / owned'))}</small></div><div class="bcol"><div class="bbar bad" style="height:${pc(D)}%"></div><b>${esc(fmtMoney(D))}</b><small>${esc(L('দায়', 'Liabilities'))}</small></div></section>`;
   const aList = items.sort((a, b) => b.v - a.v).map(i => `<div class="kv"><span><i class="sq" style="background:${i.c}"></i>${esc(i.name)}</span><b>${esc(fmtMoney(i.v))} · ${esc(fmtNum(Math.round(i.v / (A || 1) * 100)))}%</b></div>`).join('');
   const dList = lp.parts.map(p => `<div class="kv"><span><i class="sq" style="background:${p.col}"></i>${esc(L(p.bn, p.en))}</span><b>${esc(fmtMoney(p.v))}</b></div>`).join('');
-  return { title: L('ব্যালান্স শিট', 'Balance sheet'), body: hero + beam + changeCard() + riskCard(lent) + interestCard() + yearBtn() + `<section class="card"><h3>${esc(L('সম্পদ ধরন অনুযায়ী', 'Assets by type'))}</h3>${treemap(items)}${aList}</section>` + (D ? `<section class="card"><h3>${esc(L('দায়', 'Liabilities'))}</h3>${dList}</section>` : '') };
+  return { title: L('ব্যালান্স শিট', 'Balance sheet'), body: hero + beam + changeCard() + riskCard(lent) + interestCard() + rankCard() + dividendCard() + yearBtn() + `<section class="card"><h3>${esc(L('সম্পদ ধরন অনুযায়ী', 'Assets by type'))}</h3>${treemap(items)}${aList}</section>` + (D ? `<section class="card"><h3>${esc(L('দায়', 'Liabilities'))}</h3>${dList}</section>` : '') };
 } };

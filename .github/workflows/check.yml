@@ -11,3 +11,5 @@ jobs:
       - run: node --test tests/*.test.mjs
       - run: node tools/stamp.mjs
       - run: node tools/audit.mjs
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: NODE_PATH=$PWD/node_modules node tools/layout-check.mjs | tee /tmp/layout.txt && grep -q "all clean" /tmp/layout.txt
