@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.9.1
+- Dock: active label stacks under the icon (no clipping). Goals + SMS paste moved from Settings to the add page (`addShortcuts`); Data check row removed from Menu.
+- Spacing: adjacent card rule in `overrides`; paper tables compact under 480px; `.ent h4 small` block; `.mb.two` renamed `.mb.lbl2` (clashed with `.today>.two`).
+- New: maturity ladder (home schedule tab), last-5-opens log (local, in check-up), weather skeleton, hero stack shadow, ticket divider on reminders.
+
 ## 3.9.0
 - Money: `fmtMoney` always 2 decimals; `finishMoney` wraps paisa in `.ps` (small, light) in every text node; countUp ends exact.
 - New Balance page (`#/balance`): net, assets vs liabilities beam, type treemap, lists. Archive rewritten as a file drawer with year tabs.

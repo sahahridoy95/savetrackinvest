@@ -384,3 +384,29 @@ hr{border:0;border-top:1px solid var(--line);margin:var(--s3) 0}
 .tour{text-align:center;padding:var(--s3) 0}.tour h3{margin:var(--s3) 0 6px}
 .tdots{display:flex;gap:6px;justify-content:center;margin:var(--s3) 0}.tdots i{width:8px;height:8px;border-radius:4px;background:var(--soft)}.tdots i.on{width:22px;background:var(--ac)}
 @layer components{.card.urg{border-inline-start:4px solid var(--bad)}}
+@layer overrides{
+.dock .t{flex-direction:column;gap:1px;padding:0 4px}
+.dock .t.on span{display:block;font-size:.64rem;line-height:1.1;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.dock .t.on{border-radius:22px}
+}
+@layer overrides{
+.ent h4 small{display:block;font-weight:500;color:var(--mut);margin-top:2px}
+.paper .meta{display:flex;flex-wrap:wrap;gap:4px 16px}
+.paper .tw table{table-layout:auto;min-width:0}
+@media (max-width:480px){.paper th,.paper td{padding:6px 4px;font-size:.78rem}.paper td.n,.paper th.n{white-space:normal;overflow-wrap:anywhere}}
+}
+@layer overrides{
+/* one rhythm: neighbouring cards never touch */
+.gcd+.gcd,.acc+.acc,.card+.card,.card+.gcd,.gcd+.card,.card+.acc,.acc+.card,.hero+.card,.hero+.gcd,.today+.card{margin-top:var(--s3)}
+#accList>.acc+.acc{margin-top:var(--s3)}
+}
+@layer components{
+.mlad{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;align-items:end;padding:var(--s3) var(--s2)}
+.mlad .mc{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-width:0;height:104px;position:relative}
+.mlad i{display:block;width:70%;border-radius:4px;background:var(--soft)}.mlad .on i{background:var(--ac)}
+.mlad small{font-size:.56rem;color:var(--mut);white-space:nowrap}.mlad em{position:absolute;top:0;font-style:normal;font-size:.56rem;font-weight:700;color:var(--ink);white-space:nowrap}
+}
+@layer overrides{
+.today{margin-bottom:var(--s5);box-shadow:0 9px 0 -4px var(--hero2),0 17px 0 -9px var(--hero1),var(--sh1)}
+.todo>.dial,.todo>.dl{padding-right:var(--s3);margin-right:2px;border-right:2px dashed var(--line);box-sizing:content-box}
+}

@@ -40,7 +40,7 @@ export function mileBar(x, late) {
   const row = []; const end = [-9, -9];
   m.marks.forEach((k, i) => { const w = Math.max(0.1, String(k.label).length * 0.03), half = w / 2; let r = end[0] <= k.at - half ? 0 : end[1] <= k.at - half ? 1 : (end[0] <= end[1] ? 0 : 1); row[i] = r; end[r] = k.at + half; });
   const two = row.includes(1);
-  return `<div class="mb${late ? ' late' : ''}${two ? ' two' : ''}" data-hit="${m.hit}" data-id="${esc(x.a.id)}"><div class="mbt"><i style="width:${pc}%"></i>${m.marks.map((k, i) => `<u class="${k.done ? 'on' : ''}${row[i] ? ' lo' : ''}" style="left:${(k.at * 100).toFixed(2)}%"><s></s><b>${esc(k.label)}</b></u>`).join('')}</div><p class="mn">${esc(m.next)}</p></div>`;
+  return `<div class="mb${late ? ' late' : ''}${two ? ' lbl2' : ''}" data-hit="${m.hit}" data-id="${esc(x.a.id)}"><div class="mbt"><i style="width:${pc}%"></i>${m.marks.map((k, i) => `<u class="${k.done ? 'on' : ''}${row[i] ? ' lo' : ''}" style="left:${(k.at * 100).toFixed(2)}%"><s></s><b>${esc(k.label)}</b></u>`).join('')}</div><p class="mn">${esc(m.next)}</p></div>`;
 }
 
 /* tiny confetti the first time a new mark is reached on this device (follows the animations switch) */
