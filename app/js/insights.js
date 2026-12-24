@@ -1,0 +1,62 @@
+// Balance-sheet insights: risk split, what moved the money, where interest came from, a shareable year card. All computed on this phone.
+import { L, fmtMoney, fmtNum, typeName } from './i18n.js';
+import { esc, todayISO } from './util.js';
+import { icon, acts, toast } from './ui.js';
+import { activeRows, rows, typeUI, nowOf, LIAB_TYPES } from './data.js';
+import { settings } from './store.js';
+import { analyze, assignSanchayaRates, fyOf } from './calc.js';
+import { fyReport } from './ledger.js';
+
+const assets = () => activeRows().filter(x => !LIAB_TYPES.includes(x.a.type));
+const bar = parts => { const sum = parts.reduce((q, p) => q + p.v, 0) || 1; return `<div class="sbar">${parts.filter(p => p.v > 0).map(p => `<i style="width:${(p.v / sum * 100).toFixed(2)}%;background:${p.c}"></i>`).join('')}</div>${parts.filter(p => p.v > 0).map(p => `<div class="kv"><span><i class="sq" style="background:${p.c}"></i>${esc(p.name)}</span><b>${esc(fmtMoney(p.v))} · ${esc(fmtNum(Math.round(p.v / sum * 100)))}%</b></div>`).join('')}`; };
+const card = (title, body) => `<section class="card"><h3>${esc(title)}</h3>${body}</section>`;
+
+export function riskCard(lent) {
+  let safe = 0, market = 0;
+  for (const x of assets()) { const v = nowOf(x).value; if (x.r.market) market += v; else safe += v; }
+  if (safe + market + lent <= 0) return '';
+  return card(L('ঝুঁকি-মিটার', 'Risk meter'), bar([{ v: safe, name: L('নিশ্চিত (ব্যাংক, সঞ্চয়পত্র, বন্ড)', 'Steady (bank, certificates, bonds)'), c: 'var(--ok)' }, { v: market, name: L('বাজার-দরে ওঠানামা', 'Moves with the market'), c: 'var(--warn)' }, { v: lent, name: L('মানুষের কাছে (ফেরত অনিশ্চিত)', 'With people (not guaranteed)'), c: 'var(--bad)' }]));
+}
+
+export function changeCard() {
+  const today = todayISO(), prev = new Date(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, 0)).toISOString().slice(0, 10);
+  const list = assets(), accs = list.map(x => x.a), st = settings(), sRates = assignSanchayaRates(accs, st), by = {};
+  for (const x of list) {
+    let before = 0;
+    if ((x.a.start || '9999') <= prev) { try { before = nowOf({ a: x.a, r: analyze(x.a, { settings: st, today: prev, sRates, sAccs: accs }) }).value; } catch { continue; } }
+    by[x.a.type] = (by[x.a.type] || 0) + nowOf(x).value - before;
+  }
+  const rows = Object.entries(by).filter(([, v]) => Math.abs(v) >= 1).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+  if (!rows.length) return '';
+  const total = rows.reduce((q, [, v]) => q + v, 0), sign = v => (v > 0 ? '+ ' : '− ') + fmtMoney(Math.abs(v));
+  return card(L('গত মাস শেষের পর সম্পদ কেন বদলাল', 'What changed since last month-end'), `<div class="kv"><span>${esc(L('মোট', 'Total'))}</span><b>${esc(sign(total))}</b></div>${rows.slice(0, 5).map(([t, v]) => `<div class="kv"><span><i class="sq" style="background:${typeUI(t)[1]}"></i>${esc(typeName(t))}</span><b class="${v > 0 ? 'up' : 'dn'}">${esc(sign(v))}</b></div>`).join('')}`);
+}
+
+const yearData = () => { const st = settings(), today = todayISO(), sm = st.fyStartMonth || 7; return fyReport(rows(), fyOf(today, sm), st, today); };
+export function interestCard() {
+  const rep = yearData(), by = {};
+  for (const l of rep.list || []) { const v = l.events.filter(e => e.status === 'done').reduce((q, e) => q + (e.interest || 0), 0); if (v > 0) by[l.a.type] = (by[l.a.type] || 0) + v; }
+  const parts = Object.entries(by).map(([t, v]) => ({ v, name: typeName(t), c: typeUI(t)[1] })).sort((a, b) => b.v - a.v);
+  if (!parts.length) return '';
+  return card(L('এই কর-বছরে সুদ কোথা থেকে এল', 'Interest this tax year, by source'), bar(parts) + `<div class="kv"><span>${esc(L('কাটা কর ও শুল্ক', 'Tax and duty deducted'))}</span><b>${esc(fmtMoney(rep.done.tax + rep.done.excise))}</b></div><div class="kv"><span>${esc(L('হাতে থাকল', 'Kept'))}</span><b>${esc(fmtMoney(rep.done.net))}</b></div>`);
+}
+
+export const yearBtn = () => `<div class="ybtns"><button class="btn soft" data-act="yearCard" data-hide="0">${icon('share')} ${esc(L('আমার বছর (ছবি)', 'My year (image)'))}</button><button class="btn soft" data-act="yearCard" data-hide="1">${icon('eyeoff')} ${esc(L('অঙ্ক ছাড়া', 'Without amounts'))}</button></div>`;
+
+acts.yearCard = el => {
+  const hide = el.dataset.hide === '1', rep = yearData(), list = assets(), worth = list.reduce((q, x) => q + nowOf(x).value, 0);
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const g = c.getContext('2d');
+  const css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue(n).trim();
+  const gr = g.createLinearGradient(0, 0, 1080, 1350); gr.addColorStop(0, col('--hero1') || '#14315c'); gr.addColorStop(1, col('--hero2') || '#0b1f3f'); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1350);
+  const txt = (s, y, size, weight = 700, alpha = 1) => { g.globalAlpha = alpha; g.fillStyle = '#fff'; g.font = `${weight} ${size}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillText(s, 540, y, 960); g.globalAlpha = 1; };
+  const money = v => hide ? '৳ ••••' : fmtMoney(v);
+  txt(L('আমার বছর', 'My year'), 170, 84); txt(fmtNum(todayISO().slice(0, 4), { useGrouping: false }), 245, 48, 500, .8);
+  [[L('আজকের মোট সম্পদ', 'Assets today'), money(worth)], [L('এই কর-বছরে সুদ পেলাম', 'Interest earned this tax year'), money(rep.done.interest)], [L('চালু হিসাব', 'Open accounts'), fmtNum(list.length)]].forEach(([k, v], i) => { const y = 420 + i * 270; txt(k, y, 42, 500, .8); txt(v, y + 100, 92, 800); });
+  txt('Save, Track, & Invest', 1280, 36, 600, .7);
+  c.toBlob(async b => {
+    if (!b) return toast(L('ছবি বানানো গেল না', 'Could not create the image'));
+    const file = new File([b], 'my-year.png', { type: 'image/png' });
+    try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'my-year.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }, 'image/png');
+};

@@ -2,7 +2,7 @@
 import { S, verifyPin, logout, saveSettings, noteKind, secretKind, isDuress, enterDecoy } from '../store.js';
 import { dev } from '../device.js';
 import { toB64, fromB64 } from '../crypto.js';
-import { L } from '../i18n.js';
+import { fmtNum, L } from '../i18n.js';
 import { esc, lockWait, lockMiss, lockClear } from '../util.js';
 import { $, acts, submits, icon, LOGO, toast } from '../ui.js';
 
@@ -30,11 +30,14 @@ acts.lkPick = el => {
   if (m === 'bio') { $('#lkF').hidden = true; return acts.lockBio({}); }
   const f = $('#lkF'), i = f.p; f.hidden = false; i.value = ''; i.type = 'password'; i.inputMode = m === 'pin' ? 'numeric' : 'text'; i.placeholder = m === 'pin' ? '••••••' : L('পাসওয়ার্ড', 'Password'); i.classList.toggle('pin', m === 'pin'); const pad = $('#lkPad'); pad.hidden = m !== 'pin'; i.readOnly = m === 'pin'; i.required = m !== 'pin'; i.hidden = m === 'pin'; dots(); if (m !== 'pin') i.focus();
 };
+/* what a locked phone may show: a task COUNT (never amounts or names) and the owner's own return-me card */
+const lockNote = () => { const d = dev.get(), o = d.owner || {}, due = d.due?.n > 0 && d.due.u === S.user?.id ? `<p class="lknote">${esc(L(`আজ ${fmtNum(d.due.n)}টি কাজ বাকি`, `${d.due.n} task(s) waiting`))}</p>` : '';
+  return due + (o.phone || o.name ? `<p class="lknote">${esc(L('ফোনটি পেলে ফেরত দিন', 'If found, please return'))}: <b>${esc(o.name || '')}</b>${o.phone ? ` · <a href="tel:${esc(o.phone.replace(/[^+\d]/g, ''))}">${esc(o.phone)}</a>` : ''}</p>` : ''); };
 export function show(done) {
   onOpen = done;
   let el = $('#lockRoot'); if (!el) { el = document.createElement('div'); el.id = 'lockRoot'; document.body.appendChild(el); }
   el.innerHTML = `<div class="screen"><div class="lkhead"><div class="lkring">${LOGO(72)}</div><h2>${esc((() => { const h = new Date().getHours(); return h < 5 ? L('শুভ রাত্রি', 'Good night') : h < 12 ? L('শুভ সকাল', 'Good morning') : h < 17 ? L('শুভ দুপুর', 'Good afternoon') : h < 20 ? L('শুভ সন্ধ্যা', 'Good evening') : L('শুভ রাত্রি', 'Good night'); })())}, ${esc(S.user?.name || '')}</h2><p>${esc(L('আপনার PIN দিন', 'Enter your PIN'))}</p></div><div class="box stg">
-    <div class="lkm" id="lkM">${methodBtns()}</div>
+    ${lockNote()}<div class="lkm" id="lkM">${methodBtns()}</div>
     <form data-submit="unlock" id="lkF" hidden><input name="p" type="password" class="pin" autocomplete="current-password" required><div id="lkDots" class="lkdots" aria-hidden="true"></div><p class="err" id="lkErr"></p>
     <div class="lkpad" id="lkPad" hidden>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" data-act="lkKey" data-k="${n}">${esc(L(['১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'][n - 1], String(n)))}</button>`).join('')}<button type="button" class="fn" data-act="lkKey" data-k="del" aria-label="${esc(L('মুছুন', 'Delete'))}">⌫</button><button type="button" data-act="lkKey" data-k="0">${esc(L('০', '0'))}</button><button type="submit" class="fn go" aria-label="${esc(L('খুলুন', 'Unlock'))}">✓</button></div>
     <button class="btn block" type="submit" id="lkGo">${esc(L('খুলুন', 'Unlock'))}</button></form>

@@ -410,3 +410,9 @@ hr{border:0;border-top:1px solid var(--line);margin:var(--s3) 0}
 .today{margin-bottom:var(--s5);box-shadow:0 9px 0 -4px var(--hero2),0 17px 0 -9px var(--hero1),var(--sh1)}
 .todo>.dial,.todo>.dl{padding-right:var(--s3);margin-right:2px;border-right:2px dashed var(--line);box-sizing:content-box}
 }
+@layer components{
+.sbar{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden;margin:var(--s2) 0;background:var(--soft)}.sbar i{display:block;min-width:4px}
+.cmp{align-items:stretch}.cmp .card{display:flex;flex-direction:column;gap:4px;margin:0;background:var(--card2);min-width:0}.cmp .big2{font-weight:800;font-size:1.05rem;overflow-wrap:anywhere}.cmp small{color:var(--mut)}
+}
+@layer components{.lknote{margin:6px 0;font-size:.82rem;text-align:center;color:var(--mut)}.lknote a{color:inherit;font-weight:700}}
+@layer overrides{.ybtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--s2);margin:var(--s3) 0}.hero .lab:first-child{margin-top:var(--s2)}}
