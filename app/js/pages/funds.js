@@ -8,7 +8,7 @@ import { ui, setUi, S, put, remove, newId, suggestions, addSugg, settings, saveS
 import { L, fmtMoney, fmtShort, fmtNum, fmtDate, fmtPct } from '../i18n.js';
 import { esc, todayISO, parseNum, normDigits, isISO, addMonths, addDays, diffDays, navPush } from '../util.js';
 const num0 = v => Number(v) || 0;
-import { acts, inputs, changes, submits, icon, fld, sheet, closeSheet, confirmSheet, toast, ring, kv } from '../ui.js';
+import { acts, inputs, changes, submits, icon, fld, sheet, closeSheet, confirmSheet, toast, ring, kv, finishMoney } from '../ui.js';
 import { DEBT_FUND, maskBtn, fundKey, rows as allRows, idSel, boGroups, sipAmtOn, fundRows, find, nowOf, typeUI, accTitle, bankBadge, holders, bankShort, profile } from '../data.js';
 import { headBadge, nameEditBtn } from './extras.js';
 import '../banks.js';
@@ -204,8 +204,18 @@ export function detail(x) {
   /* the same money in a bank deposit: is the fund beating it? (compounded yearly at a rate the user can change) */
   const cr = Number(settings().cmpRate ?? 8), t0 = todayISO(), bank = (p.lots || []).filter(l => !l.sell).reduce((s0, l) => s0 + (Number(l.amt) || 0) * Math.pow(1 + cr / 100, Math.max(0, (Date.parse(t0) - Date.parse(l.d)) / 864e5 / 365)), 0);
   const cmp = known && tdep > 0 && bank > 0 ? (() => { const diff = n.value - bank; return `<section class="card"><div class="kv"><span>${esc(L(`একই টাকা ${fmtNum(cr)}% ব্যাংক সুদে থাকলে`, `Same money in a ${fmtNum(cr)}% bank deposit`))}</span><b>${esc(fmtMoney(bank))}</b></div><div class="kv tot"><span>${esc(diff >= 0 ? L('ফান্ড এগিয়ে', 'Fund is ahead by') : L('ব্যাংক এগিয়ে', 'Bank is ahead by'))}</span><b style="color:var(--${diff >= 0 ? 'ok' : 'bad'})">${esc(fmtMoney(Math.abs(diff)))}</b></div><button class="link" data-act="cmpRate">${esc(L('তুলনার হার বদলান', 'Change the comparison rate'))}</button></section>`; })() : '';
-  return { title: '', body: head + today + cmp + chart + exitBox + lotPl + hist + xCard(a) + ac + `<div class="row2" style="margin-top:10px"><button class="btn soft xs" data-act="printStmt" data-id="${esc(a.id)}">${icon('print')} ${esc(L('ডকুমেন্ট', 'Document'))}</button></div>` };
+  /* what a SIP could grow to, only at a rate the user types: nothing is assumed */
+  const proj = a.fundMode === 'sip' && sipAmtOn(a, curYm) > 0 ? `<section class="card sipfv" data-p="${esc(sipAmtOn(a, curYm))}" data-now="${esc(known ? n.value : p.cost || 0)}"><b>${esc(L('SIP চালু রাখলে কত হতে পারে', 'If you keep this SIP going'))}</b><div class="row2">${fld(L('বছরে রিটার্ন ধরলে (%)', 'Assumed yearly return (%)'), '<input inputmode="decimal" data-input="sipFv" name="r">')}${fld(L('কত বছর', 'Years'), '<input inputmode="numeric" data-input="sipFv" name="y" value="5">')}</div><div class="out mut sm">${esc(L('একটি হার লিখুন', 'Type a rate'))}</div></section>` : '';
+  return { title: '', body: head + today + cmp + proj + chart + exitBox + lotPl + hist + xCard(a) + ac + `<div class="row2" style="margin-top:10px"><button class="btn soft xs" data-act="printStmt" data-id="${esc(a.id)}">${icon('print')} ${esc(L('ডকুমেন্ট', 'Document'))}</button></div>` };
 }
+
+inputs.sipFv = el => {
+  const box = el.closest('.sipfv'), get = k => parseNum(normDigits(String(box.querySelector(`[name=${k}]`).value || ''))), r = get('r'), y = get('y'), P = Number(box.dataset.p), V = Number(box.dataset.now) || 0, out = box.querySelector('.out');
+  if (!Number.isFinite(r) || r < 0 || r > 60 || !(y > 0 && y <= 40)) { out.textContent = L('একটি হার লিখুন', 'Type a rate'); return; }
+  const m = Math.round(y * 12), i = r / 1200, g = Math.pow(1 + i, m), fv = V * g + (i ? P * (g - 1) / i * (1 + i) : P * m), put0 = V + P * m;
+  out.innerHTML = `${kv(esc(L('হাতে হতে পারে (অনুমান)', 'Could be about')), esc(fmtMoney(fv)), 'tot')}${kv(esc(L('আজকের মূল্য + নতুন জমা', "Today's value + new deposits")), esc(fmtMoney(put0)))}<small>${esc(L('আপনার দেওয়া হারে অনুমান, কোনো নিশ্চয়তা নেই। কর ও ফি বাদ ধরা হয়নি।', 'An estimate at your rate, not a promise. Tax and fees not deducted.'))}</small>`;
+  finishMoney(out);
+};
 
 /* tappable history rows: every old purchase / sale / dividend can be edited or deleted */
 const trow = (k, v, act, id, i) => i >= 0 ? `<button class="kv" style="width:100%;border:0;background:none;color:inherit;cursor:pointer;text-align:left" data-act="${act}" data-id="${esc(id)}" data-i="${i}"><span>${esc(k)} ${icon('edit')}</span><b>${v}</b></button>` : kv(k, v);

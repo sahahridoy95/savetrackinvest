@@ -33,6 +33,15 @@ export function changeCard() {
 }
 
 const yearData = () => { const st = settings(), today = todayISO(), sm = st.fyStartMonth || 7; return fyReport(rows(), fyOf(today, sm), st, today); };
+/* Deposit Protection Act 2026: up to ৳2,00,000 per depositor in each bank. Finance companies join in July 2028. */
+const COVER = 200000, COVERED = new Set(['fdr', 'lumpsum', 'mis', 'double', 'triple', 'dps', 'sip', 'savings', 'current']);
+export function protectCard() {
+  const by = {};
+  for (const x of assets()) if (COVERED.has(x.a.type) && x.a.bank) by[x.a.bank] = (by[x.a.bank] || 0) + nowOf(x).value;
+  const list = Object.entries(by).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]);
+  if (!list.length) return '';
+  return card(L('আমানত সুরক্ষা (ব্যাংকপ্রতি ২ লাখ)', 'Deposit protection (৳2 lakh per bank)'), list.map(([b, v]) => `<div class="dprow${v > COVER ? ' over' : ''}"><div class="kv"><span>${esc(bankShort(b))}</span><b>${esc(fmtMoney(v))}</b></div><div class="dpbar"><i style="width:${Math.min(100, COVER / v * 100).toFixed(1)}%"></i></div>${v > COVER ? `<small>${esc(L('সুরক্ষার বাইরে ', 'Not covered: '))}${esc(fmtMoney(v - COVER))}</small>` : ''}</div>`).join('') + `<p class="mut sm">${esc(L('আনুমানিক হিসাব। ফাইন্যান্স কোম্পানির (NBFI) আমানত জুলাই ২০২৮ থেকে সুরক্ষায় আসবে।', 'An estimate. Finance company (NBFI) deposits come under protection from July 2028.'))}</p>`);
+}
 export function rankCard() {
   const list = assets().filter(x => !x.r.market && !x.r.matured && x.r.rate > 0).map(x => ({ x, v: x.r.rate * (1 - (x.r.taxRate || 0) / 100) })).sort((a, b) => b.v - a.v);
   if (list.length < 2) return '';

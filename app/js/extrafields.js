@@ -62,6 +62,7 @@ export function xCard(a, r) {
   }
   const inv = Number(a.principal) || 0, x2 = x;
   if (x2.grace?.days > 0 && r?.prog?.items) { const od = r.prog.items.filter(i => i.overdue && !i.paid).sort((p, q) => p.date.localeCompare(q.date))[0]; if (od) { const d = new Date(Date.parse(od.date) + x2.grace.days * 864e5).toISOString().slice(0, 10), left = Math.ceil((Date.parse(d) - Date.parse(todayISO())) / 864e5); rows.push([L('পলিসি বাতিলের ঝুঁকি', 'Policy may lapse'), left >= 0 ? L(`${fmtNum(left)} দিন পর (${d})`, `in ${left} day(s) (${d})`) : L('গ্রেস শেষ · এখনই প্রিমিয়াম দিন', 'Grace over · pay now')]); } }
+  if (x2.late?.per100 && r?.prog?.items) { const od = r.prog.items.filter(i => i.overdue && !i.paid), fine = od.reduce((t, i) => t + i.amt * x2.late.per100 / 100, 0); if (fine > 0) rows.push([L('বকেয়া কিস্তির আনুমানিক জরিমানা', 'Estimated fine on overdue instalments'), fmtMoney(Math.round(fine * 100) / 100)]); }
   if (a.type === 'loan' && x2.upfront?.amt && r?.emi && r.prog?.items?.length) { const c = trueCost(inv, r.emi, r.prog.items.length, x2.upfront.amt); if (c != null) rows.push([L('আসল বার্ষিক খরচ (ফিসহ)', 'True yearly cost (with fees)'), fmtNum(c, 1) + '%']); }
   if (x2.fee?.pct && inv) rows.push([L('আনুমানিক বার্ষিক ফি', 'Approx. yearly fee'), fmtMoney(inv * x2.fee.pct / 100)]);
   if (x2.div?.pct && inv) rows.push([L('প্রত্যাশিত বার্ষিক লভ্যাংশ', 'Expected yearly dividend'), fmtMoney(inv * x2.div.pct / 100)]);

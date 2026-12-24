@@ -427,4 +427,10 @@ hr{border:0;border-top:1px solid var(--line);margin:var(--s3) 0}
 .rank i{font-style:normal;width:24px;height:24px;flex:none;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:.75rem;font-weight:700}.rank span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rank b{flex:none}
 .dock .t{-webkit-touch-callout:none;user-select:none}
 }
-@layer components{.dvr{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:var(--s2);align-items:center;padding:6px 0;font-size:.82rem}.dvr i{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.dvr u{display:block;height:100%;background:var(--ac)}}
+@layer components{.dvr{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:var(--s2);align-items:center;padding:6px 0;font-size:.82rem}.dvr i{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.dvr u{display:block;height:100%;background:var(--ac)}  .sipfv .out { margin-top: 8px; }
+  .dprow { margin: 0 0 10px; }
+  .dpbar { height: 6px; border-radius: 6px; background: var(--line); overflow: hidden; }
+  .dpbar i { display: block; height: 100%; background: var(--ok); }
+  .dprow.over .dpbar { background: var(--warn); }
+  .dprow small { color: var(--mut); }
+}

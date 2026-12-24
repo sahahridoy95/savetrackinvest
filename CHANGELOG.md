@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.9.4
+- Deposit protection meter (Deposit Protection Act 2026: ৳2 lakh per depositor per bank; NBFIs from July 2028). SIP projection at a user-entered rate. DPS late-fine estimate from the entered per-৳100 term.
+
 ## 3.9.3
 - Balance: net-rate ranking (top 5) and monthly net dividends. Home: frequent accounts (local open counter), season art; Today card now includes overdue items (matches the dock badge).
 - Long-press on Assets/Liabilities dock tabs lists accounts; account header carries the type colour with a card-to-detail view transition; maturity compare shows from 30 days before.

@@ -55,11 +55,12 @@ export function unconfirmInst(id, no) {
 export function openDone(id, no) {
   const x = rowOf(id), it = x && instItem(x, no); if (!it) return;
   const e = walletEvent(x, no), w = e && rowOf(x.a.payFrom)?.a, hasW = !!(w && !(w.cleared || {})[e.key]);
+  const per = Number(x.a.x?.late?.per100) || 0, est = per && it.overdue ? r2(it.amt * per / 100) : 0;
   sheet(`<form data-submit="instDoneSave"><h3>${esc(L('কিস্তি দেওয়া হয়েছে', 'Instalment paid'))}</h3><input type="hidden" name="id" value="${esc(id)}"><input type="hidden" name="no" value="${no}">
     <p class="mut sm" style="margin:0 0 12px">${esc(accTitle(x.a))} · ${esc(L(`${fmtNum(no)} নম্বর কিস্তি`, `Instalment ${no}`))}${hasW ? ' · ' + esc(L('টাকা কাটবে: ', 'Debited from: ')) + esc(accTitle(w)) : ''}</p>
     ${fld(L('কবে দিয়েছেন', 'Paid on'), `<input type="date" name="d" value="${esc(todayISO())}" required>`)}
     ${fld(L('কত টাকা দিয়েছেন (৳)', 'Amount paid (৳)'), `<input name="amt" inputmode="decimal" value="${esc(Math.round(it.amt * 100) / 100)}" required>`)}
-    ${fld(L('দেরির জরিমানা (ঐচ্ছিক, ৳)', 'Late fee (optional, ৳)'), `<input name="fee" inputmode="decimal" placeholder="0">`)}
+    ${fld(L('দেরির জরিমানা (ঐচ্ছিক, ৳)', 'Late fee (optional, ৳)'), `<input name="fee" inputmode="decimal" placeholder="0">`, est ? L(`আপনার দেওয়া শর্তে আনুমানিক ${fmtMoney(est)}`, `About ${fmtMoney(est)} by the terms you entered`) : '')}
     <button class="btn block" type="submit">${icon('check')} ${esc(L('নিশ্চিত করুন', 'Confirm'))}</button></form>`);
 }
 submits.instDoneSave = f => {
