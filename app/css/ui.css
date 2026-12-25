@@ -373,12 +373,6 @@ hr{border:0;border-top:1px solid var(--line);margin:var(--s3) 0}
 
 /* seven-day strip */
 @layer components{
-  .wk{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:0 0 var(--s3)}
-  .wd{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:var(--rm);background:var(--soft);box-shadow:var(--well)}
-  .wd.now{background:var(--ac);color:var(--on-ac);box-shadow:0 3px 0 var(--ac-d)}
-  .wd small{font-size:var(--fs-xs)}.wd b{font-size:var(--fs-md)}
-  .wd i{min-width:8px;height:8px;border-radius:4px;background:var(--ac);font-size:9px;font-style:normal;line-height:8px;color:var(--on-ac);text-align:center}
-  .wd i.hot{background:var(--bad)}.wd i.no{background:transparent}.wd.now i{background:var(--on-ac);color:var(--ac)}
 }
 .lgoals{margin-top:var(--s3);padding-top:var(--s3);border-top:2px dashed var(--line)}
 .tour{text-align:center;padding:var(--s3) 0}.tour h3{margin:var(--s3) 0 6px}
@@ -393,7 +387,6 @@ hr{border:0;border-top:1px solid var(--line);margin:var(--s3) 0}
 .ent h4 small{display:block;font-weight:500;color:var(--mut);margin-top:2px}
 .paper .meta{display:flex;flex-wrap:wrap;gap:4px 16px}
 .paper .tw table{table-layout:auto;min-width:0}
-@media (max-width:480px){.paper th,.paper td{padding:6px 4px;font-size:.78rem}.paper td.n,.paper th.n{white-space:normal;overflow-wrap:anywhere}}
 }
 @layer overrides{
 /* one rhythm: neighbouring cards never touch */
@@ -408,7 +401,7 @@ hr{border:0;border-top:1px solid var(--line);margin:var(--s3) 0}
 }
 @layer overrides{
 .today{margin-bottom:var(--s5);box-shadow:0 9px 0 -4px var(--hero2),0 17px 0 -9px var(--hero1),var(--sh1)}
-.todo>.dial,.todo>.dl{padding-right:var(--s3);margin-right:2px;border-right:2px dashed var(--line);box-sizing:content-box}
+.todo>.dl{padding-right:var(--s3);margin-right:2px;border-right:2px dashed var(--line);box-sizing:content-box}.todo>.dial{margin-right:var(--s2)}
 .todo:has(>.dial){flex-wrap:wrap}.todo:has(>.dial)>.tx{flex:1 1 0}.todo:has(>.dial)>.btn{flex:1 0 100%;justify-content:center}
 .dial.long b{font-size:var(--fs-sm)}
 .card.urg .todo{box-shadow:none;background:none;padding:0}
@@ -446,4 +439,7 @@ hr{border:0;border-top:1px solid var(--line);margin:var(--s3) 0}
   .io-in { color: var(--ok); }
   .io-out { color: var(--warn); }
   .gflag { display: block; border: 0; border-radius: 999px; background: var(--soft); color: inherit; padding: 6px 12px; margin: 0 0 8px; font-weight: 700; }
+  .hcheck { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 0; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; text-align: left; }
+  .hcheck i { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 50%; font-style: normal; background: var(--warn); color: var(--card); }
+  .hcheck.ok i { background: var(--ok); }
 }

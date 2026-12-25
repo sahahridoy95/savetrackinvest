@@ -755,3 +755,20 @@ input.wheelin{cursor:pointer}
 .hero .hlk{margin-top:2px;opacity:.85;font-size:.8rem}
 .lineadd{display:grid;gap:var(--s2);margin-bottom:var(--s4)}.lineadd .lrow{display:flex;gap:var(--s2)}.lineadd input{flex:1;min-width:0}
 }
+
+@media screen and (max-width:480px){.paper th,.paper td{padding:6px 3px;font-size:.7rem}.paper td.dt:first-child{min-width:0;width:1%}.paper td.n,.paper th.n{white-space:nowrap;width:1%}}
+.paper .stmnote{font-size:.75rem;margin:0 0 6px}
+@media screen and (max-width:480px){
+.paper table.l5{display:block}.paper .l5 thead,.paper .l5 tbody,.paper .l5 tfoot{display:block}
+.paper .l5 tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid #dbe4e0}
+.paper table.l5 tr>:is(th,td){border:0;width:auto;text-align:right}
+.paper table.l5 tr>:first-child,.paper table.l5 tr>:nth-child(2):not(.n){text-align:left}
+.paper .l5 tr>:first-child:not([colspan]){grid-column:1;width:auto}
+.paper .l5 tr>:nth-child(2):not(.n){grid-column:2/4}
+.paper .l5 tr>[colspan]{grid-column:1/-1}
+}
+.ptl { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 10px; }
+.ptl .ph { grid-column: 1; grid-row: 1; }
+.ptl .pv { grid-column: 2; grid-row: 1; text-align: right; }
+.ptl .pd { grid-column: 1; grid-row: 2; }
+.ptl > small { grid-column: 2; grid-row: 2; text-align: right; }

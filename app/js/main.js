@@ -49,7 +49,7 @@ const TAB = { balance: 'assets', dev: 'menu', accounts: 'assets', archive: 'asse
 const CRUMB = { accounts: ['assets', 'সম্পদ', 'Assets'], funds: ['assets', 'সম্পদ', 'Assets'], cards: ['liabs', 'দায়', 'Liabilities'], loans: ['liabs', 'দায়', 'Liabilities'], borrows: ['liabs', 'দায়', 'Liabilities'], pstmt: ['assets', 'সম্পদ', 'Assets'], lends: ['assets', 'সম্পদ', 'Assets'] };
 const PAGES = {
   home: Home, calendar: Calendar, assets: Hub.Assets, liabs: Hub.Liabs, balance: Hub.Balance, loans: Hub.Loans, lends: People.Lends, borrows: People.Borrows, pstmt: People.Pstmt, search: SearchP.Search, person: People.Person, accounts: Accounts, funds: Funds.Funds, navs: Funds.Navs, menu: More.Menu, add: Add, edit: Add, a: Detail, tax: Tax, nominee: Nominee, need: Need,
-  archive: More.Archive, clean: Clean, backup: More.Backup, security: More.Backup, settings: More.Settings, profiles: More.Profiles, records: More.Records, about: More.About, dev: More.Dev, chart: Charts, cards: Cards.Cards, card: Cards.Card,
+  archive: More.Archive, clean: Clean, backup: More.Backup, security: More.Backup, settings: More.Settings, profiles: More.Profiles, records: More.Records, about: More.About, chart: Charts, cards: Cards.Cards, card: Cards.Card,
 };
 let route = { name: 'home', id: '' }, lastKey = '';
 
@@ -69,7 +69,7 @@ export function applyLook() {
 }
 
 /* ---------- router ---------- */
-const parse = () => { const [n = 'home', id = ''] = location.hash.replace(/^#\/?/, '').split('/'); return { name: PAGES[n] && !(S.decoy && ['security', 'backup', 'clean', 'dev'].includes(n)) ? n : 'home', id: decodeURIComponent(id) }; };
+const parse = () => { const [n = 'home', id = ''] = location.hash.replace(/^#\/?/, '').split('/'); return { name: PAGES[n] && !(S.decoy && ['security', 'backup', 'clean'].includes(n)) ? n : 'home', id: decodeURIComponent(id) }; };
 let depth = history.state?.n || 0; // in-app steps taken, so Back can return to where the user came from
 const scrollMem = new Map(), openMem = new Map();
 const saveView = () => { try { if (!lastKey) return; scrollMem.set(lastKey, window.scrollY); openMem.set(lastKey, [...document.querySelectorAll('main details')].map(d => d.open)); } catch { /* ignore */ } };
@@ -110,8 +110,8 @@ const tab = (to, ic, bn, en, badge = 0) => `<button class="t ${(TAB[route.name] 
 /* five fixed slots: Dashboard, Assets, +, Liabilities, Misc */
 const dock = () => { const cur = SLOT[TAB[route.name] || route.name] ?? -1, from = lastSlot < 0 ? cur : lastSlot; lastSlot = cur; let nb = 0; try { nb = alerts().filter(i => i.days <= 0).length; } catch { /* ignore */ } return `<nav class="dock">${cur >= 0 ? `<i class="dpill" data-to="${cur}" style="--i:${from}"></i>` : ''}${tab('home', 'home', 'হোম', 'Home', nb)}${tab('assets', 'wallet', 'সম্পদ', 'Assets')}<button class="plus" data-act="go" data-to="add" aria-label="${esc(L('নতুন যোগ করুন', 'Add new'))}">${icon('plus')}</button>${tab('liabs', 'card', 'দায়', 'Liabilities')}${tab('menu', 'grid', 'মেনু', 'Menu')}</nav>`; };
 const crumb = () => { const c = CRUMB[route.name]; return c ? `<button class="crumb" data-act="back" data-to="${c[0]}">${icon('back')} ${esc(depth > 0 ? L('পেছনে', 'Back') : L(c[1], c[2]))}</button>` : ''; };
-/* calendar, records and charts are three tabs of one analysis place */
-const INS = [['calendar', 'ক্যালেন্ডার', 'Calendar'], ['records', 'রেকর্ড', 'Records'], ['chart', 'গ্রাফ', 'Charts']];
+/* calendar and records are two tabs of one analysis place; the wealth chart opens from its card on Home */
+const INS = [['calendar', 'ক্যালেন্ডার', 'Calendar'], ['records', 'রেকর্ড', 'Records']];
 const insTabs = () => INS.some(t => t[0] === route.name) ? `<div class="seg stb ins">${INS.map(([n, b, e]) => `<button class="${route.name === n ? 'on' : ''}" data-act="go" data-to="${n}">${esc(L(b, e))}</button>`).join('')}</div>` : '';
 function render() {
   route = parse();

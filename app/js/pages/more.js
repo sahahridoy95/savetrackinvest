@@ -28,7 +28,6 @@ import { printDoc } from '../printdoc.js';
 import { allPaper } from '../paper.js';
 import { installCard } from '../shellextras.js';
 import * as NomP from './nominee.js';
-import { addDemo, demoCount, removeDemo } from '../demo.js';
 
 /* ---------------- Menu ---------------- */
 const TILES = [
@@ -37,9 +36,8 @@ const TILES = [
   ['about', 'info', '#845ef7', ['অ্যাপ সম্পর্কে', 'About the app'], ['সংস্করণ, আপডেট, গোপনীয়তা', 'Version, update, privacy']],
 ];
 export const isDev = () => S.user?.id === 'sahahridoy95';
-const DEVTILE = ['dev', 'sliders', '#e03131', ['ডেভেলপার', 'Developer'], ['সংস্করণ, আকার, ডেমো ডেটা, সিঙ্ক', 'Version, size, demo data, sync']];
 export const Menu = { html() {
-  const tiles = isDev() ? [...TILES, DEVTILE] : TILES;
+  const tiles = TILES;
   const nb = {};
   return { title: '', body: `<div class="menu">${tiles.map(([to, ic, col, t, s], i) => `<button class="mt${i === 0 ? ' wide' : ''}" style="--c:${col}" data-act="${to.startsWith('act:') ? to.slice(4) : 'go'}" data-to="${to}">${nb[to] ? `<span class="nb">${esc(fmtNum(nb[to]))}</span>` : ''}<span class="tic" style="--c:${col}">${icon(ic)}</span><span class="mtx"><b>${esc(L(...t))}</b><small>${esc(L(...s))}</small></span></button>`).join('')}</div>` };
 } };
@@ -229,11 +227,3 @@ acts.suggDel = el => { remove('sugg', el.dataset.id); const b = document.getElem
 acts.suggClear = async () => { if (!await confirmSheet({ title: L('সব সাজেশন মুছবেন?', 'Clear all suggestions?'), text: L('আবার লিখলে নাম আবার জমা হবে।', 'Names are remembered again when you type them.'), ok: L('মুছুন', 'Clear') })) return; for (const x of live('sugg')) remove('sugg', x.id); const b = document.getElementById('suggBox'); if (b) b.innerHTML = suggBody(); };
 
 /* ---------------- Developer (only the sahahridoy95 account) ---------------- */
-export const Dev = { html() {
-  if (!isDev()) return { title: '', body: '' };
-  const p = profile(), n = live('accounts').length, sz = (() => { try { return new Blob([JSON.stringify(S.vault)]).size; } catch { return 0; } })();
-  return { title: L('ডেভেলপার', 'Developer'), body: `<div class="card">${kv(L('সংস্করণ', 'Version'), esc(APP_VERSION))}${kv(L('ভল্টের আকার', 'Vault size'), esc((sz / 1024).toFixed(0) + ' KB'))}${kv(L('হিসাব', 'Accounts'), esc(fmtNum(n)))}${kv(L('ভাষা', 'Language'), esc(getLang()))}</div>
-    <div class="card"><div class="set"><div><b>${esc(L('ডেমো হিসাব', 'Demo accounts'))}</b><small>${esc(L('শুধু পরীক্ষার জন্য; ব্যাজ অর্জনে গোনা হবে না', 'For testing only; never counts for badges'))}</small></div><span style="display:flex;gap:6px"><button class="btn xs" data-act="demoOn2">${esc(L('যোগ', 'Add'))}</button>${demoCount(p?.id) ? `<button class="btn xs soft" data-act="demoOff2">${esc(L('মুছুন', 'Remove'))}</button>` : ''}</span></div></div>` };
-} };
-acts.demoOn2 = () => { addDemo(profile().id); toast(L('ডেমো যোগ হয়েছে', 'Demo added')); rerender(); };
-acts.demoOff2 = () => { removeDemo(profile().id); rerender(); };

@@ -1,5 +1,5 @@
 // Balance-sheet insights: risk split, what moved the money, where interest came from, a shareable year card. All computed on this phone.
-import { L, fmtMoney, fmtNum, fmtDate, typeName } from './i18n.js';
+import { L, fmtMoney, fmtNum, fmtDate, typeName, localDigits } from './i18n.js';
 import { esc, todayISO, parseNum, normDigits, diffDays } from './util.js';
 import { icon, acts, submits, toast, fld, sheet, closeSheet } from './ui.js';
 import { rerender } from './main.js';
@@ -98,7 +98,7 @@ acts.yearCard = el => {
   const gr = g.createLinearGradient(0, 0, 1080, 1350); gr.addColorStop(0, col('--hero1') || '#14315c'); gr.addColorStop(1, col('--hero2') || '#0b1f3f'); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1350);
   const txt = (s, y, size, weight = 700, alpha = 1) => { g.globalAlpha = alpha; g.fillStyle = '#fff'; g.font = `${weight} ${size}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillText(s, 540, y, 960); g.globalAlpha = 1; };
   const money = v => hide ? '৳ ••••' : fmtMoney(v);
-  txt(L('আমার বছর', 'My year'), 170, 84); txt(fmtNum(todayISO().slice(0, 4), { useGrouping: false }), 245, 48, 500, .8);
+  txt(L('আমার বছর', 'My year'), 170, 84); txt(localDigits(todayISO().slice(0, 4)), 245, 48, 500, .8);
   [[L('আজকের মোট সম্পদ', 'Assets today'), money(worth)], [L('এই কর-বছরে সুদ পেলাম', 'Interest earned this tax year'), money(rep.done.interest)], [L('চালু হিসাব', 'Open accounts'), fmtNum(list.length)]].forEach(([k, v], i) => { const y = 420 + i * 270; txt(k, y, 42, 500, .8); txt(v, y + 100, 92, 800); });
   txt('Save, Track, & Invest', 1280, 36, 600, .7);
   c.toBlob(async b => {

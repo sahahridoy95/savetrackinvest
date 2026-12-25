@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.10.1
+- Fix: year image threw RangeError (bad fmtNum argument). Fix: statement amounts wrapped under 480px; price rows alignment; day dial off centre.
+- Group cards label their share; health card lists checks. Removed: Charts tab, 7-day strip, Developer page.
+
 ## 3.10.0
 - Calculator row under money boxes (`calcbar.js`, `sumExpr` + test). Balance: emergency-fund months (user-entered spending), in/out by month, reconcile list. Goals can follow an account. Local problem log on About.
 
