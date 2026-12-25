@@ -7,6 +7,8 @@ import { L } from './i18n.js';
 import { todayISO } from './util.js';
 import { acts, sheet, closeSheet, toast, icon } from './ui.js';
 import { live } from './store.js';
+import { dev } from './device.js';
+import { fmtNum } from './i18n.js';
 
 export const pushSupported = () => typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -15,17 +17,24 @@ const key = () => { const p = '='.repeat((4 - VAPID_PUB.length % 4) % 4), s = at
 const at = (iso, h) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d, h, 0, 0); };
 const addD = (iso, n) => { const t = new Date(iso + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 
+/* remind at the hour the app is usually opened on this phone (8am–9pm); 9am until there is enough history */
+export function usualHour(opens) { const h = (opens || []).map(t => new Date(t).getHours()).sort((a, b) => a - b); return h.length < 3 ? 9 : Math.max(8, Math.min(21, h[h.length >> 1])); }
 export function buildJobs() {
   const today = todayISO(), rows = activeRows().filter(x => !isFund(x.a)), items = remindersOf(rows, today, 60).filter(i => i.days >= 0);
   const byDay = new Map(), add = (d, k) => { const o = byDay.get(d) || { today: 0, before: 0 }; o[k]++; byDay.set(d, o); };
   for (const i of items) { add(i.date, 'today'); if (i.kind === 'maturity' && i.days >= 3) add(addD(i.date, -3), 'before'); }
-  const jobs = [], now = Date.now();
-  for (const [d, o] of [...byDay].sort()) {
-    const when = at(d, 9); if (when.getTime() <= now) continue;
-    if (o.today) jobs.push({ at: when.toISOString(), title: L('আজ আপনার আর্থিক তারিখ আছে', 'You have money dates today'), body: L(`${o.today}টি হিসাবের তারিখ আজ · অ্যাপ খুলে দেখুন`, `${o.today} account date(s) today · open the app`) });
-    else if (o.before) jobs.push({ at: when.toISOString(), title: L('৩ দিন পরে মেয়াদ', 'Maturity in 3 days'), body: L(`${o.before}টি হিসাবের মেয়াদ ৩ দিনের মধ্যে · দেখে নিন`, `${o.before} account(s) mature within 3 days`) });
+  const jobs = [], now = Date.now(), hour = usualHour(dev.get().opens);
+  /* one summary each Saturday, for the week that starts that day */
+  for (let s = addD(today, (6 - new Date(today + 'T12:00:00Z').getUTCDay() + 7) % 7), w = 0; w < 8; w++, s = addD(s, 7)) {
+    const end = addD(s, 6), n = items.filter(i => i.date >= s && i.date <= end).length, when = at(s, hour);
+    if (n && when.getTime() > now) jobs.push({ at: when.toISOString(), title: L('এই সপ্তাহের হিসাব', 'Your week ahead'), body: L(`এই সপ্তাহে ${fmtNum(n)}টি তারিখ আছে · অ্যাপ খুলে দেখুন`, `${n} money date(s) this week · open the app`) });
   }
-  return jobs.slice(0, 100);
+  for (const [d, o] of [...byDay].sort()) {
+    const when = at(d, hour); if (when.getTime() <= now) continue;
+    if (o.today) jobs.push({ at: when.toISOString(), title: L('আজ আপনার আর্থিক তারিখ আছে', 'You have money dates today'), body: L(`${fmtNum(o.today)}টি হিসাবের তারিখ আজ · অ্যাপ খুলে দেখুন`, `${o.today} account date(s) today · open the app`) });
+    else if (o.before) jobs.push({ at: when.toISOString(), title: L('৩ দিন পরে মেয়াদ', 'Maturity in 3 days'), body: L(`${fmtNum(o.before)}টি হিসাবের মেয়াদ ৩ দিনের মধ্যে · দেখে নিন`, `${o.before} account(s) mature within 3 days`) });
+  }
+  return jobs.sort((a, b) => a.at.localeCompare(b.at)).slice(0, 100);
 }
 async function getSub(create) {
   const reg = await navigator.serviceWorker.ready; let s = await reg.pushManager.getSubscription();
@@ -50,7 +59,7 @@ export function offerPush() {
   const launches = Number(lsGet('launches') || 0) + 1; lsSet('launches', String(launches)); if (launches < 2) return;
   lsSet('pushAsk', String(Date.now()));
   sheet(`<div style="text-align:center"><div class="tic" style="--c:#2ec4a0;width:60px;height:60px;margin:0 auto 10px">${icon('bell')}</div><h3>${esc2(L('মেয়াদ ও কিস্তির রিমাইন্ডার চান?', 'Get reminders for maturities and instalments?'))}</h3></div>
-    <p class="mut sm">${esc2(L('অ্যাপ বন্ধ থাকলেও সকাল ৯টায় নোটিফিকেশন আসবে। বার্তায় শুধু "আজ ২টি তারিখ আছে" লেখা থাকে · কোনো ব্যাংকের নাম বা টাকার অঙ্ক সার্ভারে যায় না।', 'You get a notification at 9 am even when the app is closed. It only says "2 dates today" · no bank names or amounts ever leave your phone.'))}</p>${GUIDE()}
+    <p class="mut sm">${esc2(L('অ্যাপ বন্ধ থাকলেও আপনি সাধারণত যে সময়ে অ্যাপ খোলেন তখন নোটিফিকেশন আসবে। বার্তায় শুধু "আজ ২টি তারিখ আছে" লেখা থাকে · কোনো ব্যাংকের নাম বা টাকার অঙ্ক সার্ভারে যায় না।', 'You get a notification around the time you usually open the app even when the app is closed. It only says "2 dates today" · no bank names or amounts ever leave your phone.'))}</p>${GUIDE()}
     <button class="btn block" data-act="pushOn">${esc2(L('চালু করুন', 'Turn on'))}</button><button class="btn soft block" data-act="closeSheet" style="margin-top:8px">${esc2(L('এখন না', 'Not now'))}</button>`);
 }
 acts.pushOn = async () => {

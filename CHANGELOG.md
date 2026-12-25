@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.13.0
+- Weekly summary push (#23), reminder hour follows usage (#22), module preload (#33/N53).
+
 ## 3.12.0
 - Security page asks for the PIN again after 5 minutes (N47).
 

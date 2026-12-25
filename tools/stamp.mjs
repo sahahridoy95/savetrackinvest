@@ -6,6 +6,11 @@ const skip = new Set(['tools', 'README-bn.md', '_headers', 'version.json', 'sw.j
 const old = fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), prevFiles = [...old.matchAll(/"(\.\/[^"]*)"/g)].map(m => m[1]);
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => { const p = path.join(d, e.name), r = path.relative(root, p); if (skip.has(r.split(path.sep)[0]) && !r.startsWith('js')) return []; return e.isDirectory() ? walk(p) : [r.split(path.sep).join('/')]; });
 const files = walk(root).filter(f => f !== 'js/build.js' || true).map(f => './' + f).sort();
+/* preload every module main.js imports statically, so first load does not discover them one level at a time */
+{ const seen = new Set(), visit = f => { const src = fs.readFileSync(path.join(root, f), 'utf8'); for (const m of src.matchAll(/^(?:import|export)\s[^'"\n]*?from\s+'(\.[^']+)'|^import\s+'(\.[^']+)'/gm)) { const t = path.posix.join(path.posix.dirname(f), m[1] || m[2]); if (!seen.has(t)) { seen.add(t); visit(t); } } };
+  visit('js/main.js'); seen.delete('js/main.js');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/\n<link rel="modulepreload"[^>]*>/g, '');
+  fs.writeFileSync(path.join(root, 'index.html'), html.replace('</head>', () => [...seen].sort().map(f => `<link rel="modulepreload" href="${f}">\n`).join('') + '</head>').replace(/(pages\.css">)\n+/, '$1\n')); }
 const keep = new Set(prevFiles.filter(f => f === './' || fs.existsSync(path.join(root, f))));
 const list = ['./', './rules.json', './whatsnew.json', ...files.filter(f => keep.has(f) || /^\.\/(js|css)\//.test(f))].filter((v, i, a) => a.indexOf(v) === i);
 const h = crypto.createHash('sha1'); for (const f of list) if (f !== './' && f !== './js/build.js') h.update(fs.readFileSync(path.join(root, f)));
