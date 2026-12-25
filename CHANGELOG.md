@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.9.5
+- Fix: the open counter ignored a return visit to the same account. Fix: reminder cards with a day dial are no longer cramped on narrow screens.
+
 ## 3.9.4
 - Deposit protection meter (Deposit Protection Act 2026: ৳2 lakh per depositor per bank; NBFIs from July 2028). SIP projection at a user-entered rate. DPS late-fine estimate from the entered per-৳100 term.
 

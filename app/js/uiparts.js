@@ -43,5 +43,5 @@ export const instDots = (n, paid, late) => { const t = Math.max(1, Math.min(120,
 /* day-dial: a ring that fills as the date gets close; the number inside is the days left (or days late) */
 export const dial = (days, { span = 30, size = 48 } = {}) => {
   const d = Math.round(days), late = d < 0, fill = late ? 1 : Math.max(0.04, 1 - Math.min(d, span) / span), C = 2 * Math.PI * 20, tone = late ? 'bad' : d <= 3 ? 'warn' : '';
-  return `<span class="dial ${tone}" style="--dz:${size}px"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="bg" cx="24" cy="24" r="20"/><circle class="fg" cx="24" cy="24" r="20" stroke-dasharray="${(C * fill).toFixed(1)} ${C.toFixed(1)}"/></svg><span>${d === 0 ? `<b>${esc(L('আজ', 'Today'))}</b>` : `<b>${fmtNum(Math.abs(d))}</b><small>${esc(late ? L('দেরি', 'late') : L('দিন', 'd'))}</small>`}</span></span>`;
+  return `<span class="dial ${tone}${Math.abs(d) > 99 ? ' long' : ''}" style="--dz:${Math.abs(d) > 99 ? Math.max(size, 60) : size}px"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="bg" cx="24" cy="24" r="20"/><circle class="fg" cx="24" cy="24" r="20" stroke-dasharray="${(C * fill).toFixed(1)} ${C.toFixed(1)}"/></svg><span>${d === 0 ? `<b>${esc(L('আজ', 'Today'))}</b>` : `<b>${fmtNum(Math.abs(d))}</b><small>${esc(late ? L('দেরি', 'late') : L('দিন', 'd'))}</small>`}</span></span>`;
 };

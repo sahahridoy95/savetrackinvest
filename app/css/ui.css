@@ -409,6 +409,9 @@ hr{border:0;border-top:1px solid var(--line);margin:var(--s3) 0}
 @layer overrides{
 .today{margin-bottom:var(--s5);box-shadow:0 9px 0 -4px var(--hero2),0 17px 0 -9px var(--hero1),var(--sh1)}
 .todo>.dial,.todo>.dl{padding-right:var(--s3);margin-right:2px;border-right:2px dashed var(--line);box-sizing:content-box}
+.todo:has(>.dial){flex-wrap:wrap}.todo:has(>.dial)>.tx{flex:1 1 0}.todo:has(>.dial)>.btn{flex:1 0 100%;justify-content:center}
+.dial.long b{font-size:var(--fs-sm)}
+.card.urg .todo{box-shadow:none;background:none;padding:0}
 }
 @layer components{
 .sbar{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden;margin:var(--s2) 0;background:var(--soft)}.sbar i{display:block;min-width:4px}
