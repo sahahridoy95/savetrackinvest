@@ -155,7 +155,7 @@ export function history(n = 12) {
 /** One short line of status for lists (today only; no future money). */
 export function statusLine({ a, r }) {
   const lm = a.status !== 'closed' && LIEN_TYPES.includes(a.type) ? lienMap()[a.id] : null;
-  if (lm) return L('🔒 লিয়েনে (', '🔒 Under lien (') + (lm.bank || '') + L(' ঋণ) · ', ' loan) · ') + statusLine0({ a, r });
+  if (lm) return L('লিয়েনে (', 'Under lien (') + (lm.bank || '') + L(' ঋণ) · ', ' loan) · ') + statusLine0({ a, r });
   return statusLine0({ a, r });
 }
 function statusLine0({ a, r }) {

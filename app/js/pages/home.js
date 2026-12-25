@@ -35,7 +35,7 @@ const hello = () => { const h = new Date().getHours(); return h < 5 ? L('শু�
 export function todo(i, here) {
   const { a, r } = i, [ic, col] = typeUI(a.type), name = accTitle(a);
   let tx = remTitle(i), sm, btn = '', ex = '';
-  if (i.kind === 'decision') { sm = `${name} · ${fmtDate(i.date)}${i.date && isOff(i.date) ? ' · 🏦 ' + L('ছুটি, টাকা পাবেন ', 'holiday, available ') + fmtDate(workDay(i.date)) : ''}`; btn = here ? '' : `<button class="btn xs" data-act="go" data-to="a/${esc(a.id)}">${esc(L('দেখুন', 'Open'))}</button>`; }
+  if (i.kind === 'decision') { sm = `${name} · ${fmtDate(i.date)}${i.date && isOff(i.date) ? ' · ' + L('ছুটি, টাকা পাবেন ', 'holiday, available ') + fmtDate(workDay(i.date)) : ''}`; btn = here ? '' : `<button class="btn xs" data-act="go" data-to="a/${esc(a.id)}">${esc(L('দেখুন', 'Open'))}</button>`; }
   else if (i.kind === 'installment') {
     sm = `${name} · ${fmtMoney(r.amts?.[(r.nextNo || 1) - 1] ?? a.principal)}`; btn = `<button class="btn xs" data-act="paidNext" data-id="${esc(a.id)}" data-no="${r.nextNo || ''}">${icon('check')} ${esc(L('হয়েছে', 'Done'))}</button>`;
   } else if (i.kind === 'interest') {
@@ -46,7 +46,7 @@ export function todo(i, here) {
   const hot = i.kind === 'decision' || i.days < 0;
   const zk = `${a.id}:${i.kind}`;
   const lead = i.kind !== 'decision' && Number.isFinite(i.days) ? dial(i.days) : `<span class="dot" style="--c:${hot ? 'var(--bad)' : col}">${icon(i.kind === 'decision' ? 'bell' : ic)}</span>`;
-  return `<div class="todo${hot ? ' hot' : ''}">${lead}<div class="tx"><b>${esc(tx)}</b><small>${esc(sm)}</small><div class="tz">${ex}<button class="chip" data-act="snzTodo" data-k="${esc(zk)}" data-d="1">⏰ ${esc(L('কাল', 'Tomorrow'))}</button><button class="chip" data-act="snzTodo" data-k="${esc(zk)}" data-d="7">${esc(L('সরান', 'Dismiss'))}</button></div></div>${btn}</div>`;
+  return `<div class="todo${hot ? ' hot' : ''}">${lead}<div class="tx"><b>${esc(tx)}</b><small>${esc(sm)}</small><div class="tz">${ex}<button class="chip" data-act="snzTodo" data-k="${esc(zk)}" data-d="1">${icon('clock')} ${esc(L('কাল', 'Tomorrow'))}</button><button class="chip" data-act="snzTodo" data-k="${esc(zk)}" data-d="7">${esc(L('সরান', 'Dismiss'))}</button></div></div>${btn}</div>`;
 }
 function shortTodo({ w, s }) {
   return `<div class="todo hot"><span class="dot" style="--c:var(--bad)">${icon('warn')}</span><div class="tx"><b>${esc(L('ব্যালেন্স কম পড়বে', 'Balance will run short'))}</b><small>${esc(accTitle(w.a))} · ${esc(fmtDate(s.date))} · ${esc(s.name)} · ${esc(fmtMoney(Math.abs(s.run)))} ${esc(L('ঘাটতি', 'short'))}</small></div><button class="btn xs soft" data-act="go" data-to="a/${esc(w.a.id)}">${icon('next')}</button></div>`;
@@ -175,7 +175,7 @@ export function tri(pts, { W = 300, H = 150 } = {}) {
   const lo0 = Math.min(...all), hi0 = Math.max(...all), mg = (hi0 - lo0) * 0.06 || 1, lo = lo0 >= 0 ? Math.max(0, lo0 - mg) : lo0 - mg, hi = hi0 + mg, span = hi - lo || 1;
   const X = i => padL + i * (W - padL - padR) / Math.max(1, pts.length - 1), Y = v => padT + (H - padT - padB) * (1 - (v - lo) / span);
   const path = vs => vs.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
-  const LN = [['#9cc8ff', L('সম্পদ', 'Assets'), pts.map(p => p.v)], ['#7ee8b0', L('নিট', 'Net'), net], ['#ffb38a', L('দায়', 'Debt'), dl]], n = pts.length - 1;
+  const LN = [['var(--h1)', L('সম্পদ', 'Assets'), pts.map(p => p.v)], ['var(--h3)', L('নিট', 'Net'), net], ['var(--h2)', L('দায়', 'Debt'), dl]], n = pts.length - 1;
   const grid = niceTicks(lo, hi, 7).map(v => `<line x1="${padL}" x2="${W - padR + 4}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="gl"/><text x="${padL - 5}" y="${(Y(v) + 3.5).toFixed(1)}" class="gt" text-anchor="end">${esc(fmtShort(v))}</text>`).join('');
   const ends = LN.map(([c, t, vs]) => ({ c, t, y: Y(vs[n]), v: vs[n] })).sort((a, b) => a.y - b.y);
   let prev = -99; for (const e of ends) { e.ly = Math.max(e.y, prev + 12); prev = e.ly; }
@@ -183,7 +183,7 @@ export function tri(pts, { W = 300, H = 150 } = {}) {
   return `<svg class="tri3" viewBox="0 0 ${W} ${H}">${grid}${LN.map(([c, , vs]) => `<path d="${path(vs)}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}${lab}</svg>`;
 }
 /* the next 30 days as ticket cards; tap one to open that account */
-const KC = { installment: '#e8590c', maturity: '#5b7cff', interest: '#12b886', payout: '#12b886' };
+const KC = { installment: 'var(--c2)', maturity: 'var(--c1)', interest: 'var(--c3)', payout: 'var(--c3)' };
 function soonStrip() {
   const list = alerts().filter(i => i.days > 7).sort((a, b) => a.days - b.days).slice(0, 8); if (!list.length) return '';
   return `<div class="sec"><h3>${esc(L('সামনের ৩০ দিন', 'Next 30 days'))}</h3></div><div class="tix">${list.map(i => `<button class="tk" style="--c:${KC[i.kind] || '#0a8a73'}" data-act="go" data-to="a/${esc(i.a.id)}"><b>${esc(fmtNum(Number(i.date.slice(8, 10))))}</b><small>${esc(L(['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে'].join('|'), 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec').split('|')[Number(i.date.slice(5, 7)) - 1])}</small><i class="cut"></i><span>${esc(accTitle(i.a))}</span>${dayTag(i.date)}</button>`).join('')}</div>`;

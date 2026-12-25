@@ -55,7 +55,7 @@ submits.smsSave = f => {
 
 /* ---------- savings goals (name, target, saved so far, optional date) ---------- */
 export const goals = () => (settings().goals || []).map(g => { const x = g.acc && activeRows().find(y => y.a.id === g.acc); return x ? { ...g, saved: Math.round(nowOf(x).value * 100) / 100 } : g; });   // a linked goal fills itself
-export const goalFlag = id => goals().filter(g => g.acc === id).map(g => `<button class="gflag" data-act="goalOpen" data-id="${esc(g.id)}">🚩 ${esc(g.name)} · ${esc(fmtNum(Math.min(100, Math.round(g.saved / (g.target || 1) * 100))))}%</button>`).join('');
+export const goalFlag = id => goals().filter(g => g.acc === id).map(g => `<button class="gflag" data-act="goalOpen" data-id="${esc(g.id)}">${icon('flag')} ${esc(g.name)} · ${esc(fmtNum(Math.min(100, Math.round(g.saved / (g.target || 1) * 100))))}%</button>`).join('');
 const gid = () => Math.random().toString(36).slice(2, 8);
 /* goals live INSIDE the wealth ladder card now (one place, no separate goal card) */
 const perMonth = x => { const left = (Number(x.target) || 0) - (Number(x.saved) || 0); if (!x.by || left <= 0) return ''; const t = todayISO(), m = (+x.by.slice(0, 4) - +t.slice(0, 4)) * 12 + (+x.by.slice(5, 7) - +t.slice(5, 7)); return x.by <= t ? ' · ' + esc(L('সময় পেরিয়ে গেছে', 'past the date')) : ' · ' + esc(L(`মাসে ${fmtMoney(left / Math.max(1, m))} লাগবে`, `needs ${fmtMoney(left / Math.max(1, m))} a month`)); };

@@ -28,7 +28,7 @@ function wealth() {
   const path = vs => { const xy = vs.map((v, i) => [X(i), Y(v)]); let d = `M${xy[0][0].toFixed(1)},${xy[0][1].toFixed(1)}`; for (let i = 1; i < xy.length; i++) { const [x0, y0] = xy[i - 1], [x1, y1] = xy[i], cx = (x0 + x1) / 2; d += ` C${cx.toFixed(1)},${y0.toFixed(1)} ${cx.toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`; } return d; };
   const zero = lo < 0 && hi > 0 ? `<line x1="0" x2="${W}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="var(--mut)" stroke-opacity=".35" stroke-dasharray="3 3"/>` : '';
   const hasL = dl.some(v => v > 0), n = pts.length - 1, a = net[0], b = net[n], diff = b - a, pc = a > 0 ? diff / a * 100 : 0;
-  const LN = [['#2f7df6', L('মোট সম্পদ', 'Assets'), pts.map(p => p.v)], ...(hasL ? [['#e8590c', L('মোট দায়', 'Liabilities'), dl], ['#12b76a', L('নেট (সম্পদ − দায়)', 'Net (assets − liabilities)'), net]] : [])];
+  const LN = [['var(--c1)', L('মোট সম্পদ', 'Assets'), pts.map(p => p.v)], ...(hasL ? [['var(--c2)', L('মোট দায়', 'Liabilities'), dl], ['var(--c3)', L('নেট (সম্পদ − দায়)', 'Net (assets − liabilities)'), net]] : [])];
   const dots = (c, vs) => vs.map((v, i) => i % Math.max(1, Math.round(vs.length / 12)) === 0 || i === n ? `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="2.4" fill="${c}"/>` : '').join('');
   const data = pts.map((p, i) => [p.d, Math.round(p.v), Math.round(dl[i]), Math.round(net[i]), X(i), Y(p.v), Y(dl[i]), Y(net[i])]);
   const step = (() => { const raw = span / 5, m = 10 ** Math.floor(Math.log10(raw || 1)), f = raw / m; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * m; })(), ticks = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-6; v += step) ticks.push(v);
@@ -61,7 +61,7 @@ function wealth() {
 /* top 3 interest rates among the user's own live accounts */
 function bestRates() {
   const rows = activeRows().filter(x => x.r && x.r.rate > 0).sort((a, b) => b.r.rate - a.r.rate).slice(0, 3); if (rows.length < 2) return '';
-  return `<div class="sec"><h3>${esc(L('সেরা সুদের হার · শীর্ষ ৩', 'Best rates · top 3'))}</h3></div><div class="card">${rows.map((x, i) => `<div class="ldrw"><span class="medal">${['🥇', '🥈', '🥉'][i]}</span><span class="ln">${esc(accTitle(x.a))}</span><b>${esc(fmtNum(Number(x.r.rate.toFixed(2))))}%</b></div>`).join('')}</div>`;
+  return `<div class="sec"><h3>${esc(L('সেরা সুদের হার · শীর্ষ ৩', 'Best rates · top 3'))}</h3></div><div class="card">${rows.map((x, i) => `<div class="ldrw"><span class="medal">${fmtNum(i + 1)}</span><span class="ln">${esc(accTitle(x.a))}</span><b>${esc(fmtNum(Number(x.r.rate.toFixed(2))))}%</b></div>`).join('')}</div>`;
 }
 
 /* ----- money coming: bars split into interest / principal, tap a month ----- */

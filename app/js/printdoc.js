@@ -7,7 +7,7 @@ export function printDoc(src, title = 'Save, Track & Invest') {
   const fn = typeof src === 'function', app = getLang();
   const make = l => { if (!fn) return src; setLang(l); try { return src(); } finally { setLang(app); } };
   const d = document.createElement('div'); d.id = 'pdoc';
-  d.innerHTML = `<div class="pbar"><button class="btn" data-pdoc="print">🖨 PDF</button>${fn ? '<span class="seg pl"><button data-pdoc="bn">বাংলা</button><button data-pdoc="en">English</button></span>' : ''}<button class="btn soft" data-pdoc="close">✕</button></div><div class="pbody"></div>`;
+  d.innerHTML = `<div class="pbar"><button class="btn" data-pdoc="print">PDF</button>${fn ? '<span class="seg pl"><button data-pdoc="bn">বাংলা</button><button data-pdoc="en">English</button></span>' : ''}<button class="btn soft" data-pdoc="close">✕</button></div><div class="pbody"></div>`;
   const body = d.querySelector('.pbody'), show = l => { body.innerHTML = make(l); d.querySelectorAll('.pl button').forEach(b => b.classList.toggle('on', b.dataset.pdoc === l)); };
   d.addEventListener('click', e => { const t = e.target.closest('[data-pdoc]')?.dataset.pdoc; if (t === 'close') closeDoc(); else if (t === 'print') { try { window.print(); } catch { /* the user can still screenshot */ } } else if (t === 'bn' || t === 'en') show(t); });
   document.body.appendChild(d); document.documentElement.classList.add('pdoc-on'); show(app);

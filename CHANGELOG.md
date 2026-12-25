@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.10.2
+- Design consistency: one icon family (no emoji as icons), shared chart colour tokens, dark-theme shadows.
+
 ## 3.10.1
 - Fix: year image threw RangeError (bad fmtNum argument). Fix: statement amounts wrapped under 480px; price rows alignment; day dial off centre.
 - Group cards label their share; health card lists checks. Removed: Charts tab, 7-day strip, Developer page.
