@@ -23,6 +23,7 @@ import { Need } from './pages/extras.js';
 import * as Nominee from './pages/nominee.js';
 import * as Lock from './pages/lock.js';
 import './fieldhints.js';
+import './calcbar.js';
 import { dateCheck } from './smsgoals.js';
 import { startGuard } from './safetynets.js';
 import * as Funds from './pages/funds.js';

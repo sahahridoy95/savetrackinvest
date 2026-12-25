@@ -1,9 +1,10 @@
 // Balance-sheet insights: risk split, what moved the money, where interest came from, a shareable year card. All computed on this phone.
 import { L, fmtMoney, fmtNum, fmtDate, typeName } from './i18n.js';
-import { esc, todayISO } from './util.js';
-import { icon, acts, toast } from './ui.js';
+import { esc, todayISO, parseNum, normDigits, diffDays } from './util.js';
+import { icon, acts, submits, toast, fld, sheet, closeSheet } from './ui.js';
+import { rerender } from './main.js';
 import { activeRows, rows, accTitle, bankShort, typeUI, nowOf, LIAB_TYPES } from './data.js';
-import { settings } from './store.js';
+import { settings, saveSettings } from './store.js';
 import { analyze, assignSanchayaRates, fyOf } from './calc.js';
 import { fyReport } from './ledger.js';
 
@@ -41,6 +42,31 @@ export function protectCard() {
   const list = Object.entries(by).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]);
   if (!list.length) return '';
   return card(L('আমানত সুরক্ষা (ব্যাংকপ্রতি ২ লাখ)', 'Deposit protection (৳2 lakh per bank)'), list.map(([b, v]) => `<div class="dprow${v > COVER ? ' over' : ''}"><div class="kv"><span>${esc(bankShort(b))}</span><b>${esc(fmtMoney(v))}</b></div><div class="dpbar"><i style="width:${Math.min(100, COVER / v * 100).toFixed(1)}%"></i></div>${v > COVER ? `<small>${esc(L('সুরক্ষার বাইরে ', 'Not covered: '))}${esc(fmtMoney(v - COVER))}</small>` : ''}</div>`).join('') + `<p class="mut sm">${esc(L('আনুমানিক হিসাব। ফাইন্যান্স কোম্পানির (NBFI) আমানত জুলাই ২০২৮ থেকে সুরক্ষায় আসবে।', 'An estimate. Finance company (NBFI) deposits come under protection from July 2028.'))}</p>`);
+}
+/* months of spending the bank balances could cover, from a figure the user types */
+const cashNow = () => activeRows().filter(x => ['savings', 'current', 'mfs'].includes(x.a.type)).reduce((t, x) => t + Math.max(0, nowOf(x).value), 0);
+export function emergencyCard() {
+  const cash = cashNow(), exp = Number(settings().monthSpend) || 0; if (!(cash > 0)) return '';
+  const m = exp > 0 ? cash / exp : 0;
+  return card(L('জরুরি তহবিল', 'Emergency fund'), (exp > 0 ? `<div class="kv tot"><span>${esc(L('ব্যাংকের টাকায় চলবে', 'Bank cash would last'))}</span><b>${esc(fmtNum(Math.round(m * 10) / 10))} ${esc(L('মাস', 'months'))}</b></div><div class="dpbar"><i style="width:${Math.min(100, m / 6 * 100).toFixed(1)}%"></i></div><p class="mut sm">${esc(L('দাগ পুরো হলে ৬ মাস। মাসের খরচ ', 'A full bar is 6 months. Monthly spending '))}${esc(fmtMoney(exp))}</p>` : `<p class="mut sm">${esc(L('মাসে কত খরচ হয় লিখলে দেখাবে কয় মাস চলবে।', 'Enter your monthly spending to see how many months you are covered.'))}</p>`) + `<button class="btn soft xs" style="margin-top:10px" data-act="spendSet">${esc(L('মাসের খরচ লিখুন', 'Set monthly spending'))}</button>`);
+}
+acts.spendSet = () => sheet(`<form data-submit="spendSave"><h3>${esc(L('মাসের খরচ', 'Monthly spending'))}</h3>${fld(L('মোটামুটি কত (৳)', 'Roughly how much (৳)'), `<input name="v" inputmode="decimal" value="${esc(settings().monthSpend || '')}">`)}<button class="btn block" type="submit">${esc(L('সংরক্ষণ', 'Save'))}</button></form>`);
+submits.spendSave = f => { const v = parseNum(normDigits(String(f.v.value || ''))); if (!(v > 0)) return toast(L('টাকার অঙ্ক দিন', 'Enter the amount')); saveSettings({ monthSpend: v }); closeSheet(); rerender(); };
+/* money in and out of bank / mobile accounts, last 6 months, from the recorded transactions */
+export function flowCard() {
+  const t = todayISO(), ms = [];
+  for (let k = 5; k >= 0; k--) ms.push(new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7) - 1 - k, 1)).toISOString().slice(0, 7));
+  const by = Object.fromEntries(ms.map(m => [m, { in: 0, out: 0 }]));
+  for (const x of rows()) if (['savings', 'current', 'mfs'].includes(x.a.type)) for (const q of x.a.tx || []) { const b = by[String(q.d).slice(0, 7)]; if (b) b[q.amt >= 0 ? 'in' : 'out'] += Math.abs(Number(q.amt) || 0); }
+  const mx = Math.max(...ms.flatMap(m => [by[m].in, by[m].out])); if (!(mx > 0)) return '';
+  const h = v => v > 0 ? Math.max(3, Math.round(v / mx * 70)) : 0;
+  return card(L('মাসে জমা আর তোলা', 'In and out by month'), `<div class="iobars">${ms.map(m => `<div><span><i class="in" style="height:${h(by[m].in)}px"></i><i class="out" style="height:${h(by[m].out)}px"></i></span><small>${esc(fmtDate(m + '-01').replace(/^\S+\s|,?\s*\S+$/g, ''))}</small></div>`).join('')}</div>` + ms.slice().reverse().filter(m => by[m].in || by[m].out).slice(0, 3).map(m => `<div class="kv"><span>${esc(fmtDate(m + '-01').replace(/^\S+\s/, ''))}</span><b><span class="io-in">+${esc(fmtMoney(by[m].in))}</span> · <span class="io-out">−${esc(fmtMoney(by[m].out))}</span></b></div>`).join(''));
+}
+/* bank balances not checked against the bank in the last 30 days */
+export function reconCard() {
+  const t = todayISO(), old = activeRows().filter(x => ['savings', 'current', 'mfs'].includes(x.a.type) && (!x.a.reconAt || diffDays(x.a.reconAt, t) > 30));
+  if (!old.length) return '';
+  return card(L('ব্যাংকের সাথে মিলিয়ে নিন', 'Check against your bank'), old.map(x => `<div class="kv"><span>${esc([accTitle(x.a), bankShort(x.a.bank)].filter(Boolean).join(' · '))}<br><b>${esc(fmtMoney(nowOf(x).value))}</b></span><button class="btn xs soft" data-act="reconNow" data-id="${esc(x.a.id)}">${icon('check')} ${esc(L('মিলেছে', 'Matches'))}</button></div>`).join(''));
 }
 export function rankCard() {
   const list = assets().filter(x => !x.r.market && !x.r.matured && x.r.rate > 0).map(x => ({ x, v: x.r.rate * (1 - (x.r.taxRate || 0) / 100) })).sort((a, b) => b.v - a.v);

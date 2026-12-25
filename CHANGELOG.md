@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.10.0
+- Calculator row under money boxes (`calcbar.js`, `sumExpr` + test). Balance: emergency-fund months (user-entered spending), in/out by month, reconcile list. Goals can follow an account. Local problem log on About.
+
 ## 3.9.5
 - Fix: the open counter ignored a return visit to the same account. Fix: reminder cards with a day dial are no longer cramped on narrow screens.
 

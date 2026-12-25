@@ -5,7 +5,7 @@ import { esc, todayISO, parseNum, normDigits, isISO } from './util.js';
 import { acts, submits, icon, fld, sheet, closeSheet, toast } from './ui.js';
 import { accRows, accTitle } from './data.js';
 import { put, settings, saveSettings, S } from './store.js';
-import { totals, activeRows } from './data.js';
+import { totals, activeRows, nowOf, bankShort, LIAB_TYPES } from './data.js';
 import { addTx } from './flow.js';
 import { rerender } from './main.js';
 
@@ -54,7 +54,8 @@ submits.smsSave = f => {
 };
 
 /* ---------- savings goals (name, target, saved so far, optional date) ---------- */
-export const goals = () => settings().goals || [];
+export const goals = () => (settings().goals || []).map(g => { const x = g.acc && activeRows().find(y => y.a.id === g.acc); return x ? { ...g, saved: Math.round(nowOf(x).value * 100) / 100 } : g; });   // a linked goal fills itself
+export const goalFlag = id => goals().filter(g => g.acc === id).map(g => `<button class="gflag" data-act="goalOpen" data-id="${esc(g.id)}">🚩 ${esc(g.name)} · ${esc(fmtNum(Math.min(100, Math.round(g.saved / (g.target || 1) * 100))))}%</button>`).join('');
 const gid = () => Math.random().toString(36).slice(2, 8);
 /* goals live INSIDE the wealth ladder card now (one place, no separate goal card) */
 const perMonth = x => { const left = (Number(x.target) || 0) - (Number(x.saved) || 0); if (!x.by || left <= 0) return ''; const t = todayISO(), m = (+x.by.slice(0, 4) - +t.slice(0, 4)) * 12 + (+x.by.slice(5, 7) - +t.slice(5, 7)); return x.by <= t ? ' · ' + esc(L('সময় পেরিয়ে গেছে', 'past the date')) : ' · ' + esc(L(`মাসে ${fmtMoney(left / Math.max(1, m))} লাগবে`, `needs ${fmtMoney(left / Math.max(1, m))} a month`)); };
@@ -65,12 +66,12 @@ export function goalRows() {
 acts.goalOpen = el => {
   const x = goals().find(y => y.id === el.dataset.id) || {};
   sheet(`<form data-submit="goalSave"><h3>${esc(x.id ? L('লক্ষ্য', 'Goal') : L('নতুন লক্ষ্য', 'New goal'))}</h3><input type="hidden" name="id" value="${esc(x.id || '')}">
-  ${fld(L('নাম', 'Name'), `<input name="name" required value="${esc(x.name || '')}">`)}${fld(L('লক্ষ্যমাত্রা (৳)', 'Target (৳)'), `<input name="target" required inputmode="decimal" value="${esc(x.target ?? '')}">`)}${fld(L('এখন পর্যন্ত জমেছে (৳)', 'Saved so far (৳)'), `<input name="saved" inputmode="decimal" value="${esc(x.saved ?? '')}">`)}${fld(L('কবের মধ্যে (ঐচ্ছিক)', 'By when (optional)'), `<input type="date" name="by" value="${esc(x.by || '')}">`)}
+  ${fld(L('নাম', 'Name'), `<input name="name" required value="${esc(x.name || '')}">`)}${fld(L('লক্ষ্যমাত্রা (৳)', 'Target (৳)'), `<input name="target" required inputmode="decimal" value="${esc(x.target ?? '')}">`)}${fld(L('এখন পর্যন্ত জমেছে (৳)', 'Saved so far (৳)'), `<input name="saved" inputmode="decimal" value="${esc(x.saved ?? '')}">`)}${fld(L('কোন হিসাবে জমছে (ঐচ্ছিক)', 'Which account is it in (optional)'), `<select name="acc"><option value="">${esc(L('নিজে লিখব', 'I will type it'))}</option>${activeRows().filter(y => !LIAB_TYPES.includes(y.a.type)).map(y => `<option value="${esc(y.a.id)}"${x.acc === y.a.id ? ' selected' : ''}>${esc([accTitle(y.a), bankShort(y.a.bank)].filter(Boolean).join(' · '))}</option>`).join('')}</select>`, L('বেছে নিলে জমার ঘর নিজে ভরবে', 'If chosen, the saved amount follows that account'))}${fld(L('কবের মধ্যে (ঐচ্ছিক)', 'By when (optional)'), `<input type="date" name="by" value="${esc(x.by || '')}">`)}
   <div class="row2">${x.id ? `<button type="button" class="btn soft" style="color:var(--bad)" data-act="goalDel" data-id="${esc(x.id)}">${icon('trash')} ${esc(L('মুছুন', 'Delete'))}</button>` : '<span></span>'}<button class="btn" type="submit">${esc(L('সংরক্ষণ', 'Save'))}</button></div></form>`);
 };
 submits.goalSave = f => {
   const n = v => { const q = parseNum(normDigits(String(v || ''))); return Number.isFinite(q) ? q : 0; }, target = n(f.target.value); if (!f.name.value.trim() || !(target > 0)) return toast(L('নাম ও লক্ষ্যমাত্রা দিন', 'Enter a name and target'));
-  const rec = { id: f.id.value || gid(), name: f.name.value.trim(), target, saved: n(f.saved.value), by: isISO(f.by.value) ? f.by.value : '' };
+  const rec = { id: f.id.value || gid(), name: f.name.value.trim(), target, saved: n(f.saved.value), by: isISO(f.by.value) ? f.by.value : '', acc: f.acc?.value || '' };
   const l = goals().filter(y => y.id !== rec.id); saveSettings({ goals: [...l, rec] }); closeSheet(); rerender();
 };
 acts.goalDel = el => { saveSettings({ goals: goals().filter(y => y.id !== el.dataset.id) }); closeSheet(); rerender(); };

@@ -87,3 +87,12 @@ export function setHtml(el, html) {
   }
   el.replaceChildren(t.content);
 }
+
+/** "500+250×2" → 1000 (× before + −). NaN unless it is a complete sum; plain numbers and "5k" stay with parseNum. */
+export function sumExpr(s) {
+  const x = normDigits(String(s ?? '')).replace(/[,\s৳]/g, '').replace(/[*x]/g, '×').replace(/−/g, '-');
+  if (!/^\d+(\.\d+)?([+\-×]\d+(\.\d+)?)+$/.test(x)) return NaN;
+  let total = 0;
+  for (const term of x.match(/[+\-]?[^+\-]+/g)) total += (term[0] === '-' ? -1 : 1) * term.replace(/^[+\-]/, '').split('×').reduce((p, n) => p * Number(n), 1);
+  return Math.round(total * 100) / 100;
+}
