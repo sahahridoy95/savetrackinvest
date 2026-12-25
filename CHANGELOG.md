@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.11.0
+- Money flow diagram (N38) on the balance sheet.
+
 ## 3.10.2
 - Design consistency: one icon family (no emoji as icons), shared chart colour tokens, dark-theme shadows.
 

@@ -3,8 +3,9 @@ import { L, fmtMoney, fmtNum, fmtDate, typeName, localDigits } from './i18n.js';
 import { esc, todayISO, parseNum, normDigits, diffDays } from './util.js';
 import { icon, acts, submits, toast, fld, sheet, closeSheet } from './ui.js';
 import { rerender } from './main.js';
-import { activeRows, rows, accTitle, bankShort, typeUI, nowOf, LIAB_TYPES } from './data.js';
+import { activeRows, rows, accTitle, bankShort, typeUI, nowOf, LIAB_TYPES, walletRows, flowEvents } from './data.js';
 import { settings, saveSettings } from './store.js';
+import { walletView } from './flow.js';
 import { analyze, assignSanchayaRates, fyOf } from './calc.js';
 import { fyReport } from './ledger.js';
 
@@ -61,6 +62,18 @@ export function flowCard() {
   const mx = Math.max(...ms.flatMap(m => [by[m].in, by[m].out])); if (!(mx > 0)) return '';
   const h = v => v > 0 ? Math.max(3, Math.round(v / mx * 70)) : 0;
   return card(L('মাসে জমা আর তোলা', 'In and out by month'), `<div class="iobars">${ms.map(m => `<div><span><i class="in" style="height:${h(by[m].in)}px"></i><i class="out" style="height:${h(by[m].out)}px"></i></span><small>${esc(fmtDate(m + '-01').replace(/^\S+\s|,?\s*\S+$/g, ''))}</small></div>`).join('')}</div>` + ms.slice().reverse().filter(m => by[m].in || by[m].out).slice(0, 3).map(m => `<div class="kv"><span>${esc(fmtDate(m + '-01').replace(/^\S+\s/, ''))}</span><b><span class="io-in">+${esc(fmtMoney(by[m].in))}</span> · <span class="io-out">−${esc(fmtMoney(by[m].out))}</span></b></div>`).join(''));
+}
+/* picture of the next 30 days: what comes into each linked account and what leaves it */
+export function flowMap() {
+  const t = todayISO(), ev = flowEvents();
+  const chips = (list, cls) => { const g = new Map(); for (const e of list) { const x = g.get(e.name) || { name: e.name, amt: 0, n: 0, date: e.date, due: false }; x.amt += Math.abs(e.amt); x.n++; if (e.isPending) x.due = true; g.set(e.name, x); }
+    return `<div class="fm-row">${[...g.values()].map(x => `<span class="fm-chip ${cls}"><b>${esc(fmtMoney(x.amt))}</b><small>${esc(x.name || '')} · ${esc(x.n > 1 ? L(`${fmtNum(x.n)} বার`, `${x.n} times`) : fmtDate(x.date))}${x.due ? ' · ' + esc(L('বাকি', 'due')) : ''}</small></span>`).join('')}</div>`; };
+  const blocks = walletRows().map(w => {
+    const f = walletView(w.a, ev.get(w.a.id), t, 30).forecast; if (!f.length) return '';
+    const inn = f.filter(e => e.amt > 0), out = f.filter(e => e.amt < 0), arrow = '<div class="fm-ar" aria-hidden="true">↓</div>';
+    return `<div class="fm">${inn.length ? chips(inn, 'in') + arrow : ''}<div class="fm-acc"><b>${esc([accTitle(w.a), bankShort(w.a.bank)].filter(Boolean).join(' · '))}</b><small>${esc(L('৩০ দিন পরে ', 'In 30 days '))}${esc(fmtMoney(f[f.length - 1].run))}</small></div>${out.length ? arrow + chips(out, 'out') : ''}</div>`;
+  }).join('');
+  return blocks && card(L('টাকার চলাচল · সামনের ৩০ দিন', 'Money flow · next 30 days'), blocks);
 }
 /* bank balances not checked against the bank in the last 30 days */
 export function reconCard() {
