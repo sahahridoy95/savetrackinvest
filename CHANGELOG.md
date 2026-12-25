@@ -1,5 +1,8 @@
 # Changelog
 
+## 3.12.0
+- Security page asks for the PIN again after 5 minutes (N47).
+
 ## 3.11.0
 - Money flow diagram (N38) on the balance sheet.
 

@@ -4,6 +4,7 @@ import { dev } from '../device.js';
 import { toB64, fromB64 } from '../crypto.js';
 import { fmtNum, L } from '../i18n.js';
 import { esc, lockWait, lockMiss, lockClear } from '../util.js';
+import { rerender } from '../main.js';
 import { $, acts, submits, icon, LOGO, toast } from '../ui.js';
 
 const rnd = n => crypto.getRandomValues(new Uint8Array(n));
@@ -46,7 +47,10 @@ export function show(done) {
 }
 const dots = () => { const i = $('#lkF')?.p, d = $('#lkDots'); if (!i || !d) return; const n = i.value.length; d.innerHTML = i.readOnly ? '<i class="on"></i>'.repeat(n) + '<i></i>'.repeat(Math.max(0, 6 - n)) : ''; $('#lkGo').hidden = i.readOnly; };
 acts.lkKey = el => { const i = $('#lkF').p, k = el.dataset.k; if (k === 'del') i.value = i.value.slice(0, -1); else if (i.value.length < 12) i.value += k; $('#lkErr').textContent = ''; dots(); };
-const open = () => { try { const d = dev.get(); dev.set({ opens: [Date.now(), ...(d.opens || [])].slice(0, 5) }); } catch { /* log is optional */ } $('#lockRoot')?.remove(); lockClear(); onOpen?.(); };
+/* the security page asks for the PIN again when the app has been left open for a while */
+let freshAt = Date.now();
+export const stale = () => Date.now() - freshAt > 5 * 60e3;
+const open = () => { freshAt = Date.now(); try { const d = dev.get(); dev.set({ opens: [Date.now(), ...(d.opens || [])].slice(0, 5) }); } catch { /* log is optional */ } $('#lockRoot')?.remove(); lockClear(); onOpen?.(); };
 acts.lockBio = async (el) => { if (!$('#lockRoot')) return; if (await bioAuth()) open(); else if (el?.auto) return; else toast(L('ফিঙ্গারপ্রিন্টে খোলেনি। আবার চাপুন বা পিন দিন', 'Fingerprint failed. Tap again or enter your PIN')); };
 submits.unlock = async f => {
   const wait = () => { const w = lockWait(); if (w) $('#lkErr').textContent = L(`অনেকবার ভুল হয়েছে। ${w} সেকেন্ড পরে চেষ্টা করুন`, `Too many wrong tries. Try again in ${w}s`); return w; };
@@ -59,3 +63,10 @@ submits.unlock = async f => {
 };
 acts.lockOut = async () => { $('#lockRoot')?.remove(); await logout(); };
 
+export const reauthPage = () => ({ title: L('নিরাপত্তা', 'Security'), body: `<form class="card" data-submit="reauth"><h3>${icon('lock')} ${esc(L('আবার পিন বা পাসওয়ার্ড দিন', 'Enter your PIN or password again'))}</h3><p class="mut sm">${esc(L('এই পাতায় গোপন সেটিং আছে।', 'This page holds private settings.'))}</p><label class="f"><input name="p" type="password" autocomplete="current-password" aria-label="${esc(L('পিন বা পাসওয়ার্ড', 'PIN or password'))}" required></label><p class="err" id="raErr"></p><button class="btn block" type="submit">${esc(L('খুলুন', 'Open'))}</button></form>` });
+submits.reauth = async f => {
+  const w = lockWait(), say = t => { $('#raErr').textContent = t; };
+  if (w) return say(L(`অনেকবার ভুল হয়েছে। ${fmtNum(w)} সেকেন্ড পরে চেষ্টা করুন`, `Too many wrong tries. Try again in ${w}s`));
+  if (await verifyPin(f.p.value)) { lockClear(); freshAt = Date.now(); return rerender(); }
+  lockMiss(); f.p.value = ''; say(L('পিন/পাসওয়ার্ড ঠিক নয়', 'Wrong PIN / password'));
+};

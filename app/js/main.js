@@ -120,7 +120,7 @@ function render() {
   if (!S.profileId) return Auth.pickProfile();
   hideAuth();
   const mod = PAGES[route.name]; dropMini(); document.getElementById('app').dataset.pg = route.name;
-  const out = mod.html(route.id), key = route.name + '/' + route.id, fresh = key !== lastKey; lastKey = key;
+  const out = ['backup', 'security'].includes(route.name) && Lock.stale() ? Lock.reauthPage() : mod.html(route.id), key = route.name + '/' + route.id, fresh = key !== lastKey; lastKey = key;
   setHtml(root, header() + `<main class="page${fresh ? ' stg' : ''}" style="${fresh ? '' : 'animation:none'}">${crumb()}${insTabs()}${out.body}</main>`  + (MAIN.includes(route.name) ? dock() : ''));
   const t = $('#pgTitle'); if (t) t.textContent = out.title || '';
   document.title = (out.title ? out.title + ' · ' : '') + 'Save, Track, & Invest';
