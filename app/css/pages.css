@@ -785,3 +785,6 @@ details.gauge[open]>summary>svg{transform:rotate(90deg)}details.gauge[open]>summ
 .sh-box .card.flat{margin:0 0 var(--s3)}
 /* recently deleted: name, days left and date on their own lines */
 .binr{padding:var(--s3) 0}.binr .bnm b,.binr .bnm small{display:block;line-height:1.4;overflow-wrap:anywhere}.binr .btn{flex:none}
+/* the full app name stays readable on small phones: two short lines instead of being cut */
+@media(max-width:420px){.brandmark b{white-space:normal;overflow:visible;font-size:.8rem;line-height:1.2}}
+.kv:has(>.btn){align-items:center}

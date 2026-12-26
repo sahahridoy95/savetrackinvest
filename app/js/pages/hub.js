@@ -18,7 +18,7 @@ import { analyze } from '../calc.js';
 import { settings } from '../store.js';
 import '../util.js';
 
-export const balBtn = () => `<button class="chip bsl" data-act="go" data-to="balance">${icon('layers')} ${esc(L('ব্যালান্স শিট', 'Balance sheet'))}</button>`;
+export const balBtn = (side = 'a') => `<button class="chip bsl" data-act="go" data-to="balance/${side}">${icon('layers')} ${esc(L('ব্যালান্স শিট', 'Balance sheet'))}</button>`;
 const GICON = { bank: ['bank', '#5b7cff'], scheme: ['umbrella', '#18c0d6'], fund: ['fund', '#8b6bff'] };
 const groupData = () => GROUPS.map(g => { const xs = activeRows().filter(x => g.types.includes(x.a.type)), by = {}; xs.forEach(x => { by[x.a.type] = (by[x.a.type] || 0) + (nowOf(x).value || 0); }); return { g, n: xs.length, v: xs.reduce((s, x) => s + (nowOf(x).value || 0), 0), by }; }).filter(d => d.n);
 /* group deck card: a coloured, differently-shaped card per group; solid deep colours so white text always reads */
@@ -68,7 +68,7 @@ export const Liabs = { html() {
   const list = (cs.length ? grp('card', 'kl', L('কার্ড', 'Cards'), L(`${fmtNum(cs.length)}টি ক্রেডিট কার্ড`, `${cs.length} credit card(s)`), owedC, 'go', 'cards') : '')
     + (ls.length ? grp('coin', 'kl', L('ঋণ · ব্যাংক ও প্রতিষ্ঠান', 'Loans · banks & institutions'), L(`${fmtNum(ls.length)}টি ঋণ`, `${ls.length} loan(s)`), owedL, 'go', 'loans') : '')
     + (bs.length ? grp('user', 'kl', L('ঋণ · ব্যক্তির কাছ থেকে', 'Loans · from people'), L(`${fmtNum(bs.length)}জন`, `${bs.length} person(s)`), owedB, 'go', 'borrows') : '');
-  return { title: '', body: `${hero}<div class="sec"><h3>${esc(L('দায়ের ভাগ', 'Liability groups'))}</h3>${balBtn()}</div><div class="gdeck">${list}</div>` };
+  return { title: '', body: `${hero}<div class="sec"><h3>${esc(L('দায়ের ভাগ', 'Liability groups'))}</h3>${balBtn('d')}</div><div class="gdeck">${list}</div>` };
 } };
 
 /** bank / institution loans: outstanding principal, next instalment, progress; tap for the full schedule */
@@ -88,14 +88,20 @@ const treemap = items => {
   const rows = [[], [], []]; let acc = 0; for (const i of xs) { rows[Math.min(2, Math.floor(acc / (tot / 3)))].push(i); acc += i.v; }
   return `<div class="tmap">${rows.filter(r => r.length).map(r => { const rs = r.reduce((q, i) => q + i.v, 0); return `<div class="tr" style="flex:${rs}">${r.map(i => `<div class="tc" style="flex:${i.v};background:${i.c};color:${inkOn(i.c)}"><b>${esc(i.name)}</b>${i.v / tot >= 0.07 ? `<small>${esc(fmtMoney(i.v))}</small>` : ''}</div>`).join('')}</div>`; }).join('')}</div>`;
 };
-export const Balance = { html() {
+export const Balance = { html(id) {
   const by = {}; groupData().forEach(d => Object.entries(d.by).forEach(([t, v]) => { by[t] = (by[t] || 0) + v; }));   // same asset groups as the Assets page: loans are NOT assets
   const lent = mineP('lend').filter(l => l.status !== 'closed').reduce((q, l) => q + Math.max(0, balance(l)), 0), items = [...Object.entries(by).map(([t, v]) => ({ v, name: typeName(t), c: typeUI(t)[1] })), ...(lent > 0 ? [{ v: lent, name: L('ব্যক্তিকে ধার দিয়েছি', 'Lent to people'), c: '#8d6e63' }] : [])], A = items.reduce((q, i) => q + i.v, 0), lp = liabParts(), D = lp.total, net = A - D;
   if (!A && !D) return { title: '', body: empty(L('ব্যালান্স শিট খালি', 'Balance sheet is empty'), L('সম্পদ বা দায় যোগ করলে এখানে ছবি আসবে।', 'Add assets or liabilities and the picture appears here.')) };
   const mx = Math.max(A, D, 1), pc = v => Math.max(6, Math.round(v / mx * 100));
-  const hero = `<section class="hero"><div class="lab">${esc(L('নিট সম্পদ (সম্পদ − দায়)', 'NET WORTH (assets − liabilities)'))}</div><div class="big">${esc(fmtMoney(net))}</div></section>`;
   const beam = `<section class="card bsh"><div class="bcol"><div class="bbar ok" style="height:${pc(A)}%"></div><b>${esc(fmtMoney(A))}</b><small>${esc(L('সম্পদ', 'Assets'))}</small></div><div class="bmid">${ring(A ? Math.min(1, D / A) : 1, { size: 72, late: D > A, label: A ? fmtNum(Math.round(D / A * 100)) + '%' : '—' })}<small>${esc(L('দায়/সম্পদ', 'owed / owned'))}</small></div><div class="bcol"><div class="bbar bad" style="height:${pc(D)}%"></div><b>${esc(fmtMoney(D))}</b><small>${esc(L('দায়', 'Liabilities'))}</small></div></section>`;
   const aList = items.sort((a, b) => b.v - a.v).map(i => `<div class="kv"><span><i class="sq" style="background:${i.c}"></i>${esc(i.name)}</span><b>${esc(fmtMoney(i.v))} · ${esc(fmtNum(Math.round(i.v / (A || 1) * 100)))}%</b></div>`).join('');
   const dList = lp.parts.map(p => `<div class="kv"><span><i class="sq" style="background:${p.col}"></i>${esc(L(p.bn, p.en))}</span><b>${esc(fmtMoney(p.v))}</b></div>`).join('');
-  return { title: L('ব্যালান্স শিট', 'Balance sheet'), body: hero + beam + changeCard() + riskCard(lent) + emergencyCard() + protectCard() + interestCard() + rankCard() + dividendCard() + flowMap() + flowCard() + reconCard() + yearBtn() + `<section class="card"><h3>${esc(L('সম্পদ ধরন অনুযায়ী', 'Assets by type'))}</h3>${treemap(items)}${aList}</section>` + (D ? `<section class="card"><h3>${esc(L('দায়', 'Liabilities'))}</h3>${dList}</section>` : '') };
+  const debts = id === 'd', tab = id === 'flow' || id === 'care' ? id : 'a';
+  if (debts) return { title: L('দায়ের ব্যালান্স শিট', 'Balance sheet · debts'), body: `<section class="hero"><div class="lab">${esc(L('মোট দায়', 'TOTAL LIABILITIES'))}</div><div class="big">${esc(fmtMoney(D))}</div></section>` + beam + (D ? `<section class="card"><h3>${esc(L('দায়ের ধরন অনুযায়ী', 'Debts by type'))}</h3>${dList}</section>` : '') };
+  const seg = `<div class="seg stb">${[['a', 'ভাগ', 'Split'], ['flow', 'প্রবাহ', 'Flow'], ['care', 'সুরক্ষা', 'Safety']].map(([k, b, e]) => `<button class="${tab === k ? 'on' : ''}" data-act="bsTab" data-k="${k}">${esc(L(b, e))}</button>`).join('')}</div>`;
+  const body = tab === 'flow' ? changeCard() + interestCard() + dividendCard() + flowMap() + flowCard()
+    : tab === 'care' ? emergencyCard() + riskCard(lent) + protectCard() + reconCard()
+      : `<section class="card"><h3>${esc(L('সম্পদ ধরন অনুযায়ী', 'Assets by type'))}</h3>${treemap(items)}${aList}</section>` + rankCard() + yearBtn();
+  return { title: L('সম্পদের ব্যালান্স শিট', 'Balance sheet · assets'), body: `<section class="hero"><div class="lab">${esc(L('মোট সম্পদ', 'TOTAL ASSETS'))}</div><div class="big">${esc(fmtMoney(A))}</div><div class="cmeta"><span>${esc(L('দায় বাদে নিট ', 'Net after debts '))}<b>${esc(fmtMoney(net))}</b></span></div></section>` + seg + body };
 } };
+acts.bsTab = el => go('balance/' + el.dataset.k, { replace: true });
