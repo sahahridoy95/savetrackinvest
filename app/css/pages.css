@@ -535,11 +535,8 @@ input.tk{width:auto}
 .mt.wide .tic{margin:0}.mt .mtx{display:flex;flex-direction:column;gap:2px;min-width:0}.mt.wide .mtx{flex:1}
 .menu{margin-top:var(--s2)}
 
-/* ---------- financial health gauge ---------- */
-.card.gauge{display:flex;flex-direction:column;gap:var(--s3);border-radius:var(--r1) var(--r1) 40px var(--r1)}
 .gtop{display:flex;align-items:center;gap:var(--s4)}.gtx{display:flex;flex-direction:column;gap:2px;align-items:flex-start;min-width:0}
 .gtx small{color:var(--mut)}.gtx b{font-size:var(--fs-xl);line-height:1.1}.gtx b em{font-style:normal;font-size:var(--fs-sm);color:var(--mut);font-weight:700}
-.gauge.ok .chp{background:var(--ok-l);color:var(--ok)}.gauge.warn .chp{background:var(--warn-l);color:var(--warn)}.gauge.bad .chp{background:var(--bad-l);color:var(--bad)}
 .flg{gap:var(--s1)}.flg span{padding:2px 6px;white-space:nowrap;font-size:.62rem}
 
 /* ---------- hub group deck: one coloured card per group, shapes alternate ---------- */
@@ -774,10 +771,6 @@ input.wheelin{cursor:pointer}
 .fm+.fm{margin-top:var(--s4)}.fm-row{display:flex;flex-wrap:wrap;gap:var(--s2);justify-content:center}
 .fm-chip{flex:1 1 130px;min-width:0;display:flex;flex-direction:column;padding:8px 10px;border-radius:var(--r3);text-align:center;overflow-wrap:anywhere}.fm-chip.in{background:var(--ok-l)}.fm-chip.out{background:var(--warn-l)}.fm-chip small{font-size:var(--fs-xs)}
 .fm-ar{text-align:center;font-weight:800;color:var(--mut);line-height:1.6}.fm-acc{display:flex;flex-direction:column;align-items:center;padding:var(--s3);border-radius:var(--r2);border:2px solid var(--ac);text-align:center}.fm-acc small{color:var(--mut)}
-/* financial health: one line until tapped */
-details.gauge>summary{list-style:none;cursor:pointer;margin:0}details.gauge>summary::-webkit-details-marker{display:none}
-details.gauge>summary .gtx{flex:1;min-width:0}details.gauge>summary>svg{width:20px;height:20px;flex:none;color:var(--mut);transform:rotate(-90deg)}
-details.gauge[open]>summary>svg{transform:rotate(90deg)}details.gauge[open]>summary{margin-bottom:var(--s2)}
 /* where you stand: the income ladder is a list again */
 .bands{display:flex;flex-direction:column;gap:6px;margin-top:var(--s4)}
 .bd{display:flex;align-items:center;gap:var(--s2);padding:10px 12px;text-align:left;font-size:var(--fs-sm)}
@@ -806,3 +799,19 @@ html[data-scheme=dark] .tic{background-image:linear-gradient(145deg,color-mix(in
 .gcd.kl.s0{--g:var(--v5)}.gcd.kl.s1{--g:var(--v6)}.gcd.kl.s2{--g:var(--v4)}
 .gcd:is(.ka,.kf,.kl){background-color:var(--g)}.gcd:is(.ka,.kf,.kl) .gi{background:white;color:var(--g)}
 .gcd :is(b,small,.gm){color:white}
+/* number cells stay table cells (a general .n rule made them inline and broke the lending table) */
+:is(td,th):is(.d,.a,.n){display:table-cell}
+.tw table.stm{width:100%;border-collapse:collapse;font-size:clamp(.66rem,3vw,.82rem)}
+.tw table.stm :is(td,th){padding:8px 3px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;line-height:1.4}
+.tw table.stm :is(td,th).n{text-align:right;white-space:nowrap;padding-left:6px}
+/* offline strip has its own space instead of covering the header */
+#offl{height:calc(var(--safe-t) + 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body:has(#offl){padding-top:calc(var(--safe-t) + 24px)}body:has(#offl) .top{top:calc(var(--safe-t) + 24px);padding-top:var(--s3)}
+
+/* netRow amount: its own class — .pn is the pager */
+details.pnet>summary>span:first-child{min-width:0}
+.pnv{white-space:nowrap;font-weight:700;text-align:right;flex:none}
+details.pnet .tw{margin-bottom:var(--s3)}
+details.pnet .kv>:first-child{white-space:nowrap;flex:none}
+@media (max-width:340px){details.pnet .kv{font-size:.86rem}}
+.lst:has(>details.pnet){display:flex;flex-direction:column;gap:var(--s3);background:none;box-shadow:none;padding:0}

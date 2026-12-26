@@ -3,7 +3,7 @@ import { confirmInst, unconfirmInst, openDone } from '../inst.js';
 import { monthHeads, loanBar, navArrows, rateStep } from '../sharedbits.js';
 import { xCard } from '../extrafields.js';
 import { photoBtn, goalFlag } from '../smsgoals.js';
-import { S, profiles, put, remove, undoRemove, settings } from '../store.js';
+import { profiles, put, remove, undoRemove, settings } from '../store.js';
 import { emo } from '../faces.js';
 import { L, fmtMoney, fmtDate, fmtNum, fmtPct, fmtTerm, typeName } from '../i18n.js';
 import { esc, todayISO, addDays, parseNum, normDigits, isISO, setHtml, diffDays } from '../util.js';
@@ -38,15 +38,12 @@ const reconRow = a => {
 };
 acts.reconNow = el => { const x = find(el.dataset.id); if (!x) return; put('accounts', { ...x.a, reconAt: todayISO() }); toast(L('মিলানোর তারিখ লেখা হলো ✓', 'Match date saved ✓')); rerender(); };
 /* matured: what the same money earns elsewhere, at a rate the user types (no bank rates are guessed) */
-let lastSeen = '';
-addEventListener('hashchange', () => { if (lastSeen && location.hash !== '#/a/' + lastSeen) lastSeen = ''; });   // leaving the page: the next visit counts again
 acts.matCompare = el => { const x = find(el.dataset.id); if (!x) return; const base = x.r.net || x.r.value || 0;
   sheet(`<h3>${esc(L('মেয়াদ শেষে কোথায় রাখবেন?', 'Where to keep it at maturity?'))}</h3><p class="mut sm">${esc(L('অন্য কোথাও কত হার পাচ্ছেন লিখুন। ১ বছরে কত বাড়ত তার তুলনা দেখুন (১০% কর ধরা হয়েছে, আন্দাজ)।', 'Type the rate offered elsewhere. See what one year would add (10% tax assumed, an estimate).'))}</p>${kv(L('হাতে পাবেন', 'You receive'), esc(fmtMoney(base)), 'tot')}${fld(L('একই শর্তে নবায়নের হার %', 'Renewal rate % (same terms)'), `<input id="mcA" type="number" inputmode="decimal" step="0.01" value="${esc(String(x.r.rate || ''))}" data-input="matCmp" data-base="${base}">`)}${fld(L('অন্য জায়গার হার %', 'Rate elsewhere %'), `<input id="mcB" type="number" inputmode="decimal" step="0.01" data-input="matCmp" data-base="${base}">`)}<div id="mcOut"></div>`); };
 inputs.matCmp = el => { const base = Number(el.dataset.base) || 0, a = Number(document.getElementById('mcA')?.value) || 0, b = Number(document.getElementById('mcB')?.value) || 0, g = r => base * r / 100 * 0.9;
   const o = document.getElementById('mcOut'); if (!o) return; setHtml(o, `${kv(L('নবায়নে ১ বছরে বাড়বে', 'Renew: one year adds'), esc(fmtMoney(g(a))))}${kv(L('অন্য জায়গায় ১ বছরে বাড়বে', 'Elsewhere: one year adds'), esc(fmtMoney(g(b))))}${kv(L('পার্থক্য', 'Difference'), esc((g(b) - g(a) < 0 ? '−' : '+') + fmtMoney(Math.abs(g(b) - g(a)))), 'tot')}`); finishMoney(o); };
 export function html(id) {
   const x = find(id);
-  if (x && !S.decoy && lastSeen !== id) { lastSeen = id; const d = dev.get(), seen = { ...(d.seen || {}) }; seen[id] = (seen[id] || 0) + 1; dev.set({ seen }); }
   if (!x) return { title: '', body: `<div class="card empty">${emo('sad', 104)}<h3>${esc(L('হিসাবটি পাওয়া যায়নি', 'Account not found'))}</h3><button class="btn" data-act="go" data-to="accounts">${esc(L('হিসাবে ফিরুন', 'Back to accounts'))}</button></div>` };
   if (x.a.type === 'mfund' || x.a.type === 'share') return fundDetail(x);
   if (x.a.type === 'prizebond') return bondDetail(x);

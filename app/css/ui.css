@@ -421,9 +421,6 @@ hr{border:0;border-top:1px solid var(--line);margin:var(--s3) 0}
 .hero.homeh{position:relative;overflow:hidden}.hero.homeh>*:not(.sart){position:relative;z-index:1}
 .hero .sart{position:absolute;right:-8px;top:44px;width:130px;height:117px;z-index:0;color:color-mix(in srgb,var(--hero2) 78%,#fff);pointer-events:none}
 .dhead{border-left:6px solid var(--tc,var(--ac));padding-left:var(--s3);border-radius:6px;view-transition-name:acard}
-.freq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s2);margin-bottom:var(--s3)}
-.freq button{border:0;border-top:5px solid var(--tc);background:var(--card);border-radius:var(--r2);padding:var(--s3);text-align:left;color:var(--ink);box-shadow:var(--sh1);min-width:0;cursor:pointer}
-.freq b{display:block;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.freq small{display:block;margin-top:4px;font-size:.95rem;font-weight:700}
 .rank{display:flex;align-items:center;gap:var(--s2);width:100%;border:0;border-bottom:1px dashed var(--line);background:none;color:var(--ink);padding:10px 0;text-align:left;cursor:pointer;min-width:0}
 .rank i{font-style:normal;width:24px;height:24px;flex:none;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:.75rem;font-weight:700}.rank span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rank b{flex:none}
 .dock .t{-webkit-touch-callout:none;user-select:none}
@@ -444,7 +441,4 @@ hr{border:0;border-top:1px solid var(--line);margin:var(--s3) 0}
   .io-in { color: var(--ok); }
   .io-out { color: var(--warn); }
   .gflag { display: block; border: 0; border-radius: 999px; background: var(--soft); color: inherit; padding: 6px 12px; margin: 0 0 8px; font-weight: 700; }
-  .hcheck { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 0; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; text-align: left; }
-  .hcheck i { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 50%; font-style: normal; background: var(--warn); color: var(--card); }
-  .hcheck.ok i { background: var(--ok); }
 }

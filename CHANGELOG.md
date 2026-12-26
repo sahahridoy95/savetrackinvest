@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.16.0
+- Fix: the Lent to people card opens the lent list (it went to Home since 3.14.0).
+- Fix: lend/borrow statement table, row amounts and card spacing.
+- Fix: the offline strip no longer covers the header.
+- Removed: Financial health card and "You open often".
+
 ## 3.15.0
 - Balance sheet split into assets and debts sides.
 - Vivid group cards, static shine and depth.

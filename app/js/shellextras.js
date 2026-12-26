@@ -113,7 +113,7 @@ addEventListener('unhandledrejection', e => { const m = String(e.reason?.message
 
 /* ---- slim strip when there is no internet (the app keeps working; changes are saved on this phone) ---- */
 export function initOffline() {
-  const set = () => { let b = document.getElementById('offl'); if (navigator.onLine) return void b?.remove(); if (!b) { b = document.createElement('div'); b.id = 'offl'; b.setAttribute('role', 'status'); document.body.appendChild(b); } b.textContent = L('ইন্টারনেট নেই · অ্যাপ চলছে, তথ্য এই ফোনে সেভ হচ্ছে', 'Offline · the app still works, data is saved on this phone'); };
+  const set = () => { let b = document.getElementById('offl'); if (navigator.onLine) return void b?.remove(); if (!b) { b = document.createElement('div'); b.id = 'offl'; b.setAttribute('role', 'status'); document.body.appendChild(b); } b.textContent = L('অফলাইন · তথ্য এই ফোনেই থাকছে', 'Offline · saved on this phone'); };
   addEventListener('online', set); addEventListener('offline', set); set();
 }
 
