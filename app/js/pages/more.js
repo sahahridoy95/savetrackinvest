@@ -26,7 +26,6 @@ import { cloudCard, versionsCard, versionsAfter } from '../cloud.js';
 import * as TaxP from './tax.js';
 import { printDoc } from '../printdoc.js';
 import { allPaper } from '../paper.js';
-import { installCard } from '../shellextras.js';
 import * as NomP from './nominee.js';
 
 /* ---------------- Menu ---------------- */
@@ -127,7 +126,7 @@ export const Settings = { html() {
     <div class="set"><b>${esc(L('ভাষা', 'Language'))}</b><div class="seg" style="min-width:150px"><button data-act="setLang" data-v="bn" class="${getLang() === 'bn' ? 'on' : ''}">বাংলা</button><button data-act="setLang" data-v="en" class="${getLang() === 'en' ? 'on' : ''}">English</button></div></div>
     <div class="set"><b>${esc(L('মোড', 'Mode'))}</b><div class="seg pill" style="min-width:230px">${[['light', L('দিন', 'Light')], ['dark', L('রাত', 'Dark')], ['auto', L('অটো', 'Auto')]].map(([v, t]) => `<button data-act="setMode" data-v="${v}" class="${(p?.mode || 'light') === v ? 'on' : ''}">${esc(t)}</button>`).join('')}</div></div>
     <div class="set"><b>${esc(L('রং', 'Colour'))}</b><div class="thm">${Object.entries(ACC).map(([k, c]) => `<button class="thb ${(p?.theme || 'sapphire') === k ? 'on' : ''}" data-act="setAccent" data-v="${k}" aria-label="${esc(L(c[0], c[1]))}"><span class="swatch" style="--g:${c[2]}"></span></button>`).join('')}</div></div>
-  </div>${installCard()}<div class="sec"><h3>${esc(L('টুলস', 'Tools'))}</h3></div><div class="card">${toolsRows()}</div><div class="sec"><h3>${esc(L('আপডেট', 'Updates'))}</h3></div><div class="card"><div class="set"><div><b>${esc(L('নতুন সংস্করণ আছে কিনা', 'Check for updates'))}</b><small>${esc(L('আপডেটে আবার ডাউনলোড লাগে না', 'No re-download needed'))}</small></div><button class="btn xs soft" data-act="chkUpd">${esc(L('দেখুন', 'Check'))}</button></div></div>
+  </div><div class="sec"><h3>${esc(L('টুলস', 'Tools'))}</h3></div><div class="card">${toolsRows()}</div><div class="sec"><h3>${esc(L('আপডেট', 'Updates'))}</h3></div><div class="card"><div class="set"><div><b>${esc(L('নতুন সংস্করণ আছে কিনা', 'Check for updates'))}</b><small>${esc(L('আপডেটে আবার ডাউনলোড লাগে না', 'No re-download needed'))}</small></div><button class="btn xs soft" data-act="chkUpd">${esc(L('দেখুন', 'Check'))}</button></div></div>
   <div class="card">
     <div class="set"><div><b>${esc(L('মনে রাখা নামের তালিকা', 'Remembered names'))}</b><small>${esc(L('ভুল বা এলোমেলো নাম সাজেশন থেকে বাদ দিন', 'Remove wrong or random names from suggestions'))}</small></div><button class="btn xs soft" data-act="suggSheet">${esc(L('দেখুন', 'Manage'))}</button></div></div>`
   };

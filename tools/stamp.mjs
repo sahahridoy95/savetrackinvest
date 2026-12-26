@@ -1,7 +1,14 @@
 import './clean.mjs';
 // Stamps sw.js (cache version + file list), js/build.js and version.json. Run: node tools/stamp.mjs
-import fs from 'fs'; import path from 'path'; import crypto from 'crypto';
+import fs from 'fs'; import path from 'path'; import crypto from 'crypto'; import { execSync } from 'child_process';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', 'app');
+/* app version: whatsnew.json "v" is the only source. When app/ differs from what is published and the number was not raised, the last part goes up by one. */
+const notes = JSON.parse(fs.readFileSync(path.join(root, 'whatsnew.json'), 'utf8'));
+try { const git = c => execSync('git ' + c, { cwd: root, stdio: 'pipe' }).toString();
+  const live = JSON.parse(git('show origin/main:app/whatsnew.json')).v;
+  if (notes.v === live && git('status --porcelain -- .') + git('diff --name-only origin/main -- .')) { notes.v = live.replace(/\d+$/, n => +n + 1); fs.writeFileSync(path.join(root, 'whatsnew.json'), JSON.stringify(notes)); }
+} catch { /* no git history here: keep the number as written */ }
+{ const c = path.join(root, 'js/config.js'); fs.writeFileSync(c, fs.readFileSync(c, 'utf8').replace(/APP_VERSION = '[^']*'/, `APP_VERSION = '${notes.v}'`)); }
 const skip = new Set(['tools', 'README-bn.md', '_headers', 'version.json', 'sw.js']);
 const old = fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), prevFiles = [...old.matchAll(/"(\.\/[^"]*)"/g)].map(m => m[1]);
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => { const p = path.join(d, e.name), r = path.relative(root, p); if (skip.has(r.split(path.sep)[0]) && !r.startsWith('js')) return []; return e.isDirectory() ? walk(p) : [r.split(path.sep).join('/')]; });
@@ -18,5 +25,5 @@ const build = h.digest('hex').slice(0, 10);
 fs.writeFileSync(path.join(root, 'js/build.js'), `// Written by tools/stamp.mjs — identifies this exact build so the app can notice a newer one on the server.\nexport const BUILD = '${build}';\n`);
 let sw = old.replace(/const VERSION = '[^']*';/, `const VERSION = '${build}';`).replace(/const FILES = \[[\s\S]*?\n\];/, `const FILES = [\n${list.map(f => `  ${JSON.stringify(f)}`).join(',\n')}\n];`);
 fs.writeFileSync(path.join(root, 'sw.js'), sw);
-const v = JSON.parse(fs.readFileSync(path.join(root, 'version.json'), 'utf8')); v.build = build; fs.writeFileSync(path.join(root, 'version.json'), JSON.stringify(v));
+const v = JSON.parse(fs.readFileSync(path.join(root, 'version.json'), 'utf8')); v.build = build; v.version = notes.v; fs.writeFileSync(path.join(root, 'version.json'), JSON.stringify(v));
 console.log('sw.js stamped: version', build, ',', list.length, 'files');

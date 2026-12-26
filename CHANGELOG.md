@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0 (26 Dec 2026)
+- Version numbering restarts here; earlier entries below used an internal numbering.
+- Signed Android app published under Releases.
+- Removed "Install as an app" from Settings.
+
 ## 3.16.0
 - Fix: the Lent to people card opens the lent list (it went to Home since 3.14.0).
 - Fix: lend/borrow statement table, row amounts and card spacing.
