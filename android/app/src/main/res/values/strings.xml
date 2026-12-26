@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">Save, Track, &amp; Invest</string>
+  <string name="site">https://savetrackinvest.vercel.app/</string>
+  <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://savetrackinvest.vercel.app\"}}]</string>
+  <color name="brand">#0E3B32</color>
+</resources>

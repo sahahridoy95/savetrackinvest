@@ -1,0 +1,9 @@
+// The Android app is a Trusted Web Activity: it opens the live site full screen, so app updates arrive without a new APK.
+plugins { id 'com.android.application' }
+android {
+    namespace 'app.savetrackinvest'
+    compileSdk 35
+    defaultConfig { applicationId 'app.savetrackinvest'; minSdk 23; targetSdk 35; versionCode 1; versionName '1.0' }
+    buildTypes { release { minifyEnabled false } }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }

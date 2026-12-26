@@ -1,0 +1,30 @@
+# Builds the unsigned Android package and leaves it on the apk-build branch. It is signed outside this public repository.
+name: apk
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/apk.yml', 'app/icons/**']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Icons from the web app
+        run: |
+          res=android/app/src/main/res
+          mkdir -p $res/mipmap-xxxhdpi
+          cp app/icons/icon-192.png $res/mipmap-xxxhdpi/ic_launcher.png
+          cp app/icons/icon-maskable-512.png $res/mipmap-xxxhdpi/ic_maskable.png
+      - run: gradle -p android assembleRelease --no-daemon
+      - name: Publish to the apk-build branch
+        run: |
+          mkdir out && cp android/app/build/outputs/apk/release/app-release-unsigned.apk out/
+          cd out && git init -q -b apk-build && git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm "unsigned apk for $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" apk-build
