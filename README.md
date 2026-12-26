@@ -9,7 +9,9 @@
 
 ### [savetrackinvest.vercel.app](https://savetrackinvest.vercel.app)
 
-<img src="docs/screenshots/home.jpg" width="200" alt="Dashboard"> <img src="docs/screenshots/detail.jpg" width="200" alt="Account detail"> <img src="docs/screenshots/wealth.jpg" width="200" alt="Wealth chart">
+<img src="docs/screenshots/home.jpg" width="200" alt="Dashboard"> <img src="docs/screenshots/assets.jpg" width="200" alt="Assets"> <img src="docs/screenshots/liabs.jpg" width="200" alt="Liabilities"> <img src="docs/screenshots/balance.jpg" width="200" alt="Balance sheet"> <img src="docs/screenshots/calendar.jpg" width="200" alt="Calendar">
+
+<sub>স্ক্রিনশটের সব তথ্য নমুনা (ডেমো) · All figures shown are demo data.</sub>
 
 </div>
 
@@ -22,6 +24,9 @@
 - **এক নজরে সব** — মোট সম্পদ, দায়, নিট, কোথায় কত · *wealth, debts and net worth at a glance*
 - **স্বয়ংক্রিয় হিসাব** — সুদ, কর, মেয়াদ, কিস্তি · *interest, tax, maturity, instalments*
 - **রিমাইন্ডার ও ছুটির ক্যালেন্ডার** · *reminders and bank-holiday calendar*
+- **ব্যালান্স শিট** — সম্পদ (ভাগ, প্রবাহ, সুরক্ষা) আর দায় আলাদা · *balance sheet, assets and debts apart*
+- **স্টেটমেন্ট ও PDF** — হিসাবভিত্তিক বিবরণী · *per-account statements, print to PDF*
+- **জরুরি (ডুরেস) কোড** — চাপের মুখে আলাদা নমুনা প্রফাইল খোলে · *a second code that opens a decoy profile*
 - **ধার-দেনার হালখাতা** · *lend/borrow ledger*
 - **শেয়ার ও ফান্ডের দাম নিজে আসে** · *share prices and fund NAV fetched automatically*
 - **ব্যাকআপ, সিংক ও লক** (পিন/আঙুলের ছাপ) · *backup, sync and app lock*
@@ -36,6 +41,8 @@
 |---|---|
 | `app/` | the app (HTML, JS, CSS) that the site serves |
 | `docs/` | architecture note and screenshots |
+| `android/` | Android package (Trusted Web Activity) built by GitHub Actions |
+| `tests/` | calculation tests |
 | `tools/` | small scripts: check, audit (styles/actions/size/secrets), tokens (colours + contrast), stamp a release, clean, layout-check |
 
 *Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)*

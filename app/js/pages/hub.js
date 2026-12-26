@@ -102,6 +102,6 @@ export const Balance = { html(id) {
   const body = tab === 'flow' ? changeCard() + interestCard() + dividendCard() + flowMap() + flowCard()
     : tab === 'care' ? emergencyCard() + riskCard(lent) + protectCard() + reconCard()
       : `<section class="card"><h3>${esc(L('সম্পদ ধরন অনুযায়ী', 'Assets by type'))}</h3>${treemap(items)}${aList}</section>` + rankCard() + yearBtn();
-  return { title: L('সম্পদের ব্যালান্স শিট', 'Balance sheet · assets'), body: `<section class="hero"><div class="lab">${esc(L('মোট সম্পদ', 'TOTAL ASSETS'))}</div><div class="big">${esc(fmtMoney(A))}</div><div class="cmeta"><span>${esc(L('দায় বাদে নিট ', 'Net after debts '))}<b>${esc(fmtMoney(net))}</b></span></div></section>` + seg + body };
+  return { title: L('সম্পদের ব্যালান্স শিট', 'Balance sheet · assets'), body: `<section class="hero"><div class="lab">${esc(lent > 0 ? L('মোট সম্পদ (ধার দেওয়া সহ)', 'TOTAL ASSETS (incl. money lent)') : L('মোট সম্পদ', 'TOTAL ASSETS'))}</div><div class="big">${esc(fmtMoney(A))}</div><div class="cmeta"><span>${esc(L('দায় বাদে নিট ', 'Net after debts '))}<b>${esc(fmtMoney(net))}</b></span></div></section>` + seg + body };
 } };
 acts.bsTab = el => go('balance/' + el.dataset.k, { replace: true });
