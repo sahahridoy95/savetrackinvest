@@ -37,7 +37,7 @@
 ব্রাউজারে খুলে "Install app" / "Add to Home Screen" চাপুন। আপডেট নিজে নিজে আসে, আবার ডাউনলোড লাগে না।
 *Open in a browser and choose “Install app” / “Add to Home Screen”. Updates arrive by themselves.*
 
-**Android:** [APK ডাউনলোড · Download APK](https://github.com/sahahridoy95/savetrackinvest/releases/latest/download/savetrackinvest.apk)
+**Android:** [APK ডাউনলোড · Download APK](https://github.com/sahahridoy95/savetrackinvest/raw/download/savetrackinvest.apk)
 
 ## ফোল্ডার · Folders
 | | |
