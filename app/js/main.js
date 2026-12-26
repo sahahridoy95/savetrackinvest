@@ -178,17 +178,18 @@ export function introOnce() {
 }
 export function enterProfile(id, keep = false) {
   const p = profileById(id); if (!p) return false;
-  S.profileId = id; setUi({ profileId: id });
+  S.profileId = id; if (!S.decoy) setUi({ profileId: id });
   setLang(p.lang || 'bn'); applyLook(); try { fixLogos(); fixColors(); refreshWeather(); autoRules(); autoHolidays(); } catch (e) { console.error(e); }
   setBrandOverrides(settings().bankColors, settings().bankLogos); setHolidays(settings().holidays);
   if (keep && location.hash.replace(/^#\/?/, '')) render(); else go('home', { replace: true }); return true;
 }
-export function afterLogin() {
-  const list = profiles();
-  const want = ui.profileId && profileById(ui.profileId) ? ui.profileId : null;
-  if (want) enterProfile(want, true);
-  else if (list.length === 1) enterProfile(list[0].id, true);
+export function afterLogin(switched) {
+  const list = profiles(), pid = S.decoy ? S.profileId : ui.profileId;
+  const want = pid && profileById(pid) ? pid : null;
+  if (want) enterProfile(want, !switched);
+  else if (list.length === 1) enterProfile(list[0].id, !switched);
   else render();
+  if (switched) return; // coming back from the duress view: only the profile changes, the start-up jobs already ran
   moveLegacyFunds().then(n => { if (n) { toast(L(`${fmtNum(n)}টি SIP/Lump sum এখন ফান্ড সেকশনে`, `${fmtNum(n)} SIP/lump sum moved to Funds`)); rerender(); } }).catch(() => {});
   snapToday(); setTimeout(offers, 2500); setTimeout(whatsNewOnce, 4200);
   // share prices + open-end fund NAV: every app start (4h cache inside), and again when the app comes back to the front
@@ -223,7 +224,7 @@ acts.lockNow = () => lockNow();
   let ok = false;
   try { ok = await resume(); } catch (e) { console.error(e); }
   const t0 = performance.now(), done = () => { const b = $('#boot'); const wait = Math.max(300, 2600 - (performance.now() - (window.__t0 || 0))); setTimeout(() => b?.classList.add('off'), wait); setTimeout(() => b?.remove(), wait + 700); };
-  if (ok) { afterLogin(); maybeLock(); } else render();
+  if (ok) { afterLogin(); if (S.decoy) lockNow(); else maybeLock(); } else render();
   done();
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyLook);
   if (!('serviceWorker' in navigator)) return;

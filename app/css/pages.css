@@ -544,7 +544,7 @@ input.tk{width:auto}
 
 /* ---------- hub group deck: one coloured card per group, shapes alternate ---------- */
 .gdeck{display:grid;gap:var(--s3)}
-.gcd{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"i t" "m m" "b b" "n n";align-items:center;gap:var(--s2) var(--s3);width:100%;padding:var(--s4);text-align:left;color:var(--hero-ink);background:var(--hero-chip);border-radius:var(--r1);box-shadow:var(--sh1);overflow:hidden}
+.gcd{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"i t" "m m";align-items:center;gap:var(--s1) var(--s3);width:100%;padding:var(--s3) var(--s4);text-align:left;color:var(--hero-ink);background:var(--hero-chip);border-radius:var(--r1);box-shadow:var(--sh1);overflow:hidden}
 .gcd.kl{background:var(--brick)}.gcd.kf{background:var(--comp)}
 .gcd>*{position:relative;z-index:1}
 .gcd.s0{border-radius:var(--r1) var(--r1) 48px var(--r1)}.gcd.s1{border-radius:var(--r1) 48px var(--r1) var(--r1)}.gcd.s2{border-radius:48px var(--r1) var(--r1) var(--r1)}.gcd.s3{border-radius:var(--r1) var(--r1) var(--r1) 48px}
@@ -552,8 +552,6 @@ input.tk{width:auto}
 .gi{grid-area:i;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--hero-ink);color:var(--hero1)}.gcd.kl .gi{color:var(--brick)}.gcd.kf .gi{color:var(--comp)}.gi svg{width:22px;height:22px}
 .gt{grid-area:t;display:flex;flex-direction:column;min-width:0;padding-right:var(--s5)}.gt b{font-size:var(--fs-md);overflow-wrap:anywhere}.gt small{color:var(--hero-ink);opacity:.9}
 .gm{grid-area:m;font-size:var(--fs-xl);font-weight:800;overflow-wrap:anywhere}
-.gb{grid-area:b;display:block;height:8px;border-radius:4px;box-shadow:inset 0 0 0 1.5px var(--hero-ink)}.gb i{display:block;height:100%;border-radius:4px;background:var(--hero-ink)}
-.gn{grid-area:n;color:var(--hero-ink);font-size:var(--fs-xs)}
 .cal-l .hb{border-radius:3px;background:var(--soft);box-shadow:inset 0 0 0 1.5px var(--mut)}
 
 /* settings filing tabs */
@@ -756,17 +754,18 @@ input.wheelin{cursor:pointer}
 .lineadd{display:grid;gap:var(--s2);margin-bottom:var(--s4)}.lineadd .lrow{display:flex;gap:var(--s2)}.lineadd input{flex:1;min-width:0}
 }
 
-@media screen and (max-width:480px){.paper th,.paper td{padding:6px 3px;font-size:.7rem}.paper td.dt:first-child{min-width:0;width:1%}.paper td.n,.paper th.n{white-space:nowrap;width:1%}}
-.paper .stmnote{font-size:.75rem;margin:0 0 6px}
-@media screen and (max-width:480px){
-.paper table.l5{display:block}.paper .l5 thead,.paper .l5 tbody,.paper .l5 tfoot{display:block}
-.paper .l5 tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid #dbe4e0}
-.paper table.l5 tr>:is(th,td){border:0;width:auto;text-align:right}
-.paper table.l5 tr>:first-child,.paper table.l5 tr>:nth-child(2):not(.n){text-align:left}
-.paper .l5 tr>:first-child:not([colspan]){grid-column:1;width:auto}
-.paper .l5 tr>:nth-child(2):not(.n){grid-column:2/4}
-.paper .l5 tr>[colspan]{grid-column:1/-1}
+/* statements on a phone stay a real table: Date, Details, In, Out, Balance in one row */
+@media screen and (max-width:520px){
+.paper table.stm{table-layout:auto;width:100%;font-size:clamp(9px,2.75vw,12px)}
+.paper table.stm th,.paper table.stm td{padding:6px 2px;min-width:0;line-height:1.35}
+.paper table.stm th{font-size:.92em;white-space:normal;vertical-align:bottom}
+.paper table.stm td.n,.paper table.stm th.n{width:1%;padding-left:5px}
+.paper table.stm td.n{white-space:nowrap}
+.paper table.stm td.dt:first-child{white-space:normal;width:4.3em;min-width:4.3em;font-size:1em}
+.paper table.stm td:first-child{min-width:0}
+.paper table.stm td:nth-child(2):not(.n){overflow-wrap:anywhere}
 }
+.paper .stmnote{font-size:.75rem;margin:0 0 6px}
 .ptl { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 10px; }
 .ptl .ph { grid-column: 1; grid-row: 1; }
 .ptl .pv { grid-column: 2; grid-row: 1; text-align: right; }
@@ -775,3 +774,14 @@ input.wheelin{cursor:pointer}
 .fm+.fm{margin-top:var(--s4)}.fm-row{display:flex;flex-wrap:wrap;gap:var(--s2);justify-content:center}
 .fm-chip{flex:1 1 130px;min-width:0;display:flex;flex-direction:column;padding:8px 10px;border-radius:var(--r3);text-align:center;overflow-wrap:anywhere}.fm-chip.in{background:var(--ok-l)}.fm-chip.out{background:var(--warn-l)}.fm-chip small{font-size:var(--fs-xs)}
 .fm-ar{text-align:center;font-weight:800;color:var(--mut);line-height:1.6}.fm-acc{display:flex;flex-direction:column;align-items:center;padding:var(--s3);border-radius:var(--r2);border:2px solid var(--ac);text-align:center}.fm-acc small{color:var(--mut)}
+/* financial health: one line until tapped */
+details.gauge>summary{list-style:none;cursor:pointer;margin:0}details.gauge>summary::-webkit-details-marker{display:none}
+details.gauge>summary .gtx{flex:1;min-width:0}details.gauge>summary>svg{width:20px;height:20px;flex:none;color:var(--mut);transform:rotate(-90deg)}
+details.gauge[open]>summary>svg{transform:rotate(90deg)}details.gauge[open]>summary{margin-bottom:var(--s2)}
+/* where you stand: the income ladder is a list again */
+.bands{display:flex;flex-direction:column;gap:6px;margin-top:var(--s4)}
+.bd{display:flex;align-items:center;gap:var(--s2);padding:10px 12px;text-align:left;font-size:var(--fs-sm)}
+.bd span{flex:1;min-width:0}.bd small{display:block;white-space:nowrap;opacity:.85}.bd i{margin:0;white-space:nowrap;font-size:var(--fs-xs)}
+.sh-box .card.flat{margin:0 0 var(--s3)}
+/* recently deleted: name, days left and date on their own lines */
+.binr{padding:var(--s3) 0}.binr .bnm b,.binr .bnm small{display:block;line-height:1.4;overflow-wrap:anywhere}.binr .btn{flex:none}

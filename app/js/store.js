@@ -195,7 +195,7 @@ async function startSession(row, key, vault, pin) {
   S.user = { id: row.id, name: row.name, salt: row.salt, iter: row.iter, rec: row.rec };
   S.key = key; S.vault = vault; S.pin = pin ?? null; S.profileId = null;
   if (pin != null) noteKind(row.id, pin);
-  loadUi();
+  loadUi(); markDecoy(false);
   await db.put('kv', { userId: row.id, key }, 'session');
   emit('login');
 }
@@ -231,6 +231,7 @@ export async function resume() {
     const vault = normalizeVault(await decryptJSON(sess.key, row));
     S.user = { id: row.id, name: row.name, salt: row.salt, iter: row.iter, rec: row.rec };
     S.key = sess.key; S.vault = vault; S.pin = null; loadUi();
+    if (settings().duressH && decoyMark() === row.id) enterDecoy(); // a restart must not open the real data after the duress code
     return true;
   } catch { await db.del('kv', 'session'); return false; }
 }
@@ -240,7 +241,7 @@ export async function verifyPin(pin) {
 }
 export async function logout() {
   await flush(); flushUi();
-  await db.del('kv', 'session');
+  await db.del('kv', 'session'); markDecoy(false);
   S.user = S.key = S.pin = S.vault = S.profileId = null; S.decoy = false;
   for (const k of Object.keys(ui)) delete ui[k];
   emit('logout');
@@ -302,6 +303,7 @@ export async function forgetDevice() {
   const id = S.user.id;
   await db.del('users', id); await db.del('kv', 'session'); await db.del('kv', 'rp:' + id);
   try { localStorage.removeItem('bd.ui.' + id); } catch { /* ignore */ }
+  markDecoy(false);
   S.user = S.key = S.pin = S.vault = S.profileId = null; S.decoy = false;
   emit('logout');
 }
@@ -327,4 +329,7 @@ export function clearDuress() {
   saveSettings({ duressS: null, duressH: null, decoyPid: null });
 }
 export async function isDuress(code) { const st = S.vault?.meta?.settings; return !!(st?.duressH && await sha(st.duressS + String(code)) === st.duressH); }
-export function enterDecoy() { S.decoy = true; S.profileId = settings().decoyPid; }
+export function enterDecoy() { S.decoy = true; S.profileId = settings().decoyPid; markDecoy(true); emit('view'); }
+export function leaveDecoy() { S.decoy = false; S.profileId = null; markDecoy(false); emit('view'); }
+const decoyMark = () => { try { return localStorage.getItem('sti_dc'); } catch { return null; } };
+function markDecoy(on) { try { if (on) localStorage.setItem('sti_dc', S.user.id); else localStorage.removeItem('sti_dc'); } catch { /* ignore */ } }

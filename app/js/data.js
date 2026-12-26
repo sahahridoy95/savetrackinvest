@@ -25,7 +25,7 @@ export const TYPE_UI = {
 export const typeUI = k => TYPE_UI[k] || TYPE_UI.other;
 
 let cache = null, ckey = '', hcache = null;
-on(ev => { if (['change', 'remote', 'login', 'logout'].includes(ev)) { cache = null; hcache = null; } });
+on(ev => { if (['change', 'remote', 'login', 'logout', 'view'].includes(ev)) { cache = null; hcache = null; } });
 export const profile = () => profileById(S.profileId);
 export const accTitle = a => a.nick || typeName(a.type);
 export function holders(a) {

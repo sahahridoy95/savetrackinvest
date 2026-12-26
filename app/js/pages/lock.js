@@ -1,11 +1,11 @@
 // Lock screen (PIN or fingerprint/face) + biometric helpers.
-import { S, verifyPin, logout, saveSettings, noteKind, secretKind, isDuress, enterDecoy } from '../store.js';
+import { S, verifyPin, logout, saveSettings, noteKind, secretKind, isDuress, enterDecoy, leaveDecoy } from '../store.js';
 import { dev } from '../device.js';
 import { toB64, fromB64 } from '../crypto.js';
 import { fmtNum, L } from '../i18n.js';
 import { esc, lockWait, lockMiss, lockClear } from '../util.js';
-import { rerender } from '../main.js';
-import { $, acts, submits, icon, LOGO, toast } from '../ui.js';
+import { rerender, enterProfile, afterLogin } from '../main.js';
+import { $, acts, submits, icon, LOGO, toast, closeSheet } from '../ui.js';
 
 const rnd = n => crypto.getRandomValues(new Uint8Array(n));
 export async function bioSupported() { try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch { return false; } }
@@ -55,8 +55,8 @@ acts.lockBio = async (el) => { if (!$('#lockRoot')) return; if (await bioAuth())
 submits.unlock = async f => {
   const wait = () => { const w = lockWait(); if (w) $('#lkErr').textContent = L(`অনেকবার ভুল হয়েছে। ${w} সেকেন্ড পরে চেষ্টা করুন`, `Too many wrong tries. Try again in ${w}s`); return w; };
   if (wait()) { f.p.value = ''; dots(); return; }
-  if (await isDuress(f.p.value)) { enterDecoy(); return open(); }
-  if (await verifyPin(f.p.value)) { if (S.user) noteKind(S.user.id, f.p.value); if (S.decoy) { S.decoy = false; S.profileId = null; } return open(); }
+  if (await isDuress(f.p.value)) { closeSheet(); enterDecoy(); enterProfile(S.profileId); return open(); }
+  if (await verifyPin(f.p.value)) { if (S.user) noteKind(S.user.id, f.p.value); if (S.decoy) { closeSheet(); leaveDecoy(); afterLogin(true); } return open(); }
   lockMiss();
   if (!wait()) $('#lkErr').textContent = L('পিন/পাসওয়ার্ড ঠিক নয়', 'Wrong PIN / password');
   f.p.value = ''; { const d = $('#lkDots'); dots(); d?.classList.remove('shake'); void d?.offsetWidth; d?.classList.add('shake', 'bad'); setTimeout(() => d?.classList.remove('shake', 'bad'), 700); }
