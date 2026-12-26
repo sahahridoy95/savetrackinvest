@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.0.1 (26 Dec 2026)
+- New app logo and icons (stacked cards).
+
 ## 1.0.0 (26 Dec 2026)
 - Version numbering restarts here; earlier entries below used an internal numbering.
 - Signed Android app published under Releases.

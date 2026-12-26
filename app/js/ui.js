@@ -88,7 +88,8 @@ export const crow = ({ ic = 'dots', logo = '', col = '#12b886', title = '', sub 
 export const delta = (d, text, goodWhenUp = true) => Math.abs(d) < 1 ? '' : `<span class="dchip ${(d > 0) === goodWhenUp ? 'g' : 'b'}">${d > 0 ? '▲' : '▼'} ${esc(text)}</span>`;
 
 /* ---------- logo (also used for the app icons) ---------- */
-export const LOGO = (s = 56) => `<svg class="logo" width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="19" fill="#0e3b32"/><path d="M20.69 20.69A16 16 0 0 0 43.31 43.31Z" fill="#fff"/><path transform="translate(3.5 -3.5)" d="M20.69 20.69A16 16 0 0 1 43.31 43.31Z" fill="#f2b134"/></svg>`;
+let logoN = 0;
+export const LOGO = (s = 56) => { const p = `lg${++logoN}`; return `<svg class="logo" width="${s}" height="${s}" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="${p}t" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3a1c8c"/><stop offset="1" stop-color="#7b4dff"/></linearGradient><linearGradient id="${p}a" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2ce5c0"/><stop offset="1" stop-color="#0c9c8a"/></linearGradient><linearGradient id="${p}b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff9d6c"/><stop offset="1" stop-color="#f0437a"/></linearGradient><linearGradient id="${p}c" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dce3ff"/></linearGradient></defs><rect width="100" height="100" rx="24" fill="url(#${p}t)"/><rect x="26" y="20" width="48" height="32" rx="7" fill="url(#${p}a)" transform="rotate(-12 50 36)"/><rect x="24" y="31" width="52" height="34" rx="7" fill="url(#${p}b)" transform="rotate(-4 50 48)"/><rect x="21" y="44" width="58" height="37" rx="8" fill="url(#${p}c)"/><rect x="28" y="52" width="11" height="8" rx="2" fill="#f2b233"/><path d="M29 72l11-6 8 4 20-13" stroke="#4b2ac2" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`; };
 
 /* ---------- toast ---------- */
 let toastT;

@@ -5,7 +5,7 @@
 //  * Change default tax / excise numbers: DEFAULT_SETTINGS.
 // ============================================================
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.0.1';
 
 // Optional: put your Google OAuth Web Client ID here to pre-enable Drive sync
 // for everyone using this build. Users can also paste it in Settings.
