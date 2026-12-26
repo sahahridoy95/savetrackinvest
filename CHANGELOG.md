@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.15.0
+- Balance sheet split into assets and debts sides.
+- Vivid group cards, static shine and depth.
+- Full app name on small phones.
+
 ## 3.14.0
 - Fix: duress view is re-rendered on unlock and survives a restart.
 - Statements stay a single-row table on phones; group cards lose their progress bars; health card collapses; income ladder is a list; deleted-items rows no longer run together.

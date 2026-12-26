@@ -788,3 +788,21 @@ details.gauge[open]>summary>svg{transform:rotate(90deg)}details.gauge[open]>summ
 /* the full app name stays readable on small phones: two short lines instead of being cut */
 @media(max-width:420px){.brandmark b{white-space:normal;overflow:visible;font-size:.8rem;line-height:1.2}}
 .kv:has(>.btn){align-items:center}
+/* ---------- depth and shine (static, solid colours) ---------- */
+.hero,.today{background:radial-gradient(70% 60% at 100% 62%,color-mix(in srgb,var(--pop) 30%,transparent),transparent 70%),linear-gradient(180deg,var(--hero1) 0%,color-mix(in srgb,var(--ac) 62%,var(--hero1)) 58%,var(--ac) 100%)}
+html[data-scheme=dark] :is(.hero,.today){background:linear-gradient(180deg,var(--hero1) 0%,color-mix(in srgb,var(--ac) 30%,var(--hero1)) 100%)}
+.card,.acc{box-shadow:inset 0 1px 0 color-mix(in srgb,white 70%,var(--card)),0 3px 0 color-mix(in srgb,var(--ac) 16%,var(--bg)),var(--sh1)}
+html[data-scheme=dark] :is(.card,.acc){box-shadow:inset 0 1px 0 color-mix(in srgb,white 9%,var(--card)),0 3px 0 color-mix(in srgb,black 35%,var(--bg)),var(--sh1)}
+.today{box-shadow:0 9px 0 -4px var(--hero2),0 17px 0 -9px var(--hero1),var(--sh2)}
+.btn:not(.soft,.bad,.ghost){background-image:linear-gradient(180deg,color-mix(in srgb,white 16%,var(--ac)),var(--ac) 52%,color-mix(in srgb,var(--ac-d) 55%,var(--ac)));box-shadow:inset 0 1px 0 color-mix(in srgb,white 40%,var(--ac)),0 4px 0 var(--ac-d),var(--sh1)}
+.btn.soft{box-shadow:0 3px 0 color-mix(in srgb,var(--ac) 30%,var(--card))}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ac-d)}
+.tic{background-image:linear-gradient(145deg,color-mix(in srgb,white 45%,transparent),transparent 60%);box-shadow:inset 0 -3px 6px color-mix(in srgb,var(--ac) 18%,transparent),0 3px 8px -3px color-mix(in srgb,var(--ac-d) 45%,transparent)}
+html[data-scheme=dark] .tic{background-image:linear-gradient(145deg,color-mix(in srgb,white 14%,transparent),transparent 60%)}
+.gcd,.dock .plus,.seg>button.on,.bbar{background-image:linear-gradient(155deg,color-mix(in srgb,white 20%,transparent),transparent 55%)}
+.gcd{box-shadow:inset 0 1px 0 color-mix(in srgb,white 35%,transparent),0 5px 0 color-mix(in srgb,black 30%,var(--bg)),var(--sh2)}
+.dock .plus{background-color:var(--hero1);box-shadow:inset 0 2px 0 color-mix(in srgb,white 35%,transparent),0 6px 14px -4px color-mix(in srgb,var(--ac-d) 70%,transparent)}
+.gcd.s0{--g:var(--v1)}.gcd.s1{--g:var(--v2)}.gcd.s2{--g:var(--v3)}.gcd.s3{--g:var(--v4)}
+.gcd.kl.s0{--g:var(--v5)}.gcd.kl.s1{--g:var(--v6)}.gcd.kl.s2{--g:var(--v4)}
+.gcd:is(.ka,.kf,.kl){background-color:var(--g)}.gcd:is(.ka,.kf,.kl) .gi{background:white;color:var(--g)}
+.gcd :is(b,small,.gm){color:white}
