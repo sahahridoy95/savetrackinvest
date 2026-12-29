@@ -4,7 +4,7 @@ import { settings, put } from '../store.js';
 import { emo } from '../faces.js';
 import { fyOf } from '../calc.js';
 import { fyReport } from '../ledger.js';
-import { L, fmtMoney, fmtDate, fmtNum } from '../i18n.js';
+import { L, fmtMoney, fmtDate, fmtNum, localDigits } from '../i18n.js';
 import { esc, todayISO } from '../util.js';
 import { icon, acts, changes, kv, toast } from '../ui.js';
 import { rows, profile, accTitle, bankBadge, bankShort } from '../data.js';
@@ -14,7 +14,7 @@ import { taxPaper } from '../paper.js';
 
 let fy = null;
 export const resetFy = () => { fy = null; };
-const label = (y, sm) => (sm === 1 ? String(y) : `${y + 1}–${y + 2}`); // named by the assessment years: income year 1 Jul 2025 – 30 Jun 2026 is 2026–2027
+const label = (y, sm) => localDigits(sm === 1 ? String(y) : `${y + 1}–${y + 2}`); // named by the assessment years: income year 1 Jul 2025 – 30 Jun 2026 is 2026–2027
 export function html() {
   const st = settings(), sm = st.fyStartMonth || 7, today = todayISO(); if (fy === null) fy = fyOf(today, sm);
   const rep = fyReport(rows(), fy, st, today), sh = { interest: rep.done.interest, tax: rep.done.tax, excise: rep.done.excise, net: rep.done.net };

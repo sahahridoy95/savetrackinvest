@@ -86,7 +86,7 @@ const treemap = items => {
   const all = items.filter(i => i.v > 0).sort((a, b) => b.v - a.v), tot = all.reduce((q, i) => q + i.v, 0) || 1; if (!all.length) return '';
   const big = all.filter(i => i.v / tot >= 0.04), rest = all.filter(i => i.v / tot < 0.04), xs = rest.length ? [...big, { v: rest.reduce((q, i) => q + i.v, 0), name: L('অন্যান্য', 'Other'), c: '#7d8aa0' }] : big;
   const rows = [[], [], []]; let acc = 0; for (const i of xs) { rows[Math.min(2, Math.floor(acc / (tot / 3)))].push(i); acc += i.v; }
-  return `<div class="tmap">${rows.filter(r => r.length).map(r => { const rs = r.reduce((q, i) => q + i.v, 0); return `<div class="tr" style="flex:${rs}">${r.map(i => `<div class="tc" style="flex:${i.v};background:${i.c};color:${inkOn(i.c)}"><b>${esc(i.name)}</b>${i.v / tot >= 0.07 ? `<small>${esc(fmtMoney(i.v))}</small>` : ''}</div>`).join('')}</div>`; }).join('')}</div>`;
+  return `<div class="tmap">${rows.filter(r => r.length).map(r => { const rs = r.reduce((q, i) => q + i.v, 0); return `<div class="tr" style="flex:${rs}">${r.map(i => `<div class="tc" style="flex:${i.v};background:${i.c};color:${inkOn(i.c)}" title="${esc(i.name)}">${i.v / rs >= 0.26 ? `<b>${esc(i.name)}</b>` : ''}${i.v / tot >= 0.07 && i.v / rs >= 0.26 ? `<small>${esc(fmtMoney(i.v))}</small>` : ''}</div>`).join('')}</div>`; }).join('')}</div>`;
 };
 export const Balance = { html(id) {
   const by = {}; groupData().forEach(d => Object.entries(d.by).forEach(([t, v]) => { by[t] = (by[t] || 0) + v; }));   // same asset groups as the Assets page: loans are NOT assets

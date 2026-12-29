@@ -12,7 +12,7 @@ import { deriveBits, toB64 } from './crypto.js';
 import { snapNow, snapList } from './snap.js';
 import { db } from './db.js';
 import { dev } from './device.js';
-import { L, fmtNum, fmtDate } from './i18n.js';
+import { L, fmtNum, fmtDate, localDigits } from './i18n.js';
 import { esc, debounce } from './util.js';
 import { acts, toast, $, submits, sheet, closeSheet, fld } from './ui.js';
 import { rerender } from './main.js';
@@ -140,7 +140,7 @@ export function startCloud() {
 
 /* ---------- one small status line (Security page) ---------- */
 const z = n => String(n).padStart(2, '0');
-const fmtAt = t => { const d = new Date(t); return `${z(d.getDate())}/${z(d.getMonth() + 1)} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+const fmtAt = t => { const d = new Date(t); return localDigits(`${z(d.getDate())}/${z(d.getMonth() + 1)} ${z(d.getHours())}:${z(d.getMinutes())}`); };
 const statusText = () => ({
   syncing: L('সিংক হচ্ছে…', 'Syncing…'), ok: L('সব তথ্য নিরাপদে ক্লাউডে আছে · ', 'All data is safe in the cloud · ') + fmtAt(cloud.at),
   offline: L('ইন্টারনেট নেই · এলে নিজেই সিংক হবে', 'Offline · syncs by itself when online'),

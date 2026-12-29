@@ -815,3 +815,12 @@ details.pnet .tw{margin-bottom:var(--s3)}
 details.pnet .kv>:first-child{white-space:nowrap;flex:none}
 @media (max-width:340px){details.pnet .kv{font-size:.86rem}}
 .lst:has(>details.pnet){display:flex;flex-direction:column;gap:var(--s3);background:none;box-shadow:none;padding:0}
+
+/* narrow phones: nothing breaks mid-word, nothing sticks together */
+.set>b:first-child{flex:none;text-align:left;overflow-wrap:normal;max-width:55%}
+.todo+.card{margin-top:var(--s3)}
+@media (max-width:340px){.brandmark b{display:none}.thb{width:32px;height:32px}}
+/* the shine layer above replaced the bar colour, so the bars need their own fill */
+.bbar.ok{background-color:var(--ok)}.bbar.bad{background-color:var(--bad)}
+/* to-do rows: the action button takes its own line so the text is not squeezed */
+.tday .todo:has(>.btn){flex-wrap:wrap}.tday .todo:has(>.btn)>.tx{flex:1 1 0}.tday .todo>.btn{flex:1 0 100%;justify-content:center}

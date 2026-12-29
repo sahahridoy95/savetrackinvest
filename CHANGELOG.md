@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2 (29 Dec 2026)
+- Fix: assets/debts bars on the debt balance sheet were invisible.
+- Fix: at 320px, broken words (mode, layout), header name, treemap labels, to-do row and touching cards.
+- Fix: Bangla digits for tax year and cloud sync time; share text no longer tells people to install.
+
 ## 1.0.1 (26 Dec 2026)
 - New app logo and icons (stacked cards).
 
