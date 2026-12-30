@@ -159,7 +159,7 @@ i.sh-grab::before{content:"";position:absolute;inset:-16px -40px}
 .sticky{position:sticky;bottom:calc(86px + var(--safe-b));z-index:5;padding:var(--s2) 0}
 
 /* chips, segmented, pill tabs, steps */
-.chips,.qchips,.kinds-row{display:flex;gap:var(--s2);flex-wrap:wrap}
+.chips,.qchips{display:flex;gap:var(--s2);flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px var(--s3);border-radius:var(--rp);background:var(--card);color:var(--ink);font-size:var(--fs-sm);font-weight:600;border:1.5px solid var(--line);white-space:nowrap}
 .chip.on,.chip[aria-pressed=true]{background:var(--ac);color:var(--on-ac);border-color:var(--ac)}
 .chip:active{transform:scale(.96)}
@@ -213,14 +213,14 @@ html[data-scheme=dark] .card.file::before{color:var(--ac)}
 /* shape 3 — long-flat card: one slim row, icon left, value right */
 .card.long{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border-radius:var(--rp)}
 /* shape 4 — notch stack: two cards joined, a round button sits in the join */
-.nstack{display:grid;gap:0}
-.nstack>.card:first-child{border-bottom-left-radius:var(--r1);border-bottom-right-radius:var(--r1);z-index:1}
-.nstack>.card:last-child{margin-top:-10px;padding-top:var(--s5);background:var(--card2)}
-.nstack>.nk{position:relative;z-index:2;justify-self:center;width:46px;height:46px;margin:-23px 0;border-radius:50%;display:grid;place-items:center;background:var(--ac);color:var(--on-ac);border:5px solid var(--bg);box-sizing:content-box}
+
+
+
+
 /* shape 5 — round jar: a circle that fills up from the bottom (goals, utilisation) */
-.jar{--p:50;position:relative;width:var(--s,84px);height:var(--s,84px);border-radius:50%;background:var(--soft);overflow:hidden;flex:none;display:grid;place-items:center;box-shadow:inset 0 0 0 3px var(--card)}
-.jar::before{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--p) * 1%);background:var(--c,var(--ac));transition:height .8s var(--ease)}
-.jar>b,.jar>span{position:relative;color:var(--ink);font-weight:800;font-size:1rem}
+
+
+
 /* shape 6 — ticket: dashed divider with two notches */
 .ticket{position:relative;background:var(--card);border-radius:var(--r1);padding:var(--s4);box-shadow:var(--sh1)}
 .ticket .tcut{position:relative;margin:var(--s3) calc(var(--s4) * -1);border-top:2px dashed var(--line)}

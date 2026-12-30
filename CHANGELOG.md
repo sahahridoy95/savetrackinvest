@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3 (30 Dec 2026)
+- Fix: overlapping name/amount in pending rows; legend dot over lakh/crore; unstyled logo picker.
+- Fix: maturity preview, 30-day spending summary, calculator keys, long names on narrow screens, duplicate step bars.
+- Tax screen labels the year as the assessment year.
+
 ## 1.0.2 (29 Dec 2026)
 - Fix: assets/debts bars on the debt balance sheet were invisible.
 - Fix: at 320px, broken words (mode, layout), header name, treemap labels, to-do row and touching cards.
