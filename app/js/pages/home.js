@@ -27,9 +27,9 @@ export function todo(i, here) {
     sm = `${name} · ${fmtMoney(r.amts?.[(r.nextNo || 1) - 1] ?? a.principal)}`; btn = `<button class="btn xs" data-act="paidNext" data-id="${esc(a.id)}" data-no="${r.nextNo || ''}">${icon('check')} ${esc(L('হয়েছে', 'Done'))}</button>`;
   } else if (i.kind === 'interest') {
     if (i.days < 0) { sm = `${name} · ${L('আনুমানিক ', 'about ')}${fmtMoney(i.est.net)}`; btn = `<button class="btn xs" data-act="wInt" data-id="${esc(a.id)}" data-pe="${esc(i.pe)}">${icon('check')} ${esc(L('লিখুন', 'Enter'))}</button>`; ex = `<button class="chip" data-act="intSkip" data-id="${esc(a.id)}" data-pe="${esc(i.pe)}">${esc(L('এবার পাইনি', 'Not paid'))}</button>`; }
-    else { sm = `${name} · ${fmtDate(i.date)}`; btn = `<button class="btn xs soft" data-act="go" data-to="a/${esc(a.id)}">${icon('next')}</button>`; }
-  } else if (i.kind === 'payout') { sm = `${name} · ${fmtMoney(i.amt)}`; btn = `<button class="btn xs soft" data-act="go" data-to="a/${esc(a.id)}">${icon('next')}</button>`; }
-  else { sm = `${name} · ${fmtDate(i.date)}`; btn = `<button class="btn xs soft" data-act="go" data-to="a/${esc(a.id)}">${icon('next')}</button>`; }
+    else { sm = `${name} · ${fmtDate(i.date)}`; btn = here ? '' : `<button class="btn xs soft" data-act="go" data-to="a/${esc(a.id)}">${icon('next')}</button>`; }
+  } else if (i.kind === 'payout') { sm = `${name} · ${fmtMoney(i.amt)}`; btn = here ? '' : `<button class="btn xs soft" data-act="go" data-to="a/${esc(a.id)}">${icon('next')}</button>`; }
+  else { sm = `${name} · ${fmtDate(i.date)}${i.kind === 'emi' ? ' · ' + fmtMoney(r.emi) : ''}`; btn = here ? '' : `<button class="btn xs soft" data-act="go" data-to="a/${esc(a.id)}">${icon('next')}</button>`; }
   const hot = i.kind === 'decision' || i.days < 0;
   const zk = `${a.id}:${i.kind}`;
   const lead = i.kind !== 'decision' && Number.isFinite(i.days) ? dial(i.days) : `<span class="dot" style="--c:${hot ? 'var(--bad)' : col}">${icon(i.kind === 'decision' ? 'bell' : ic)}</span>`;

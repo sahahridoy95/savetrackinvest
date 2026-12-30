@@ -841,3 +841,10 @@ details.pnet .kv>:first-child{white-space:nowrap;flex:none}
 .calcbar button{display:grid;place-items:center;padding:0;font-size:var(--fs-lg)}
 .page:has(.wzbar) .steps,main:has(.wzbar) .steps{display:none}
 .sh-box h3{margin-bottom:var(--s3)}
+.navrow input{flex:0 0 108px;width:108px}
+.navrow+.sticky{margin-top:var(--s2)}
+.rtop{flex-wrap:wrap}.rtop .chv{display:block;flex:1 1 150px}.rtop .chv small{display:block}
+section.card+section.today{margin-top:var(--s3)}
+.navrow .nm small{display:block}
+.rtop .chv{text-align:left;padding:0}
+.rtop .chv small{text-align:left}

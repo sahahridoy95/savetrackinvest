@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.4 (30 Dec 2026)
+- Fix: EMI loans said "Matures in N days" for the next instalment and listed them as interest payouts; the loan page called the principal "Deposited".
+- Fix: broken rows on Update NAVs and off-screen Rate change button at 320px.
+
 ## 1.0.3 (30 Dec 2026)
 - Fix: overlapping name/amount in pending rows; legend dot over lakh/crore; unstyled logo picker.
 - Fix: maturity preview, 30-day spending summary, calculator keys, long names on narrow screens, duplicate step bars.
