@@ -1,6 +1,6 @@
 # Changelog
 
-## 31 Dec 2026 (1.0.6)
+## 1 Jan 2027 (1.0.6)
 - Back button: two presses to leave.
 - The app shows the release date, not a version number; the "what is new" screens are gone.
 - Android system bars and splash use the app's background colour.
