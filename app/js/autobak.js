@@ -3,12 +3,13 @@
 import { S, makeEnvelope } from './store.js';
 import { db } from './db.js';
 import { todayISO } from './util.js';
-import { L, fmtNum } from './i18n.js';
+import { L, fmtNum, getLang } from './i18n.js';
 import { esc } from './util.js';
 import { acts, toast, icon } from './ui.js';
 import { rerender } from './main.js';
 import { dev } from './device.js';
 import { settings } from './store.js';
+const when = t => new Date(t).toLocaleString(getLang() === 'en' ? 'en-GB' : 'bn-BD', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 export const folderSupported = () => typeof window !== 'undefined' && 'showDirectoryPicker' in window;
 const hk = () => 'bakdir:' + (S.user?.id || '');
@@ -41,7 +42,7 @@ acts.bakNow = async () => { const h = await handle(); if (h && await perm(h, tru
 export function autoBakCard() {
   if (!folderSupported()) return `<div class="card" style="margin-top:12px"><b>${esc(L('অটো-ব্যাকআপ ফোল্ডার', 'Auto-backup folder'))}</b><p class="mut sm" style="margin:6px 0 0">${esc(L('এই সুবিধা কম্পিউটারের Chrome / Edge-এ চলে। ফোনে ব্রাউজার ফোল্ডার ধরে রাখতে দেয় না · তাই ফোনে প্রতিদিনের স্বয়ংক্রিয় রিস্টোর পয়েন্ট (উপরে) ও ক্লাউড সিঙ্কই আপনার ব্যাকআপ।', 'This works in desktop Chrome / Edge. Phones cannot keep a folder, so there the daily restore points (above) and cloud sync are your backup.'))}</p></div>`;
   const name = lsGet('bakName'), last = lsGet('bakLast');
-  return `<div class="card side"><div class="sdt"><b>${esc(L('অটো-ব্যাকআপ ফোল্ডার', 'Auto-backup folder'))}</b><p class="mut sm">${esc(name ? L(`ফোল্ডার: ${name}${last ? ' · সর্বশেষ ' + new Date(last).toLocaleString() : ''}`, `Folder: ${name}${last ? ' · last ' + new Date(last).toLocaleString() : ''}`) : L('একবার ফোল্ডার বাছুন; এরপর অ্যাপ নিজেই এনক্রিপ্টেড ব্যাকআপ রাখবে (শেষ ৭ দিন)।', 'Pick a folder once; the app then keeps encrypted backups there on its own (last 7 days).'))}</p></div>
+  return `<div class="card side"><div class="sdt"><b>${esc(L('অটো-ব্যাকআপ ফোল্ডার', 'Auto-backup folder'))}</b><p class="mut sm">${esc(name ? L(`ফোল্ডার: ${name}${last ? ' · সর্বশেষ ' + when(last) : ''}`, `Folder: ${name}${last ? ' · last ' + when(last) : ''}`) : L('একবার ফোল্ডার বাছুন; এরপর অ্যাপ নিজেই এনক্রিপ্টেড ব্যাকআপ রাখবে (শেষ ৭ দিন)।', 'Pick a folder once; the app then keeps encrypted backups there on its own (last 7 days).'))}</p></div>
     <div class="sdb"><button class="btn xs" data-act="bakPick">${icon('upload')} ${esc(name ? L('বদলান', 'Change') : L('বাছুন', 'Choose'))}</button>${name ? `<button class="btn soft xs" data-act="bakNow">${icon('refresh')} ${esc(L('এখনই', 'Now'))}</button>` : ''}</div></div>`;
 }
 

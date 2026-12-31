@@ -200,5 +200,5 @@ function matLadder() {
   const t = todayISO(), y0 = +t.slice(0, 4), m0 = +t.slice(5, 7) - 1, mn = L('জানু ফেব্রু মার্চ এপ্রিল মে জুন জুলাই আগস্ট সেপ্টে অক্টো নভে ডিসে', 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec').split(' '), sum = Array(12).fill(0);
   for (const x of activeRows()) { const r = x.r; if (!r.maturity || r.matured || !(r.net > 0) || r.maturity < t) continue; const k = (+r.maturity.slice(0, 4) - y0) * 12 + (+r.maturity.slice(5, 7) - 1 - m0); if (k >= 0 && k < 12) sum[k] += r.net; }
   const mx = Math.max(...sum); if (!(mx > 0)) return '';
-  return `<div class="sec"><h3>${esc(L('মেয়াদ-মই · আগামী ১২ মাস', 'Maturity ladder · next 12 months'))}</h3></div><div class="card mlad">${sum.map((v, i) => `<div class="mc${v ? ' on' : ''}"><i style="height:${v ? Math.max(8, Math.round(v / mx * 64)) : 3}px"></i><small>${esc(mn[(m0 + i) % 12])}</small>${v ? `<em>${esc(fmtShort(v))}</em>` : ''}</div>`).join('')}</div>`;
+  return `<div class="sec"><h3>${esc(L('মেয়াদ-মই · আগামী ১২ মাস', 'Maturity ladder · next 12 months'))}</h3></div><div class="card mlad">${sum.map((v, i) => v ? `<div class="mc on"><em>${esc(fmtShort(v))}</em><i style="height:${Math.max(8, Math.round(v / mx * 64))}px"></i><small>${esc(mn[(m0 + i) % 12])}</small></div>` : '').join('')}</div>`;
 }

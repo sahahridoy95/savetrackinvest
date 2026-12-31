@@ -1,24 +1,15 @@
-/* =====================================================================
-   Save, Track, & Invest — design system v3 "Fresh"  (written from scratch)
-   ONE stylesheet family: ui.css = tokens + shell + shared components.
-   Rules: solid colours only (no transparency tricks), every colour comes from a token
-   (so light/dark/6 accents all work), spacing from the --s* scale, radii from --r*.
-   ===================================================================== */
 @font-face{font-family:'Noto Sans Bengali';font-weight:400;font-display:swap;src:url('../fonts/noto-sans-bengali-bengali-400-normal.woff2') format('woff2');unicode-range:U+0964-0965,U+0980-09FE,U+200C-200D,U+20B9,U+25CC}
 @font-face{font-family:'Noto Sans Bengali';font-weight:600;font-display:swap;src:url('../fonts/noto-sans-bengali-bengali-600-normal.woff2') format('woff2');unicode-range:U+0964-0965,U+0980-09FE,U+200C-200D,U+20B9,U+25CC}
 @font-face{font-family:'Noto Serif Bengali';font-weight:700;font-display:swap;src:url('../fonts/noto-serif-bengali-digits-700.woff2') format('woff2');unicode-range:U+09E6-09EF,U+09F3}
 @font-face{font-family:'Noto Sans Bengali';font-weight:700;font-display:swap;src:url('../fonts/noto-sans-bengali-bengali-700-normal.woff2') format('woff2');unicode-range:U+0964-0965,U+0980-09FE,U+200C-200D,U+20B9,U+25CC}
 
-/* Cascade order is explicit: later layers beat earlier ones whatever the selector weight, so a page rule never needs !important.
-   base = tokens + reset + animations + reduced-motion · components = shell, buttons, forms, cards, rows · pages = css/pages.css · overrides = last-resort fixes only */
 @layer base,components,pages,overrides;
 
 @layer base{
 /* ---------- tokens ---------- */
 :root{
   --font:'Noto Sans Bengali',system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
-  --gold:#f2b134;--serif:'Noto Serif Bengali',var(--font);  /* digits-only subset: used for the net-worth figure on the home hero and nowhere else */
-  --maxw:560px;
+  --gold:#f2b134;--serif:'Noto Serif Bengali',var(--font);    --maxw:560px;
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
   --r1:26px;--r2:18px;--r3:12px;--rp:999px;
   --fs-xs:.74rem;--fs-sm:.84rem;--fs-md:1rem;--fs-lg:1.12rem;--fs-xl:1.5rem;--fs-hero:2.5rem;
@@ -39,7 +30,6 @@ html[data-scheme=dark]:not([data-accent]),[data-scheme=dark][data-accent=emerald
 [data-scheme=dark][data-accent=ash]{--ok:#71d790;--ok-l:#193521;--warn:#f5ae4b;--warn-l:#3d290e;--bad:#ff9fa2;--bad-l:#442324;--on-bad:#0d1013;--bg:#1e2125;--card:#282c31;--card2:#32363c;--ink:#eff2f6;--mut:#a1a5aa;--line:#474c53;--soft:#2e3338;--dock:#272e38;--dock-ink:#c0c4ca;--dock-on:#282c31;--dock-on-ink:#eff2f6;--ac:#abc0db;--ac-d:#98adc7;--ac-l:#323941;--on-ac:#0d1013;--pop:#d9dee5;--pop-ink:#272e38;--hero1:#34383e;--hero2:#565b63;--hero-ink:#ffffff;--hero-mut:#d5d9df;--hero-chip:#44484e;--hero-chip-ink:#ffffff;--brick:#5f3e34;--comp:#554434;--sh1:inset 0 1px 0 #474c53;--sh2:inset 0 1px 0 #474c53, 0 0 0 1px #2e3338;color-scheme:dark}
 [data-scheme=dark][data-accent=sand]{--ok:#71d790;--ok-l:#193521;--warn:#f5ae4b;--warn-l:#3d290e;--bad:#ff9fa2;--bad-l:#442324;--on-bad:#170e02;--bg:#291f0e;--card:#362915;--card2:#42331c;--ink:#f9f0e3;--mut:#aea18f;--line:#5a492e;--soft:#3e3019;--dock:#3f2900;--dock-ink:#cfc2af;--dock-on:#362915;--dock-on-ink:#f9f0e3;--ac:#e5b568;--ac-d:#d1a255;--ac-l:#49340e;--on-ac:#170e02;--pop:#eddbc1;--pop-ink:#3f2900;--hero1:#4c3200;--hero2:#77530a;--hero-ink:#ffffff;--hero-mut:#e3d6c2;--hero-chip:#5e420f;--hero-chip-ink:#ffffff;--brick:#7c2707;--comp:#134a78;--sh1:inset 0 1px 0 #5a492e;--sh2:inset 0 1px 0 #5a492e, 0 0 0 1px #3e3019;color-scheme:dark}
 [data-scheme=dark][data-accent=ruby]{--ok:#71d790;--ok-l:#193521;--warn:#f5ae4b;--warn-l:#3d290e;--bad:#ff9fa2;--bad-l:#442324;--on-bad:#1a0a0d;--bg:#2e1a1d;--card:#3c2428;--card2:#492d32;--ink:#ffedef;--mut:#b59c9f;--line:#624147;--soft:#45292e;--dock:#4a1d27;--dock-ink:#d7bdc0;--dock-on:#3c2428;--dock-on-ink:#ffedef;--ac:#ff9daf;--ac-d:#ff7997;--ac-l:#522a32;--on-ac:#1a0a0d;--pop:#f7d4d9;--pop-ink:#4a1d27;--hero1:#65132c;--hero2:#992d4b;--hero-ink:#ffffff;--hero-mut:#e5cbcf;--hero-chip:#78263c;--hero-chip-ink:#ffffff;--brick:#7c2707;--comp:#025448;--sh1:inset 0 1px 0 #624147;--sh2:inset 0 1px 0 #624147, 0 0 0 1px #45292e;color-scheme:dark}
-/* one chart family: assets, debt, net (and their light-on-hero versions) */
 :root{--v1:#1d63d8;--v2:#6d28d9;--v3:#00796b;--v4:#c2185b;--v5:#c2410c;--v6:#b91c1c}
 :root{--c1:#2f7df6;--c2:#e8590c;--c3:#0f9d5c;--h1:#9cc8ff;--h2:#ffb38a;--h3:#7ee8b0}
 html[data-scheme=dark]{--c1:#74a9ff;--c2:#ff9d66;--c3:#4fd394}
@@ -89,7 +79,6 @@ img{max-width:100%}
 .page{display:block;padding-bottom:calc(120px + var(--safe-b))}
 .page.stg>*{animation:rise .55s var(--ease) both}.page.stg>*:nth-child(2){animation-delay:.05s}.page.stg>*:nth-child(3){animation-delay:.1s}.page.stg>*:nth-child(4){animation-delay:.15s}.page.stg>*:nth-child(n+5){animation-delay:.2s}
 .page>*+*{margin-top:var(--s3)}
-/* top bar: sub pages = plain, main pages = colour band (see .top.band) */
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:var(--s2);margin:0 calc(var(--s4) * -1);padding:calc(var(--s3) + var(--safe-t)) var(--s4) var(--s3);background:var(--bg)}
 .top .ttl{flex:1;min-width:0;font-weight:700;font-size:var(--fs-lg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brandmark{display:flex;align-items:center;gap:var(--s2);flex:1;min-width:0;text-align:left}
@@ -100,7 +89,6 @@ img{max-width:100%}
 .ib{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--ink);box-shadow:var(--sh1)}
 .ib:active{transform:scale(.94)}.ib.bare{background:none;box-shadow:none}.ib.sm{width:36px;height:36px}
 .avatar{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--ac);color:var(--on-ac);box-shadow:var(--sh1);overflow:hidden}
-/* main pages: the bar and the hero share one colour (dual-tone) */
 #app[data-pg=home] .top,#app[data-pg=assets] .top,#app[data-pg=liabs] .top,#app[data-pg=menu] .top{background:var(--hero1)}
 #app[data-pg=home] .top .brandmark,#app[data-pg=assets] .top .brandmark,#app[data-pg=liabs] .top .brandmark,#app[data-pg=menu] .top .brandmark{color:var(--hero-ink)}
 #app[data-pg=home] .top .ib,#app[data-pg=assets] .top .ib,#app[data-pg=liabs] .top .ib,#app[data-pg=menu] .top .ib{background:var(--hero-chip);color:var(--hero-ink);box-shadow:none}
@@ -108,7 +96,6 @@ img{max-width:100%}
 .crumb{display:inline-flex;align-items:center;gap:var(--s1);min-height:36px;color:var(--ac);font-weight:700}
 .peek{}
 
-/* bottom bar: bookend, active tab = white capsule, centre "+" sits in a notch */
 .dock{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:30;width:min(100%,var(--maxw));height:calc(70px + var(--safe-b));padding:0 var(--s2) var(--safe-b);display:grid;grid-template-columns:1fr 1fr 74px 1fr 1fr;align-items:center;background:var(--dock);border-radius:28px 28px 0 0;box-shadow:0 -8px 28px -12px #00000050}
 .dock .dpill{display:none}
 .dock .t{position:relative;height:50px;margin:0 2px;border-radius:25px;display:flex;align-items:center;justify-content:center;gap:var(--s2);color:var(--dock-ink);min-width:0}
@@ -138,12 +125,12 @@ i.sh-grab::before{content:"";position:absolute;inset:-16px -40px}
 .stamp{position:fixed;left:50%;top:40%;margin-left:-90px;z-index:99998;border:5px solid var(--ac);color:var(--ac);background:var(--bg);border-radius:var(--r3);padding:var(--s2) var(--s5);font-size:1.7rem;font-weight:800;animation:stampIn .45s ease-out both;pointer-events:none}
 .confetti{position:absolute;left:50%;top:0;pointer-events:none}.confetti i{position:absolute;width:7px;height:11px;border-radius:2px;background:var(--c);opacity:0;animation:conf 1.4s var(--d) cubic-bezier(.2,.7,.3,1) forwards}
 /* splash */
-#boot{position:fixed;inset:0;z-index:100;background:var(--hero);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;transition:opacity .6s,visibility .6s,transform .6s}
+#boot{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink);transition:opacity .6s,visibility .6s,transform .6s}
 #boot.off{opacity:0;visibility:hidden;transform:scale(1.04)}
 #boot .wrap{position:relative;width:130px;height:130px;display:grid;place-items:center}
 #boot .logo{width:104px;height:104px;animation:bfade 1.1s .15s var(--ease) both}
 #boot .rg{position:absolute;inset:0;width:100%;height:100%}#boot .rg rect{fill:none;stroke:url(#bg1);stroke-width:2;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;animation:bdraw 2.2s .3s cubic-bezier(.4,0,.2,1) forwards}
-#boot h1{font-size:1.45rem;margin-top:var(--s5);animation:rise 1.2s .9s both}#boot p{margin-top:var(--s1);letter-spacing:.14em;font-size:.78rem;color:var(--hero-mut);animation:rise 1.2s 1.2s both}
+#boot h1{font-size:1.45rem;margin-top:var(--s5);animation:rise 1.2s .9s both}#boot p{margin-top:var(--s1);letter-spacing:.14em;font-size:.78rem;color:var(--mut);animation:rise 1.2s 1.2s both}
 #boot .ld{margin-top:30px;width:130px;height:3px;border-radius:9px;background:var(--hero-chip);overflow:hidden;animation:rise 1s 1.4s both}#boot .ld i{display:block;height:100%;width:45%;border-radius:9px;background:var(--pop);transform:translateX(-110%);animation:slide 1.5s 1.1s cubic-bezier(.4,0,.2,1) infinite}
 
 /* ---------- buttons ---------- */
@@ -201,23 +188,18 @@ details[open]>summary::after{transform:rotate(-135deg)}
 .card.tapcard:active{transform:scale(.985)}
 .card.empty{text-align:center;padding:var(--s6) var(--s4)}
 .card.soft{background:var(--card2);box-shadow:none}
-/* shape 1 — "file" card: a folder tab pokes out of the top-left corner */
 .card.file{margin-top:var(--s5);border-top-left-radius:0}
 .card.file::before{content:attr(data-tab);position:absolute;left:0;bottom:100%;max-width:70%;padding:6px var(--s4) 8px;border-radius:var(--r2) var(--r2) 0 0;background:var(--card);font-size:var(--fs-sm);font-weight:700;color:var(--ac-d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-scheme=dark] .card.file::before{color:var(--ac)}
-/* shape 2 — "wave" card: coloured top with a curved cut into the white body */
 .card.wave{padding:0;overflow:hidden;background:var(--card)}
 .card.wave>.wv{background:var(--hero);color:var(--hero-ink);padding:var(--s4) var(--s4) var(--s6);position:relative}
 .card.wave>.wv::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:22px;background:var(--card);border-radius:50% 50% 0 0/100% 100% 0 0}
 .card.wave>.wb{padding:var(--s2) var(--s4) var(--s4)}
-/* shape 3 — long-flat card: one slim row, icon left, value right */
 .card.long{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border-radius:var(--rp)}
-/* shape 4 — notch stack: two cards joined, a round button sits in the join */
 
 
 
 
-/* shape 5 — round jar: a circle that fills up from the bottom (goals, utilisation) */
 
 
 
@@ -311,7 +293,6 @@ hr{border:0;border-top:1px solid var(--line);margin:var(--s3) 0}
 
 }
 
-/* ---------- v3.9 depth language: keycap buttons, inset inputs, pill form-switches, tonal gradient, passbook spine ---------- */
 @layer components{
   :root{--edge:#ffffff;--well:inset 0 2px 4px #16221d14}
   html[data-scheme=dark]{--edge:#ffffff14;--well:inset 0 2px 5px #00000066}
@@ -336,7 +317,6 @@ hr{border:0;border-top:1px solid var(--line);margin:var(--s3) 0}
 }
 @media (prefers-reduced-motion:no-preference){@layer components{@keyframes rowin{from{transform:translateY(8px)}to{transform:none}}.rowin>*{animation:rowin .22s var(--ease) both}.rowin>*:nth-child(2){animation-delay:30ms}.rowin>*:nth-child(3){animation-delay:60ms}.rowin>*:nth-child(4){animation-delay:90ms}.rowin>*:nth-child(n+5){animation-delay:120ms}}}
 
-/* narrow lists: the amount column gives back width to the name (container query, so it follows the list, not the phone) */
 @layer components{
   #accList{container-type:inline-size}
   @container (max-width:340px){

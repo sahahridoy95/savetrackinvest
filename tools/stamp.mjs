@@ -6,9 +6,9 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..',
 const notes = JSON.parse(fs.readFileSync(path.join(root, 'whatsnew.json'), 'utf8'));
 try { const git = c => execSync('git ' + c, { cwd: root, stdio: 'pipe' }).toString();
   const live = JSON.parse(git('show origin/main:app/whatsnew.json')).v;
-  if (notes.v === live && git('status --porcelain -- .') + git('diff --name-only origin/main -- .')) { notes.v = live.replace(/\d+$/, n => +n + 1); fs.writeFileSync(path.join(root, 'whatsnew.json'), JSON.stringify(notes)); }
+  if (notes.v === live && git('status --porcelain -- .') + git('diff --name-only origin/main -- .')) { notes.v = live.replace(/\d+$/, n => +n + 1); notes.date = new Date(Date.now() + 6 * 36e5).toISOString().slice(0, 10); fs.writeFileSync(path.join(root, 'whatsnew.json'), JSON.stringify(notes)); }
 } catch { /* no git history here: keep the number as written */ }
-{ const c = path.join(root, 'js/config.js'); fs.writeFileSync(c, fs.readFileSync(c, 'utf8').replace(/APP_VERSION = '[^']*'/, `APP_VERSION = '${notes.v}'`)); }
+{ const c = path.join(root, 'js/config.js'); fs.writeFileSync(c, fs.readFileSync(c, 'utf8').replace(/APP_VERSION = '[^']*'/, `APP_VERSION = '${notes.v}'`).replace(/APP_DATE = '[^']*'/, `APP_DATE = '${notes.date}'`)); }
 const skip = new Set(['tools', 'README-bn.md', '_headers', 'version.json', 'sw.js']);
 const old = fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), prevFiles = [...old.matchAll(/"(\.\/[^"]*)"/g)].map(m => m[1]);
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => { const p = path.join(d, e.name), r = path.relative(root, p); if (skip.has(r.split(path.sep)[0]) && !r.startsWith('js')) return []; return e.isDirectory() ? walk(p) : [r.split(path.sep).join('/')]; });

@@ -1,10 +1,5 @@
 @layer pages{
-/* =====================================================================
-   pages.css — page-level components of design v3 (hero, cards, charts, details)
-   Uses only tokens from ui.css. Solid colours, no !important.
-   ===================================================================== */
 
-/* ---------- HERO: full-bleed colour block, wavy bottom, half-card overlapping the edge ---------- */
 .hero,.today{position:relative;margin:0 calc(var(--s4) * -1) var(--s6);padding:var(--s2) var(--s4) var(--s6);background:var(--hero);color:var(--hero-ink);border-radius:0 0 40px 40px}
 .today{margin:0 0 var(--s3);padding:var(--s4);border-radius:var(--r1);box-shadow:var(--sh1)}
 .hero>*,.today>*{position:relative;z-index:1}
@@ -49,7 +44,6 @@
 
 
 
-/* ---------- today / to-do: a file card with a folder tab ---------- */
 .card.tday{margin-top:var(--s6);border-top-left-radius:0;padding-top:var(--s3)}
 .card.tday::before{content:"";position:absolute;left:0;bottom:100%;width:42%;height:22px;background:var(--card);border-radius:var(--r2) var(--r2) 0 0}
 .tday .th{display:flex;align-items:center;gap:var(--s3);margin-bottom:var(--s3)}.tday .th small{display:block}
@@ -214,7 +208,6 @@ html[data-scheme=dark] .kv.tot>b{color:var(--ac)}
 .lgb{position:relative;display:inline-grid;flex:none}.lgb>i{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--ac);color:var(--on-ac)}.lgb>i svg{width:12px;height:12px}
 .navrow .nm{flex:1;min-width:0}
 
-/* ---------- welcome / login / lock: dark half with a curved edge ---------- */
 .auth{min-height:100dvh;margin:0 calc(var(--s4) * -1);padding:0 var(--s4) var(--s5);background:var(--bg);display:flex;flex-direction:column}
 .hero2{position:relative;margin:0 calc(var(--s4) * -1) var(--s5);padding:calc(var(--s6) + var(--safe-t)) var(--s4) var(--s6);background:var(--hero);color:var(--hero-ink);text-align:center;border-radius:0 0 50% 50%/0 0 36px 36px;display:flex;flex-direction:column;align-items:center;gap:var(--s2);overflow:hidden}
 .hero2>*{position:relative}.hero2 h1{font-size:1.5rem}.hero2 .tag,.hero2 p{color:var(--hero-mut)}
@@ -261,7 +254,6 @@ html[data-scheme=dark] .kv.tot>b{color:var(--ac)}
 .pdet{margin-top:var(--s3);padding-top:var(--s2);border-top:1.5px dashed var(--line)}
 .card.plist{display:grid;gap:var(--s1)}.prow{display:flex;align-items:center;gap:var(--s3);padding:var(--s2) 0;text-align:left;width:100%}.prow+.prow{border-top:1px solid var(--line)}.prow .nm{flex:1;min-width:0}.prow .go{color:var(--mut)}
 .go{display:grid;place-items:center;flex:none}
-details.wnd{padding:var(--s3) var(--s4);background:var(--card);border-radius:var(--r1);box-shadow:var(--sh1)}
 .fyrow{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);padding:var(--s2) var(--s4)}.fyrow select{width:auto;min-width:120px;max-width:55%}
 .fyrow.cmp{padding:0}
 
@@ -308,7 +300,6 @@ details.pnet>summary{list-style:none;display:flex;align-items:center;justify-con
 .card.flat{display:grid;gap:var(--s1)}
 .card.fyp{display:grid;gap:var(--s2)}.fyl{display:flex;justify-content:space-between;gap:var(--s3);font-size:var(--fs-sm)}
 
-/* ---------- search, real prices, generic small bits ---------- */
 .arow.lr{border-radius:var(--r2);background:var(--card);box-shadow:var(--sh1)}
 .pd{color:var(--mut)}.ptl{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);padding:var(--s2) 0}.ptl+.ptl{border-top:1px solid var(--line)}
 .ph{display:flex;align-items:center;gap:var(--s2);min-width:0}.tpi{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ac-l);color:var(--ac-d);font-style:normal}.tpi svg{width:16px;height:16px}
@@ -336,7 +327,7 @@ details.tp{background:var(--card);border-radius:var(--r2);padding:var(--s2) var(
 input.tk{width:auto}
 
 /* ---------- small helpers used by root modules ---------- */
-.side,.sdt,.sdb,.shd{display:block}
+.side,.sdt,.shd{display:block}
 .bprow,.bplist{display:grid;gap:var(--s2)}.bprow{grid-template-columns:44px 1fr auto;align-items:center}.pimg,.bpbtn{display:grid;place-items:center}.bpq{width:100%}
 .ck,.ckh,.ckp,.mh,.pdt,.pn,.tape,.dcal,.rstep,.nrow,.slide,.mbt,.mn{display:block}
 .nrow{display:flex;justify-content:space-between;gap:var(--s3);padding:var(--s2) 0}
@@ -382,7 +373,6 @@ input.tk{width:auto}
 .cal-d{position:relative;min-height:46px;border-radius:var(--r3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:var(--fs-sm);background:var(--card2)}
 .cal-d.off{color:var(--mut);background:var(--soft)}.cal-d.now{background:var(--ac);color:var(--on-ac);font-weight:800}
 .cal-d.has{box-shadow:inset 0 0 0 2px var(--ac)}.cal-d u{display:flex;gap:2px;text-decoration:none}.cal-d u i{width:6px;height:6px;border-radius:50%}
-/* card stat tiles, soon-strip, wallet rows, ledger rows, nominee section */
 .cst{background:var(--card2);border-radius:var(--r2);padding:var(--s3);min-width:0}.cst small{display:block;color:var(--mut);font-size:var(--fs-xs)}.cst b{overflow-wrap:anywhere}
 .soon{grid-template-columns:repeat(3,1fr);display:grid;gap:var(--s2)}
 .sn{display:flex;flex-direction:column;gap:2px;padding:var(--s3);border-radius:var(--r2);background:var(--card);box-shadow:var(--sh1);min-width:0}.sn.has{border-top:4px solid var(--ac)}.sn small{color:var(--mut)}.sn b{font-size:var(--fs-lg)}.sn span{font-size:var(--fs-xs);overflow-wrap:anywhere}
@@ -397,13 +387,11 @@ input.tk{width:auto}
 .rul>summary{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);list-style:none;cursor:pointer}.rul>summary::-webkit-details-marker{display:none}.rul>summary small{display:block}
 .rul form{margin-top:var(--s3)}.rul .g2{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
 
-/* cards that sit inside a hero keep dark text on their white body */
 .hero .card,.hero details.tp,.today .card{color:var(--ink)}
 .hero .card .mut,.hero details.tp .mut,.today .card .mut{color:var(--mut)}
 .hero>.art{position:absolute;z-index:0;right:var(--s4);top:var(--s2);width:92px;height:auto}
 .hero>.art~.lab{padding-right:100px}
 
-/* ---------- fun card (wave shape), checklist (file card), goals (jar-style rows) ---------- */
 .gcard{display:block;width:100%;text-align:left;position:relative;overflow:hidden;padding:var(--s4) var(--s4) var(--s3);background:var(--hero);color:var(--hero-ink);border-radius:var(--r1) var(--r1) 50px var(--r1)}
 .gcard::after{content:"";position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;background:var(--hero-chip)}
 .gcard>*{position:relative;z-index:1}.gcard .emo,.gcard svg,.gcard img{display:block;margin-bottom:var(--s2)}
@@ -489,7 +477,6 @@ input.tk{width:auto}
 .arow .tn{flex:1.7;min-width:0}.arow .bar{flex:1;min-width:40px}.arow b{flex:none}
 .arow .tn span{overflow-wrap:anywhere}
 
-/* ---------- charts page (v3.2): dual-tone cards, range chips, tooltip, hatched estimate bars ---------- */
 .rng{margin-bottom:var(--s3)}
 .card.dual{padding:0;overflow:hidden;border-radius:var(--r1) var(--r1) 40px var(--r1);margin-bottom:var(--s3)}
 .dual .dt{display:flex;flex-direction:column;gap:var(--s1);align-items:flex-start;padding:var(--s4) var(--s4) var(--s5);background:var(--hero);color:var(--hero-ink)}
@@ -529,7 +516,6 @@ input.tk{width:auto}
 .dgrp .ifr{padding:var(--s2) var(--s1)}
 .lgd i.pr,.split i.pr{background:var(--ac-l);box-shadow:inset 0 0 0 1.5px var(--ac)}
 
-/* ---------- misc page: profile hero + varied tiles ---------- */
 .mt.wide{grid-column:1/-1;flex-direction:row;align-items:center;gap:var(--s3);border-radius:var(--r1) var(--r1) 44px var(--r1)}
 .mt.wide .tic{margin:0}.mt .mtx{display:flex;flex-direction:column;gap:2px;min-width:0}.mt.wide .mtx{flex:1}
 .menu{margin-top:var(--s2)}
@@ -538,7 +524,6 @@ input.tk{width:auto}
 .gtx small{color:var(--mut)}.gtx b{font-size:var(--fs-xl);line-height:1.1}.gtx b em{font-style:normal;font-size:var(--fs-sm);color:var(--mut);font-weight:700}
 .flg{gap:var(--s1)}.flg span{padding:2px 6px;white-space:nowrap;font-size:.62rem}
 
-/* ---------- hub group deck: one coloured card per group, shapes alternate ---------- */
 .gdeck{display:grid;gap:var(--s3)}
 .gcd{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"i t" "m m";align-items:center;gap:var(--s1) var(--s3);width:100%;padding:var(--s3) var(--s4);text-align:left;color:var(--hero-ink);background:var(--hero-chip);border-radius:var(--r1);box-shadow:var(--sh1);overflow:hidden}
 .gcd.kl{background:var(--brick)}.gcd.kf{background:var(--comp)}
@@ -579,13 +564,7 @@ details.bks>summary>.bkn{flex:none;width:36px;height:36px;border-radius:12px;dis
 .sec h3.big-h{flex:1;width:100%}
 .sec h3.big-h.liab{background:var(--brick)}
 
-/* =====================================================================
-   v3.5.1 - styles that were lost in the rewrite: floating bars, date wheel,
-   print/PDF paper, milestone track, what's-new list, ledger book
-   ===================================================================== */
 /* floating bars */
-#upbar{position:fixed;left:var(--s3);right:var(--s3);top:max(10px,env(safe-area-inset-top));max-width:calc(var(--maxw) - 24px);margin:auto;z-index:80;background:var(--hero);color:var(--hero-ink);border-radius:var(--r2);padding:var(--s3) var(--s4);display:flex;align-items:center;justify-content:space-between;gap:var(--s3);font-weight:700;box-shadow:var(--sh2)}
-#upbar .btn{flex:none}
 #minibar,#ptr{position:fixed;left:50%;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:var(--s2);border-radius:999px;background:var(--card);color:var(--ink);box-shadow:var(--sh2);border:1px solid var(--line);font-size:var(--fs-sm)}
 #minibar{top:calc(env(safe-area-inset-top,0px) + 62px);max-width:min(92vw,360px);padding:6px var(--s4);opacity:0;pointer-events:none;transition:opacity .18s}
 #minibar.on{opacity:1}#minibar span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut)}#minibar b{flex:none}
@@ -647,7 +626,6 @@ ul.wn{list-style:none;margin:0;padding:0;display:grid;gap:var(--s2)}
 ul.wn li{display:flex;align-items:center;gap:var(--s3);padding:var(--s2) var(--s3);border-radius:var(--r2);background:var(--soft)}
 ul.wn li .tic{flex:none;width:36px;height:36px;margin:0}ul.wn li .tic svg{width:18px;height:18px}
 ul.wn li>span:last-child{flex:1;min-width:0;line-height:1.4}
-/* ledger book (people detail): ruled rows, 3 aligned columns */
 .hk{background-image:none}
 .hkt{padding-bottom:var(--s2);border-bottom:2px solid var(--ink)}
 .hkh,.hkr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:var(--s3);align-items:center}
@@ -671,7 +649,6 @@ button.hkr{background:none;color:inherit;border:0;border-bottom:1px solid var(--
 .acts3 .act[data-k=back] svg{background:var(--ok-l);color:var(--ok)}
 .acts3 .act[data-k=off] svg{background:var(--warn-l);color:var(--warn)}
 
-/* add-form steps (wizard in pages/add.js), field notes written by words.js / guard.js — these lost their rules in the v3.0.0 rewrite */
 .wzbar{display:flex;gap:var(--s1);margin:0 0 var(--s3)}
 .wzbar i{flex:1;height:6px;border-radius:6px;background:var(--line)}
 .wzbar i.on{background:var(--ac)}
@@ -694,7 +671,6 @@ input.wheelin{cursor:pointer}
 
 
 
-/* entry screens: line drawing, text below the curve, password strength, lock ring */
 .hero2 .il{width:min(220px,62vw);height:auto;margin-top:var(--s5);overflow:visible}
 .il *{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .il .a{stroke:var(--hero-ink)}.il .b{stroke:var(--gold)}.il .f{fill:var(--hero)}
@@ -711,7 +687,6 @@ input.wheelin{cursor:pointer}
 .pwh{margin:0 0 var(--s3)}
 .lkring{display:grid;place-items:center;width:92px;height:92px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--hero-chip)}
 
-/* home: net worth alone in the hero, the rest folded; nearest-date ribbon */
 .homeh{margin-bottom:var(--s3);padding-bottom:var(--s5)}
 .hfold{margin-top:var(--s2)}
 .hfold>summary{display:inline-flex;align-items:center;gap:var(--s1);min-height:36px;padding:0 var(--s3);border-radius:var(--rp);background:var(--hero-chip);color:var(--hero-ink);font-size:var(--fs-sm);font-weight:700;cursor:pointer;list-style:none}
@@ -750,7 +725,6 @@ input.wheelin{cursor:pointer}
 .lineadd{display:grid;gap:var(--s2);margin-bottom:var(--s4)}.lineadd .lrow{display:flex;gap:var(--s2)}.lineadd input{flex:1;min-width:0}
 }
 
-/* statements on a phone stay a real table: Date, Details, In, Out, Balance in one row */
 @media screen and (max-width:520px){
 .paper table.stm{table-layout:auto;width:100%;font-size:clamp(9px,2.75vw,12px)}
 .paper table.stm th,.paper table.stm td{padding:6px 2px;min-width:0;line-height:1.35}
@@ -775,12 +749,9 @@ input.wheelin{cursor:pointer}
 .bd{display:flex;align-items:center;gap:var(--s2);padding:10px 12px;text-align:left;font-size:var(--fs-sm)}
 .bd span{flex:1;min-width:0}.bd small{display:block;white-space:nowrap;opacity:.85}.bd i{margin:0;white-space:nowrap;font-size:var(--fs-xs)}
 .sh-box .card.flat{margin:0 0 var(--s3)}
-/* recently deleted: name, days left and date on their own lines */
 .binr{padding:var(--s3) 0}.binr .bnm b,.binr .bnm small{display:block;line-height:1.4;overflow-wrap:anywhere}.binr .btn{flex:none}
-/* the full app name stays readable on small phones: two short lines instead of being cut */
 @media(max-width:420px){.brandmark b{white-space:normal;overflow:visible;font-size:.8rem;line-height:1.2}}
 .kv:has(>.btn){align-items:center}
-/* ---------- depth and shine (static, solid colours) ---------- */
 .hero,.today{background:radial-gradient(70% 60% at 100% 62%,color-mix(in srgb,var(--pop) 30%,transparent),transparent 70%),linear-gradient(180deg,var(--hero1) 0%,color-mix(in srgb,var(--ac) 62%,var(--hero1)) 58%,var(--ac) 100%)}
 html[data-scheme=dark] :is(.hero,.today){background:linear-gradient(180deg,var(--hero1) 0%,color-mix(in srgb,var(--ac) 30%,var(--hero1)) 100%)}
 .card,.acc{box-shadow:inset 0 1px 0 color-mix(in srgb,white 70%,var(--card)),0 3px 0 color-mix(in srgb,var(--ac) 16%,var(--bg)),var(--sh1)}
@@ -798,12 +769,10 @@ html[data-scheme=dark] .tic{background-image:linear-gradient(145deg,color-mix(in
 .gcd.kl.s0{--g:var(--v5)}.gcd.kl.s1{--g:var(--v6)}.gcd.kl.s2{--g:var(--v4)}
 .gcd:is(.ka,.kf,.kl){background-color:var(--g)}.gcd:is(.ka,.kf,.kl) .gi{background:white;color:var(--g)}
 .gcd :is(b,small,.gm){color:white}
-/* number cells stay table cells (a general .n rule made them inline and broke the lending table) */
 :is(td,th):is(.d,.a,.n){display:table-cell}
 .tw table.stm{width:100%;border-collapse:collapse;font-size:clamp(.66rem,3vw,.82rem)}
 .tw table.stm :is(td,th){padding:8px 3px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;line-height:1.4}
 .tw table.stm :is(td,th).n{text-align:right;white-space:nowrap;padding-left:6px}
-/* offline strip has its own space instead of covering the header */
 #offl{height:calc(var(--safe-t) + 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body:has(#offl){padding-top:calc(var(--safe-t) + 24px)}body:has(#offl) .top{top:calc(var(--safe-t) + 24px);padding-top:var(--s3)}
 
@@ -815,13 +784,10 @@ details.pnet .kv>:first-child{white-space:nowrap;flex:none}
 @media (max-width:340px){details.pnet .kv{font-size:.86rem}}
 .lst:has(>details.pnet){display:flex;flex-direction:column;gap:var(--s3);background:none;box-shadow:none;padding:0}
 
-/* narrow phones: nothing breaks mid-word, nothing sticks together */
 .set>b:first-child{flex:none;text-align:left;overflow-wrap:normal;max-width:55%}
 .todo+.card{margin-top:var(--s3)}
 @media (max-width:340px){.brandmark b{display:none}.thb{width:32px;height:32px}}
-/* the shine layer above replaced the bar colour, so the bars need their own fill */
 .bbar.ok{background-color:var(--ok)}.bbar.bad{background-color:var(--bad)}
-/* to-do rows: the action button takes its own line so the text is not squeezed */
 .tday .todo:has(>.btn){flex-wrap:wrap}.tday .todo:has(>.btn)>.tx{flex:1 1 0}.tday .todo>.btn{flex:1 0 100%;justify-content:center}
 
 /* ---------- spacing & overlap pass ---------- */
@@ -867,3 +833,7 @@ html.pdoc-on #pdoc .paper{box-shadow:none;overflow:visible;padding:0;-webkit-pri
 html.pdoc-on #pdoc .paper .tw{overflow:visible;margin:0;padding:0}
 .paper tr{break-inside:avoid}
 }
+.sipfv .row2{align-items:end}
+.sdb{display:flex;flex-wrap:wrap;gap:var(--s3);margin-top:var(--s3)}
+.mlad{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,88px);justify-content:space-evenly}.mlad .mc{height:auto}.mlad em{position:static;font-size:var(--fs-xs)}.mlad i{width:min(70%,36px)}.mlad small{font-size:var(--fs-xs)}
+.kv>b:has(.ps){flex-shrink:0;max-width:66%;overflow-wrap:normal}

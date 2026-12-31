@@ -1,5 +1,11 @@
 # Changelog
 
+## 31 Dec 2026 (1.0.6)
+- Back button: two presses to leave.
+- The app shows the release date, not a version number; the "what is new" screens are gone.
+- Android system bars and splash use the app's background colour.
+- Fix: SIP field alignment, backup buttons touching, empty months in the maturity ladder, BO card edit button.
+
 ## 1.0.5 (30 Dec 2026)
 - Fix: PDF export printed the app page behind the paper, plus blank pages.
 - Fix: tax-year paper stacks on narrow screens and is titled by assessment year with the income period.

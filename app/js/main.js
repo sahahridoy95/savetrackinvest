@@ -42,7 +42,7 @@ import { snapToday } from './snap.js';
 import { startCloud, onCloud, cloud } from './cloud.js';
 const paintDot = () => { const e = document.getElementById('sdot'); if (e) { e.dataset.s = cloud.state; e.title = ({ ok: L('সিঙ্ক হয়েছে', 'Synced'), syncing: L('সিঙ্ক হচ্ছে…', 'Syncing…'), offline: L('অফলাইন · ইন্টারনেট এলে নিজে সিঙ্ক হবে', 'Offline · will sync when online') })[cloud.state] || ''; } };
 onCloud(paintDot); setInterval(paintDot, 3000);
-import { initUpdates, whatsNewOnce } from './update.js';
+import { initUpdates } from './update.js';
 
 const MAIN = ['home', 'assets', 'liabs', 'accounts', 'funds', 'cards', 'loans', 'lends', 'borrows', 'menu', 'settings'];
 const TAB = { balance: 'assets', dev: 'menu', accounts: 'assets', archive: 'assets', clean: 'menu', pstmt: 'assets', funds: 'assets', lends: 'assets', cards: 'liabs', loans: 'liabs', borrows: 'liabs', settings: 'menu' };            // which bottom tab stays lit on a sub-page
@@ -88,6 +88,15 @@ const vt = fn => (document.startViewTransition && document.documentElement.datas
 export const go = (path, { replace = false } = {}) => { saveView(); const [pn, pid] = path.split('/'); PAGES[pn]?.enter?.(pn, decodeURIComponent(pid || '')); const h = '#/' + path; if (replace) history.replaceState({ n: depth }, '', h); else if (location.hash !== h) history.pushState({ n: ++depth }, '', h); vt(() => { render(); window.scrollTo(0, 0); }); };
 export const back = (to) => (depth > 0 ? history.back() : go(to || 'home', { replace: true }));
 export const rerender = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
+/* leaving takes two Back presses. The guard entry is added on a tap: browsers skip history entries made without one. */
+let armed = false;
+const arm = () => { if (armed || depth > 0) return; history.replaceState({ n: 0, root: 1 }, ''); history.pushState({ n: 0 }, ''); armed = true; };
+document.addEventListener('click', arm, true);
+window.addEventListener('popstate', e => {
+  if (!e.state?.root) return;
+  e.stopImmediatePropagation(); armed = false; depth = 0;
+  if ($('#sheet')) { closeSheet(); arm(); } else if (parse().name !== 'home') { go('home', { replace: true }); arm(); } else toast(L('বের হতে আবার ব্যাক চাপুন', 'Press back again to exit'));
+});
 window.addEventListener('popstate', e => { depth = e.state?.n || 0; if ($('#sheet')) closeSheet(); saveView(); render(); const y = scrollMem.get(lastKey), od = openMem.get(lastKey); if (od) document.querySelectorAll('main details').forEach((d, i) => { if (od[i]) d.open = true; }); if (y) requestAnimationFrame(() => window.scrollTo(0, y)); });
 window.addEventListener('stiwx', () => { if (!$('#sheet') && (location.hash === '' || location.hash === '#/' || location.hash.startsWith('#/home'))) rerender(); });
 acts.go = el => go(el.dataset.to);
@@ -192,7 +201,7 @@ export function afterLogin(switched) {
   else render();
   if (switched) return; // coming back from the duress view: only the profile changes, the start-up jobs already ran
   moveLegacyFunds().then(n => { if (n) { toast(L(`${fmtNum(n)}টি SIP/Lump sum এখন ফান্ড সেকশনে`, `${fmtNum(n)} SIP/lump sum moved to Funds`)); rerender(); } }).catch(() => {});
-  snapToday(); setTimeout(offers, 2500); setTimeout(whatsNewOnce, 4200);
+  snapToday(); setTimeout(offers, 2500);
   // share prices + open-end fund NAV: every app start (4h cache inside), and again when the app comes back to the front
   const px = () => refreshDse().then(n => { if (n && !$('#sheet')) rerender(); }).catch(() => {});
   setTimeout(px, 1200); document.addEventListener('visibilitychange', () => { if (!document.hidden && S.user) px(); });
