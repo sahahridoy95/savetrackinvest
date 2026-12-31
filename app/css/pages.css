@@ -848,3 +848,22 @@ section.card+section.today{margin-top:var(--s3)}
 .navrow .nm small{display:block}
 .rtop .chv{text-align:left;padding:0}
 .rtop .chv small{text-align:left}
+.sipfv .g2{align-items:end}
+@media screen and (max-width:600px){
+.paper table.txs thead{display:none}.paper table.txs,.paper .txs :is(tbody,tfoot){display:block}
+.paper .txs tr{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--s3);padding:var(--s2) 0;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent)}
+.paper table.stm.txs td{display:flex;justify-content:space-between;width:auto;padding:2px var(--s1);border:0;background:none}
+.paper table.stm.txs td:first-child{display:block;grid-column:1/-1}
+.paper .txs td[data-k]::before{content:attr(data-k);opacity:.7;font-weight:400;margin-right:var(--s2);white-space:normal;text-align:left}
+.paper .txs tfoot td:empty{display:none}
+}
+@media print{
+html.pdoc-on body>:not(#pdoc){display:none}
+html.pdoc-on,html.pdoc-on body{overflow:visible;height:auto;min-height:0;background:white}
+html.pdoc-on #pdoc{position:static;overflow:visible;background:white}
+html.pdoc-on #pdoc .pbar{display:none}
+html.pdoc-on #pdoc .pbody{max-width:none;padding:0}
+html.pdoc-on #pdoc .paper{box-shadow:none;overflow:visible;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+html.pdoc-on #pdoc .paper .tw{overflow:visible;margin:0;padding:0}
+.paper tr{break-inside:avoid}
+}

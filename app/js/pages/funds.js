@@ -213,7 +213,7 @@ inputs.sipFv = el => {
   const box = el.closest('.sipfv'), get = k => parseNum(normDigits(String(box.querySelector(`[name=${k}]`).value || ''))), r = get('r'), y = get('y'), P = Number(box.dataset.p), V = Number(box.dataset.now) || 0, out = box.querySelector('.out');
   if (!Number.isFinite(r) || r < 0 || r > 60 || !(y > 0 && y <= 40)) { out.textContent = L('একটি হার লিখুন', 'Type a rate'); return; }
   const m = Math.round(y * 12), i = r / 1200, g = Math.pow(1 + i, m), fv = V * g + (i ? P * (g - 1) / i * (1 + i) : P * m), put0 = V + P * m;
-  out.innerHTML = `${kv(esc(L('হাতে হতে পারে (অনুমান)', 'Could be about')), esc(fmtMoney(fv)), 'tot')}${kv(esc(L('আজকের মূল্য + নতুন জমা', "Today's value + new deposits")), esc(fmtMoney(put0)))}<small>${esc(L('আপনার দেওয়া হারে অনুমান, কোনো নিশ্চয়তা নেই। কর ও ফি বাদ ধরা হয়নি।', 'An estimate at your rate, not a promise. Tax and fees not deducted.'))}</small>`;
+  out.innerHTML = `${kv(L('হাতে হতে পারে (অনুমান)', 'Could be about'), esc(fmtMoney(fv)), 'tot')}${kv(L('আজকের মূল্য + নতুন জমা', "Today's value + new deposits"), esc(fmtMoney(put0)))}<small>${esc(L('আপনার দেওয়া হারে অনুমান, কোনো নিশ্চয়তা নেই। কর ও ফি বাদ ধরা হয়নি।', 'An estimate at your rate, not a promise. Tax and fees not deducted.'))}</small>`;
   finishMoney(out);
 };
 

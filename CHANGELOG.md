@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.5 (30 Dec 2026)
+- Fix: PDF export printed the app page behind the paper, plus blank pages.
+- Fix: tax-year paper stacks on narrow screens and is titled by assessment year with the income period.
+- Fix: double-escaped apostrophe in the SIP estimate; calculator keys no longer appear on rate/year fields.
+
 ## 1.0.4 (30 Dec 2026)
 - Fix: EMI loans said "Matures in N days" for the next instalment and listed them as interest payouts; the loan page called the principal "Deposited".
 - Fix: broken rows on Update NAVs and off-screen Rate change button at 320px.
